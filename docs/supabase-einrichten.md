@@ -327,6 +327,27 @@ Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt s
 
 Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Rezepte und die Einkaufsliste.
 
+## 23. Freigaben (6.1)
+
+**Am 26.12.2026 in `health-test` und nach dem vorgezogenen Angriffstest (6.2) auch in `health-echt` ausgeführt und kontrolliert, nicht noch einmal ausführen.** Nach den Dateien aus den Abschnitten 21 und 22 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Freigaben“ nicht laden. Vorher sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270109000000_freigaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+
+**Direkt danach** den letzten Block von `20270110000000_trainings.sql` ab `do $do$` noch einmal ausführen und auch die Kontrolle aus Abschnitt 21 prüfen. Die Datei legt „Herunterladen“ und „Löschen“ neu an, ohne den Block fehlen dort die Trainings.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `3`, `true`, `true`, `true`, `false`, `0`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.shares'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'shares') as anzahl,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'daily_metrics') as tageswerte,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.shopping_items%public.settings%public.shares%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.shares%public.shopping_items%' as loeschen,
+  has_function_privilege('authenticated', 'public.shared_values(date, date)', 'execute') and not has_function_privilege('anon', 'public.shared_values(date, date)', 'execute') as vergleich,
+  has_column_privilege('authenticated', 'public.shares', 'person_id', 'insert') as person,
+  (select count(*) from public.shares) as freigaben;
+```
+
+Freigaben stehen absichtlich nicht in der Sicherung. Nach dem Zurückspielen in ein leeres Projekt ist alles aus, und jeder schaltet neu ein.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.
