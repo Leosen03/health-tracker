@@ -329,7 +329,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Rezepte u
 
 ## 23. Freigaben (6.1)
 
-**Am 26.12.2026 in `health-test` ausgeführt und kontrolliert, dort nicht noch einmal ausführen. In `health-echt` erst, wenn Justins Angriffstest (6.2) bestanden ist.** Nach den Dateien aus den Abschnitten 21 und 22 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Freigaben“ nicht laden. Vorher sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270109000000_freigaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**Am 26.12.2026 in `health-test` und nach dem vorgezogenen Angriffstest (6.2) auch in `health-echt` ausgeführt und kontrolliert, nicht noch einmal ausführen.** Nach den Dateien aus den Abschnitten 21 und 22 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Freigaben“ nicht laden. Vorher sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270109000000_freigaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
 **Direkt danach** den letzten Block von `20270110000000_trainings.sql` ab `do $do$` noch einmal ausführen und auch die Kontrolle aus Abschnitt 21 prüfen. Die Datei legt „Herunterladen“ und „Löschen“ neu an, ohne den Block fehlen dort die Trainings.
 

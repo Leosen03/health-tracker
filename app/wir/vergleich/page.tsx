@@ -1,8 +1,9 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import { TIME_ZONE } from "../../../herz/uebersicht";
 import { localDay } from "../../../diagramme/zeitraum";
 import { type Format, formatValue } from "../../../diagramme/werte";
-import { RefreshOnShow } from "../../../freigaben/auffrischen";
+import { RefreshWhenRemembered } from "../../../freigaben/auffrischen";
 import { getBothSides, getShares } from "../../../freigaben/daten";
 import { type Shareable, shareable } from "../../../freigaben/messwerte";
 import { DAYS, compare, period } from "../../../freigaben/vergleich";
@@ -29,7 +30,7 @@ export default async function ComparePage() {
   const text = (metric: Shareable, value: number | null) => (value === null ? "keine Angabe" : formatValue(value, formats[metric]).trim());
   return (
     <Page title="Vergleich" back={{ href: "/wir", name: "Wir" }} intro="Dieselben Tage, zwei Personen. Zu sehen ist nur, was beide freigegeben haben.">
-      <RefreshOnShow />
+      <RefreshWhenRemembered version={randomUUID()} />
       <RefreshOnReturn />
       {rows.length === 0 ? (
         <Empty icon="swap" title="Noch nichts zu vergleichen">Sobald ihr beide denselben Messwert freigebt und Werte da sind, steht er hier.</Empty>

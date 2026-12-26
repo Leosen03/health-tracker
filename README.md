@@ -39,7 +39,7 @@ Alle Werte in den Bildern sind erfunden.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/roadmap-dunkel.svg">
-  <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen in drei Blöcken. Fertig: 0 Techniktest. Wird gerade gemacht: 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 5 Ernährung. Kommt noch: 4 Training, 6 Zu zweit, 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der genaue Stand steht in tasks/todo.md.">
+  <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen in drei Blöcken. Fertig: 0 Techniktest. Wird gerade gemacht: 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 4 Training, 5 Ernährung, 6 Zu zweit. Kommt noch: 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der genaue Stand steht in tasks/todo.md.">
 </picture>
 
 ### Das ist fertig
@@ -49,7 +49,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 ### Daran arbeiten wir
 
 - **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
-- **Wartet auf den Angriffstest:** Freigaben und der Vergleich zu zweit. Gebaut und getestet. Online gehen sie erst, wenn Justin vergeblich versucht hat, an nicht freigegebene Testdaten zu kommen.
+- **Zu zweit:** Freigaben und Vergleich sind gebaut und haben einen ersten Angriffstest bestanden. Justins eigener Versuch, an nicht freigegebene Testdaten zu kommen, steht noch aus.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
 - **Sieben Tage Probebetrieb:** Danach ist das Fundament abgenommen.
 - **Garmin:** Wartet auf die Uhr.
@@ -59,7 +59,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 | Stufe | Was dazukommt |
 |---|---|
 | 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, eigene Pläne und Übungen, Bestleistungen, Laufstrecken |
-| 6&nbsp;·&nbsp;Zu zweit | Einzelne Werte freigeben, vergleichen, Challenges |
+| 6&nbsp;·&nbsp;Zu zweit | Challenges, Pläne und Rezepte teilen |
 | 7&nbsp;·&nbsp;Coach | Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
 | 8&nbsp;·&nbsp;Labor und Akte | Zusammenhänge, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Jahresrückblick, Abzeichen, Widgets für das iPhone |
