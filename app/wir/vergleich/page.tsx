@@ -8,10 +8,15 @@ import { DAYS, compare, period } from "../../../freigaben/vergleich";
 import styles from "../../../freigaben/vergleich.module.css";
 import { requirePerson } from "../../../konto/sitzung";
 import { Actions, ButtonLink, Card, Empty, Page, Section } from "../../../ui/bausteine";
+import { Icon, type IconName } from "../../../ui/symbole";
 
 export const metadata: Metadata = { title: "Vergleich – Health Tracker" };
 
 const formats: Record<Shareable, Format> = { steps: { unit: "Schritte" }, sleep_minutes: "duration", resting_hr: { unit: "Schläge/min" }, hrv_sdnn: { unit: "ms" }, hrv_garmin: { unit: "ms" } };
+const icons: Record<Shareable, IconName> = { steps: "steps", sleep_minutes: "moon", resting_hr: "heart", hrv_sdnn: "pulse", hrv_garmin: "pulse" };
+
+/** Große Ziffern, kleine Einheit, wie auf „Heute“. */
+const Figure = ({ children }: { children: string }) => <dd>{children.split(/(\d[\d.,]*)/).map((part, index) => (index % 2 ? part : part && <small key={index}>{part}</small>))}</dd>;
 
 export default async function ComparePage() {
   await requirePerson();
@@ -28,10 +33,10 @@ export default async function ComparePage() {
           <div className={styles.stack}>
             {rows.map(({ metric, days, mine, theirs }) => (
               <Card key={metric}>
-                <h3>{shareable[metric]}</h3>
+                <h3 className={styles.name} data-metric={metric}><Icon name={icons[metric]} />{shareable[metric]}</h3>
                 <dl className={styles.pair}>
-                  <div><dt>Du</dt><dd>{text(metric, mine)}</dd></div>
-                  <div><dt>Andere Person</dt><dd>{text(metric, theirs)}</dd></div>
+                  <div><dt>Du</dt><Figure>{text(metric, mine)}</Figure></div>
+                  <div><dt>Andere Person</dt><Figure>{text(metric, theirs)}</Figure></div>
                 </dl>
                 <p className={styles.days}>{days === 0 ? "Noch kein gemeinsamer Tag" : days === 1 ? "Ein gemeinsamer Tag" : `Aus ${days} gemeinsamen Tagen`}</p>
               </Card>

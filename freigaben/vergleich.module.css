@@ -3,9 +3,33 @@
   gap: 12px;
 }
 
-.stack h3 {
+/* Farben und Symbole wie auf „Heute“. */
+.name[data-metric="sleep_minutes"] { --tone: #5856d6; }
+.name[data-metric="resting_hr"] { --tone: #d7263d; }
+.name[data-metric="hrv_sdnn"], .name[data-metric="hrv_garmin"] { --tone: #a046b8; }
+.name[data-metric="steps"] { --tone: #b84f14; }
+
+@media (prefers-color-scheme: dark) {
+  .name[data-metric="sleep_minutes"] { --tone: #8f8dff; }
+  .name[data-metric="resting_hr"] { --tone: #ff6476; }
+  .name[data-metric="hrv_sdnn"], .name[data-metric="hrv_garmin"] { --tone: #d07be8; }
+  .name[data-metric="steps"] { --tone: #ff9447; }
+}
+
+.stack .name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   margin: 0;
-  font-size: 1.0625rem;
+  color: var(--tone);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.name svg {
+  flex: none;
+  width: 1.3125rem;
+  height: 1.3125rem;
 }
 
 .pair {
@@ -28,9 +52,18 @@
 
 .pair dd {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: min(2.125rem, 12vw);
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.pair small {
+  color: var(--label-2);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .days {
