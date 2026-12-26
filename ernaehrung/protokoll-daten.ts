@@ -72,12 +72,11 @@ export async function getLogged(id: string): Promise<LogEntry | undefined> {
 /** Zuletzt Gegessenes, jedes Lebensmittel nur einmal und mit der letzten Menge. Ohne die Zutaten von Rezepten: Ein einziges Gericht füllte sonst die ganze Liste. */
 export async function getRecent(): Promise<LogEntry[]> {
   const supabase = await getAuthClient();
-  const query = supabase.from("food_log").select(COLUMNS).eq("water", false).order("occurred_at", { ascending: false }).order("created_at", { ascending: false }).limit(100);
+  const query = supabase.from("food_log").select(COLUMNS).eq("water", false).is("recipe_log", null).order("occurred_at", { ascending: false }).order("created_at", { ascending: false }).limit(100);
   const { data, error } = await answerInTime(Promise.resolve(query));
   if (error) throw new Error(`Tagesprotokoll nicht lesbar: ${error.code}`);
   const latest = new Map<string, LogEntry>();
   for (const entry of data.map(toEntry)) {
-    if (entry.recipeLog) continue;
     const key = `${entry.unit} ${entry.name}`;
     if (!latest.has(key)) latest.set(key, entry);
   }

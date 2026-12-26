@@ -13,6 +13,9 @@ const SOURCE = { url: "https://quelle.supabase.co", key: "geheim-quelle", passwo
 const TARGET = { url: "https://ziel.supabase.co", key: "geheim-ziel", password: SOURCE.password };
 const users = [{ id: PERSON_A, email: "a@example.test", phone: "", factors: [{ id: "x" }] }, { id: PERSON_B, email: "b@example.test", phone: "", factors: [] }];
 
+// Der Schlüssel zum Passwort braucht absichtlich viel Rechenzeit, auf GitHub reichten 5 Sekunden nicht immer.
+vi.setConfig({ testTimeout: 30_000 });
+
 let source: PGlite;
 let target: PGlite;
 let folder: string;

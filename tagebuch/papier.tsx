@@ -101,9 +101,10 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
       canvas.dataset.drawn = "";
       if (moving && visible) frame = requestAnimationFrame(draw);
     };
+    const restart = () => ([last, slow, waited] = [performance.now(), 0, 0]);
     const wake = () => {
       if (frame) return;
-      [last, slow, waited] = [performance.now(), 0, 0];
+      restart();
       frame = requestAnimationFrame(draw);
     };
     const stir = () => {
@@ -217,6 +218,8 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", start);
     calm.addEventListener("change", stir);
+    // Im Hintergrund zeichnet niemand. Die Pause zählt nicht als langsames Bild.
+    document.addEventListener("visibilitychange", restart);
     return () => {
       cancelAnimationFrame(frame);
       paint = null;
@@ -228,6 +231,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", start);
       calm.removeEventListener("change", stir);
+      document.removeEventListener("visibilitychange", restart);
     };
   }, []);
 

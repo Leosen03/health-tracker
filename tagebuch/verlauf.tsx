@@ -24,7 +24,7 @@ export function CaffeineCourse({ course, timeZone, bedtimeKnown }: { course: Cou
   const spread = atEnd.high < 5 ? null : `, je nach Person ${roundMg(atEnd.low)} bis ${roundMg(atEnd.high)} mg`;
   return (
     <Section title="Koffein im Körper" footnote={<>
-      Geschätzt aus deinen Einträgen der letzten 48 Stunden, mit {HALF_LIFE.usual} Stunden Halbwertszeit: So lange dauert es im Mittel, bis die Hälfte abgebaut ist.
+      Geschätzt aus dem Koffein in deinem Tagebuch der letzten 48 Stunden, mit {HALF_LIFE.usual} Stunden Halbwertszeit: So lange dauert es im Mittel, bis die Hälfte abgebaut ist.
       Bei gesunden Erwachsenen sind es {HALF_LIFE.short} bis {HALF_LIFE.long} Stunden, das zeigt die helle Fläche. Schwangerschaft, Medikamente und die Leber ändern den Abbau.
       Quelle: <a className={styles.source} href="https://www.efsa.europa.eu/sites/default/files/corporate_publications/files/efsaexplainscaffeine150527.pdf">EFSA, 2015</a>.
       {!bedtimeKnown && " Sobald 14 Nächte mit Schlafphasen da sind, reicht die Kurve bis zu deiner üblichen Schlafenszeit."}

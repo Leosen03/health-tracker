@@ -118,6 +118,36 @@ test("reicht auch die gröbste Stufe nicht, steht das Wasser still und bremst di
   await expect.poll(() => framesAsked(page), { timeout: 2_000 }).toBe(0);
 });
 
+test("eine Pause im Hintergrund zählt nicht als langsames Bild", async ({ page }) => {
+  await page.addInitScript(() => {
+    // Gestellte Uhr: Jedes Bild dauert 16 ms, egal wie schnell der Rechner ist.
+    const next = window.requestAnimationFrame.bind(window);
+    const time = Object.assign(window, { clock: 0, frame: 16 });
+    performance.now = () => time.clock;
+    window.requestAnimationFrame = (draw) => next(() => draw((time.clock += time.frame)));
+  });
+  await openDiary(page);
+  await drawn(page);
+  const width = () => sheet(page).evaluate((canvas: HTMLCanvasElement) => canvas.width);
+  const before = await width();
+  await sheet(page).evaluate(async () => {
+    const time = window as unknown as { clock: number; frame: number };
+    const show = (state: string) => {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    show("hidden");
+    time.clock += 5_000;
+    show("visible");
+    // Gleich nach der Rückkehr ruckelt es kurz.
+    const from = time.clock;
+    time.frame = 50;
+    while (time.clock < from + 150) await new Promise((done) => setTimeout(done, 5));
+    time.frame = 16;
+  });
+  expect(await width()).toBe(before);
+});
+
 test("nimmt das System die Grafik weg, zeichnet das Blatt danach weiter", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "nur Chromium kann den Verlust nachstellen");
   await openDiary(page);
