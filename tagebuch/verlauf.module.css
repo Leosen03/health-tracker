@@ -1,48 +1,47 @@
 /* Kaffeebraun: kräftig für die Linie, hell für die Spanne. */
-.plot,
-.values {
+.plot {
   --coffee: #8a5425;
   --coffee-soft: #f1e3d4;
 }
 
 @media (prefers-color-scheme: dark) {
-  .plot,
-  .values {
+  .plot {
     --coffee: #e2a869;
     --coffee-soft: #47341f;
   }
 }
 
-.values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
-  margin: 0 0 16px;
-}
-
-.values > div {
-  flex: 1 1 8rem;
-  min-width: 0;
-}
-
-.values dt {
-  color: var(--label-2);
-  font-size: 0.9375rem;
-}
-
-.values dd {
-  margin: 0;
-  color: var(--coffee);
-  font-size: 1.375rem;
-  font-weight: 700;
+/* Große Zahl und ruhiger Satz wie bei Schlaf. Die Karte färbt Absätze sonst grau. */
+p.big {
+  color: var(--label);
+  font-size: min(2.125rem, 10vw);
   font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
 }
 
-.values .spread {
+.big small {
+  color: var(--label-2);
+  font-size: 0.5em;
+  letter-spacing: 0;
+}
+
+.quiet,
+.until {
+  padding-top: 4px;
   color: var(--label-2);
   font-size: 0.9375rem;
-  font-weight: 400;
-  text-wrap: balance;
+}
+
+.until {
+  padding-bottom: 18px;
+  text-wrap: pretty;
+}
+
+.until strong {
+  color: var(--label);
+  font-weight: 600;
 }
 
 .source {

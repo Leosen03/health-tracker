@@ -60,7 +60,7 @@ function UseRecipe({ recipe, tag, first, eat, shop }: { recipe: Recipe } & Use) 
           {day !== today && <p className={styles.hint}>Für {label === "Gestern" ? "gestern" : label}.</p>}
           {/* Bis die Antwort da ist, sind beide Knöpfe gesperrt: Sonst ließe sich derselbe Versuch zweimal schicken. */}
           <div className={styles.buttons}>
-            <Button type="submit" pending={pending && which === "eat"} aria-disabled={pending}>Eintragen</Button>
+            <Button look="primary" type="submit" pending={pending && which === "eat"} aria-disabled={pending}>Eintragen</Button>
             <Button icon="clipboard" pending={pending && which === "shop"} aria-disabled={pending} onClick={() => !pending && run("shop")}>Auf die Einkaufsliste</Button>
           </div>
         </form>

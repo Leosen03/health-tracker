@@ -20,8 +20,8 @@ export function CaffeineCourse({ course, timeZone, bedtimeKnown }: { course: Cou
   // Volle Stunden, die sich durch 6 teilen lassen, mit Abstand zur Schlafenszeit am rechten Rand.
   const hours = Array.from({ length: Math.ceil((end - start) / HOUR) }, (_, index) => Math.ceil(start / HOUR) * HOUR + index * HOUR)
     .filter((at) => Number(localTime(new Date(at), timeZone).slice(11, 13)) % 6 === 0 && across(at) > 0.04 && across(at) < 0.8);
-  const until = bedtimeKnown ? `Zur üblichen Schlafenszeit, gegen ${clock(end)} Uhr` : "Um Mitternacht";
-  const spread = atEnd.high < 5 ? null : `Je nach Person ${roundMg(atEnd.low)} bis ${roundMg(atEnd.high)} mg`;
+  const until = bedtimeKnown ? `Zur üblichen Schlafenszeit gegen ${clock(end)} Uhr` : "Um Mitternacht";
+  const spread = atEnd.high < 5 ? null : `, je nach Person ${roundMg(atEnd.low)} bis ${roundMg(atEnd.high)} mg`;
   return (
     <Section title="Koffein im Körper" footnote={<>
       Geschätzt aus deinen Einträgen der letzten 48 Stunden, mit {HALF_LIFE.usual} Stunden Halbwertszeit: So lange dauert es im Mittel, bis die Hälfte abgebaut ist.
@@ -30,17 +30,9 @@ export function CaffeineCourse({ course, timeZone, bedtimeKnown }: { course: Cou
       {!bedtimeKnown && " Sobald 14 Nächte mit Schlafphasen da sind, reicht die Kurve bis zu deiner üblichen Schlafenszeit."}
     </>}>
       <Card>
-        <dl className={styles.values}>
-          <div>
-            <dt>Jetzt</dt>
-            <dd>{aboutMg(course.now)}</dd>
-          </div>
-          <div>
-            <dt>{until}</dt>
-            <dd>{aboutMg(atEnd.usual)}</dd>
-            {spread && <dd className={styles.spread}>{spread}</dd>}
-          </div>
-        </dl>
+        <p className={styles.big}>{aboutMg(course.now).replace(" mg", "")}<small> mg</small></p>
+        <p className={styles.quiet}>jetzt im Körper, geschätzt</p>
+        <p className={styles.until}>{until} noch <strong>{aboutMg(atEnd.usual)}</strong>{spread}.</p>
         <div className={styles.plot} role="img" aria-label={`Kurve von ${clock(start)} bis ${clock(end)} Uhr. Die Werte stehen darüber.`}>
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
             <path className={styles.range} d={`M${path("high")} L${path("low", points.toReversed())}Z`} />
