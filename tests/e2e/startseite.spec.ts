@@ -111,7 +111,8 @@ test("beim Zurückkehren ohne Verbindung bleibt der letzte Stand stehen", async 
 test("nach dem Flugmodus holt Heute den neuen Stand", async ({ page, context, request }) => {
   await signIn(page);
   const key = await createKey(page);
-  await page.goto("/");
+  // Erst wenn alles geladen ist, hört die Seite auf „online“.
+  await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.getByText("Noch nichts angekommen")).toBeVisible();
   await context.setOffline(true);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
