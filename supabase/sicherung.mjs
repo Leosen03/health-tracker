@@ -32,8 +32,11 @@ export const TABLES = [
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
 ];
-/** Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet. */
-export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices"];
+/**
+ * Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet.
+ * Auch Freigaben schaltet jeder neu ein, sonst machte das Zurückspielen eine Rücknahme rückgängig.
+ */
+export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "shares"];
 
 const PAGE = 1000;
 // Aufbau der Datei: Kennung, Salz (16), Startwert (12), Prüfwert (16), verschlüsselter Inhalt.
