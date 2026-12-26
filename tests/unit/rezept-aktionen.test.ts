@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { getLog } from "../../ernaehrung/protokoll-daten";
+import { getLog, getRecent } from "../../ernaehrung/protokoll-daten";
 import { getRecipes, getShopping } from "../../ernaehrung/rezept-daten";
 import {
   addShopping, clearDone, deleteRecipe, deleteRecipeLog, logRecipe, saveRecipe, setShoppingDone, shopRecipe,
@@ -69,6 +69,13 @@ async function addRecipe(person = PERSON_A, id = RECIPE) {
   await expect(saveRecipe({ id, name: "Porridge", portions: "2", items: [{ id: ITEM_OATS, food: oats, amount: "80" }, { id: ITEM_MILK, food: milk, amount: "300,5" }] })).rejects.toThrow(SAVED);
   state.person = before;
 }
+
+test("viele Rezepte verdrängen einzeln Gegessenes nicht aus „Zuletzt gegessen“", async () => {
+  state.person = PERSON_A;
+  await state.db.query("insert into public.food_log (id, person_id, occurred_at, time_zone, name, amount) values (gen_random_uuid(), $1, '2026-01-10T08:00:00Z', $2, 'Apfel', 150)", [PERSON_A, BERLIN]);
+  await state.db.query("insert into public.food_log (id, person_id, occurred_at, time_zone, name, amount, recipe, recipe_log) select gen_random_uuid(), $1, '2026-01-14T08:00:00Z', $2, 'Zutat ' || n, 10, 'Eintopf', $3 from generate_series(1, 120) as n", [PERSON_A, BERLIN, OTHER]);
+  expect((await getRecent()).map(({ name }) => name)).toEqual(["Apfel"]);
+});
 
 beforeAll(async () => {
   state.db = await createDatabase();
