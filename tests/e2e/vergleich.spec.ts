@@ -46,8 +46,22 @@ test("zu sehen ist nur, was beide freigegeben haben, und nach der Rücknahme sof
   await expect(page.getByRole("main").locator("dl")).toHaveText(["Du55 Schläge/minAndere Person62 Schläge/min"]);
   expect(await contains(page, theirs)).toBe(true); // Gegenprobe: Die Suche findet, was wirklich da ist.
   await expectReadable(page, 8);
-  // Nur der andere nimmt zurück, meine Freigabe bleibt an.
+  // Auch der Zurück-Knopf in der App zeigt nichts Zurückgenommenes: Next.js merkt sich besuchte Seiten.
+  await page.getByRole("link", { name: "Wir", exact: true }).first().click();
+  await expect(page).toHaveURL("/wir");
   await share(other, "Ruhepuls", false);
+  await page.goBack();
+  await expect(page).toHaveURL(PATH);
+  await expect(page.getByText("Noch nichts zu vergleichen")).toBeVisible();
+  expect(await contains(page, theirs)).toBe(false);
+  // Die offene Seite fragt nach, wenn man in die App zurückkehrt.
+  await share(other, "Ruhepuls", true);
+  await page.goto(PATH, { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Ruhepuls" })).toBeVisible();
+  await share(other, "Ruhepuls", false);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByText("Noch nichts zu vergleichen")).toBeVisible();
+  // Nur der andere hat zurückgenommen, meine Freigabe bleibt an.
   await expectNothing(page, theirs);
   await share(page, "Ruhepuls", false);
   await other.context().close();

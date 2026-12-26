@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { TIME_ZONE } from "../../../herz/uebersicht";
 import { localDay } from "../../../diagramme/zeitraum";
 import { type Format, formatValue } from "../../../diagramme/werte";
+import { RefreshOnShow } from "../../../freigaben/auffrischen";
 import { getBothSides, getShares } from "../../../freigaben/daten";
 import { type Shareable, shareable } from "../../../freigaben/messwerte";
 import { DAYS, compare, period } from "../../../freigaben/vergleich";
 import styles from "../../../freigaben/vergleich.module.css";
+import { RefreshOnReturn } from "../../../heute/aktualisieren";
 import { requirePerson } from "../../../konto/sitzung";
 import { Actions, ButtonLink, Card, Empty, Page, Section } from "../../../ui/bausteine";
 import { Icon, type IconName } from "../../../ui/symbole";
@@ -27,6 +29,8 @@ export default async function ComparePage() {
   const text = (metric: Shareable, value: number | null) => (value === null ? "keine Angabe" : formatValue(value, formats[metric]).trim());
   return (
     <Page title="Vergleich" back={{ href: "/wir", name: "Wir" }} intro="Dieselben Tage, zwei Personen. Zu sehen ist nur, was beide freigegeben haben.">
+      <RefreshOnShow />
+      <RefreshOnReturn />
       {rows.length === 0 ? (
         <Empty icon="swap" title="Noch nichts zu vergleichen">Sobald ihr beide denselben Messwert freigebt und Werte da sind, steht er hier.</Empty>
       ) : (

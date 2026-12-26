@@ -1,12 +1,12 @@
 # Aufgaben
 
-61 Aufgaben: 27 Justin, 29 Leandro, 5 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
+62 Aufgaben: 27 Justin, 30 Leandro, 5 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 1.13, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3 und 5.4. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 6.1 und 6.3 sind auf eigenen Branches gebaut und warten auf Justins Angriffstest (6.2), dazu 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6, 1.1, 1.2 und 1.13 sind seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3 und 5.4. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 6.1 und 6.3 sind auf eigenen Branches gebaut und warten auf Justins Angriffstest (6.2), dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -38,17 +38,18 @@ Beweisen, dass die Daten der Apple Watch kostenlos und richtig ankommen.
 **Fertig, wenn:** Schritte, Ruhepuls, HRV und Schlaf stimmen an drei Tagen mit Apple Health überein.
 **Stopp-Regel:** Fehlt ein Wert, planen wir ihn über den Komplettexport ein, bevor es weitergeht.
 
-- [ ] **Stufe 0 bestanden**, Testdaten gelöscht
-  - Stand 25.12.2026: Statt sie zu löschen, haben wir die Werte in Justins Konto übernommen. Leandro bestätigt noch.
+- [x] **Stufe 0 bestanden**, Testdaten in Justins Konto übernommen
+  - Bestanden am 25.12.2026, von Leandro bestätigt. Statt die Testdaten zu löschen, haben wir die Werte in Justins Konto übernommen.
 
 ## Stufe 1: Fundament
 
 Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 
-- [ ] **1.1 · Beide · Datenformat festlegen.** Namen, Einheiten und Tabellen gemeinsam durchgehen und beschließen. *Braucht: 0.6*
+- [x] **1.1 · Beide · Datenformat festlegen.** Namen, Einheiten und Tabellen gemeinsam durchgehen und beschließen. *Braucht: 0.6*
+  - Erledigt am 25.12.2026: Beschlossen, siehe `docs/decisions.md`.
   - Prüfen: `contracts/` steht auf „beschlossen“, Justin hat C und D bestätigt, E ist entschieden.
-- [ ] **1.2 · Leandro · Tabellen und Zugriffsrechte.** Jeder kommt nur an eigene Daten. *Braucht: 1.1*
-  - Stand: vorgezogen, Migration und Tests fertig. In beiden Projekten ausgeführt und dort geprüft. Offen: Abgleich mit 1.1.
+- [x] **1.2 · Leandro · Tabellen und Zugriffsrechte.** Jeder kommt nur an eigene Daten. *Braucht: 1.1*
+  - Erledigt am 25.12.2026, vorgezogen: In beiden Projekten ausgeführt und dort geprüft. Messwerte, Quellen und Eindeutigkeit stimmen mit dem Beschluss aus 1.1 überein.
   - Prüfen: Automatische Tests versuchen Lesen, Schreiben, Ändern und Löschen mit dem falschen Konto und ohne Anmeldung, für jede Tabelle.
 - [ ] **1.3 · Leandro · Anmeldung.** Zwei Konten mit Passwort, neue Registrierungen gesperrt. *Braucht: 1.2*
   - Stand: vorgezogen, Code und Tests fertig. Registrierung in beiden Projekten gesperrt und geprüft, Anmeldung online und auf dem iPhone klappt. Danach auf Passwort ohne Code umgestellt, auch in beiden Projekten. Die Bremse gegen Raten in der Firewall von Vercel ist an und geprüft (siehe `docs/anmeldung-einrichten.md`). Offen: Justins Konto.
@@ -81,12 +82,12 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Beachten: Vor dem Erstellen des Schlüssels Garmins Zusatzbedingungen lesen. Zusätzlich zum täglichen Lauf beim Öffnen der App abrufen.
   - Prüfen: Liste, welche Werte Garmin liefert, steht in `contracts/README.md`. Drei Tage mit Garmin Connect vergleichen. Fehlende Werte zeigt die App als nicht verfügbar. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
 - [ ] **1.12 · Leandro · Lesezugang.** Ein eigenes Programm, etwa ein Dashboard, liest die eigenen Werte. Eigener Schlüssel, nur lesen, sperrbar. *Braucht: 1.6 und 1.5, Teil 2 von Leandro*
-  - Stand 25.12.2026: Neu dazugekommen, Justin ist einverstanden. Gebaut, veröffentlicht und auf dem iPhone getestet: `GET /api/read`, Schlüssel auf der Seite „Konto“, Format in `contracts/README.md`. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Offen: Test mit dem Dashboard.
+  - Stand 25.12.2026: Neu dazugekommen, Justin ist einverstanden. Gebaut, veröffentlicht und auf dem iPhone getestet: `GET /api/read`, Schlüssel auf der Seite „Konto“, Format in `contracts/README.md`. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Leandro hat den Zugang am 25.12.2026 auch mit dem Dashboard getestet. Offen: die Ergänzung vom 26.12.2026 mit dem Dashboard.
   - Beachten: 9.3 kann dieselbe Grundlage nutzen, braucht aber einen Schlüssel mit weniger Werten. Neue Tabellen und Spalten verlangen eine Entscheidung, siehe `tasks/plan.md`.
   - Ergänzung vom 26.12.2026: Auf Justins Wunsch liefert der Lesezugang alle eigenen Daten, auch Tagebuch, Notizen und Gewohnheiten. Gebaut und automatisch getestet. `20270106000000_lesezugang_alles.sql` ist in `health-test` und `health-echt` ausgeführt und kontrolliert.
   - Prüfen: Nur eigene Werte, auch wenn beide am selben Tag welche haben. Der Schlüssel des Kurzbefehls kann nicht lesen, der Leseschlüssel nicht senden. Gesperrt heißt sofort gesperrt. Fotos, Schlüssel und Geräte kommen nirgends vor, Schätzungen nie zwischen Messungen.
-- [ ] **1.13 · Leandro · Uhr im Konto wählen.** Apple Watch oder Garmin, danach richten sich die Hinweise in der App. Dazu bekommt die Seite „Konto“ das Design der übrigen App. *Braucht: 1.6*
-  - Stand 25.12.2026: Gebaut, automatisch und auf dem iPhone getestet. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Die Sicherung enthält die Uhr. Offen: Prüfung durch Justin.
+- [x] **1.13 · Leandro · Uhr im Konto wählen.** Apple Watch oder Garmin, danach richten sich die Hinweise in der App. Dazu bekommt die Seite „Konto“ das Design der übrigen App. *Braucht: 1.6*
+  - Erledigt am 25.12.2026: Veröffentlicht, automatisch und auf dem iPhone getestet. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Die Sicherung enthält die Uhr.
   - Beachten: Neue Hinweise auf den Kurzbefehl fragen vorher `getWatch()`. Mit 1.11 ändern sich die Hinweise für Garmin.
   - Prüfen: Ohne Auswahl ist alles wie vorher. Mit Garmin nennt die App den Kurzbefehl nur noch bei einem aktiven Schlüssel. Werte und Übertragungen bleiben immer sichtbar. Der andere merkt nichts von der Auswahl.
 
@@ -122,6 +123,11 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
   - Beachten: Umfänge aus Fotos schätzen entfällt, das würde API-Kosten verursachen. Von Hand eintragen geht weiter. Das Original bleibt in Betrieb, bis die Prüfung bestanden ist.
   - Stand 25.12.2026: Vorgezogen vor 1.10. Der Tracker ist in der App, jedes Konto hat eigene Werte und verschlüsselte Fotos. Automatisch getestet, alle Werte stimmen mit dem Original überein. Tabellen, Foto-Schlüssel und alle alten Messungen sind da, auch die aus der bisherigen Gewichts-App. Tägliches Wiegen geht direkt im Tracker, mit Zeiträumen im Diagramm. Offen: tägliches Wiegen auf dem iPhone testen. Schritte in `gewicht/anleitung.md`.
 - [ ] **2.8 · Leandro · Garmin-Extras.** Body Battery, Stress und ältere Werte, soweit Garmin sie liefert. Hält die Stufe nicht auf. *Braucht: 1.11, 2.2*
+- [ ] **2.9 · Leandro · Auffälligkeiten auf „Heute“.** Ungewöhnliche Werte stehen als Hinweis ganz oben auf der Startseite, etwa hoher Puls in der Nacht oder in Ruhe und starke Schwankungen. *Braucht: 2.4, 2.5*
+  - Neu dazugekommen am 25.12.2026, Idee von Leandro. Erweitert den Hinweis aus 2.5, der erst bei mehreren auffälligen Tageswerten erscheint. „Heute“ gehört Justin, den Einbau dort sprechen wir ab.
+  - Beachten: Puls in der Nacht und schnelle Schwankungen brauchen die Stundenwerte aus `health_values`. Ruhepuls, HRV und Schlaf gehen schon mit den Tageswerten.
+  - Beachten: Die Werte kommen höchstens ein paar Mal am Tag an. Die App ist kein Notfallalarm und sagt das auch. Sie nennt Wert, Zeitpunkt und den eigenen Schnitt, keine Diagnose. Kein Hinweis heißt nicht, dass alles in Ordnung ist.
+  - Vor Beginn klären: Welche Grenzen gelten und woher sie stammen, und ob solche Hinweise die App rechtlich zum Medizinprodukt machen könnten.
 
 **Fertig, wenn:** Justins Archiv ist am PC sichtbar. Fünf zufällige Tage stimmen mit Apple Health überein. Der Weight Tracker zeigt dieselben Werte wie das Original.
 
@@ -193,6 +199,8 @@ Teilen, vergleichen und gegeneinander antreten.
 - [ ] **6.1 · Leandro · Freigaben.** Pro Messwert, anfangs aus, jederzeit zurücknehmbar. *Braucht: 4.4, 5.4*
   - Stand 26.12.2026: vorgezogen und gebaut für Schritte, Schlafdauer, Ruhepuls und HRV, Branch `l/6.1-freigaben`. Trainingswerte aus 4.4 kommen später als weitere Messwerte dazu. `20270109000000_freigaben.sql` ist in `health-test` ausgeführt und kontrolliert, in `health-echt` noch nicht (`docs/supabase-einrichten.md`, Abschnitt 23). Unabhängig geprüft am 26.12.2026, kein Datenleck gefunden, alle Funde behoben. Offen: Aufbau bestätigen (`docs/decisions.md`), ob und wie das Gewicht freigegeben wird, Angriffstest 6.2, Test auf dem iPhone.
 - [ ] **6.2 · Justin · Angriffstest.** Justin versucht, an nicht freigegebene Testdaten zu kommen. *Braucht: 6.1*
+  - Vorab am 26.12.2026, weil Justin bis Mittwoch fehlt: Claude hat an Leandros Stelle angegriffen, mit 24 Versuchen lokal und einem Durchgang direkt in `health-test` (danach zurückgerollt). An nicht Freigegebenes kam keiner. Gefunden und behoben: Der Zurück-Knopf in der App zeigte einen schon zurückgenommenen Wert noch einmal. Justins eigener Versuch steht aus.
+  - Beachten: Freigaben gelten für alle anderen Konten der App. Vor einem dritten Konto brauchen sie einen Empfänger, sonst sieht auch das dritte sie, und der Vergleich zeigt nur eine der Personen.
 - [ ] **6.3 · Leandro · Vergleich.** Freigegebene Werte nebeneinander. *Braucht: 6.2*
   - Stand 26.12.2026: vorbereitet auf Branch `l/6.3-vergleich`, zeigt den Schnitt gemeinsamer Tage der letzten 30 Tage. Unabhängig geprüft, kein Datenleck gefunden, Funde behoben. Bleibt offline, bis 6.2 bestanden und `20270109000000_freigaben.sql` ausgeführt ist, sonst zeigt die Seite einen Fehler. Die Kachel in `ui/bereiche.ts` (Justin) führt auf diesem Branch schon zur Seite.
 - [ ] **6.4 · Justin · Challenges.** Bestenliste und gemeinsame Ziele. *Braucht: 6.2*
