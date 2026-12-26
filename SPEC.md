@@ -47,7 +47,7 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 4. Fehlende Werte bleiben leer und werden nie als 0 gespeichert.
 5. Unmögliche Werte werden abgelehnt und gemeldet.
 6. Die Erholung nennt immer ihre Begründung und erscheint erst ab 14 Tagen Daten.
-7. Die App stellt keine Diagnosen und ersetzt keinen Arzt.
+7. Die App stellt keine Diagnosen und ersetzt keinen Arzt. Hinweise auf ungewöhnliche Werte sind kein Notfallalarm.
 8. Bedienbar auf iPhone und PC, hell und dunkel.
 9. Jeder kann alle eigenen Daten herunterladen und löschen.
 10. Fotos und Coach sind freiwillig.

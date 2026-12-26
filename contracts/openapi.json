@@ -3,7 +3,7 @@
   "info": {
     "title": "Health Tracker: Empfang",
     "version": "0.1.0",
-    "description": "Entwurf. Wird in Aufgabe 1.1 beschlossen. Regeln stehen in contracts/README.md."
+    "description": "Beschlossen am 25.12.2026 (Aufgabe 1.1). Regeln stehen in contracts/README.md."
   },
   "servers": [{ "url": "/", "description": "Dieselbe Adresse wie die Web-App." }],
   "paths": {
