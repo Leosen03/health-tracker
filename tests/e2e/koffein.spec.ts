@@ -32,7 +32,7 @@ test("nach dem Speichern steht da, wie viel Koffein geschätzt noch da ist", asy
   await expect(course(page)).toHaveCount(0);
   await drink(page, "160");
   await expect(course(page).getByText("etwa 160 mg")).toBeVisible();
-  await expect(course(page).getByText("Um Mitternacht", { exact: true })).toBeVisible();
+  await expect(course(page).getByText(/^Um Mitternacht noch (etwa|unter) \d+ mg, je nach Person \d+ bis \d+ mg\.$/)).toBeVisible();
   await expect(course(page)).toContainText("Sobald 14 Nächte mit Schlafphasen da sind");
   await drink(page, "80");
   await expect(course(page).getByText("etwa 240 mg")).toBeVisible();
@@ -48,7 +48,7 @@ test("mit genug Nächten reicht die Kurve bis zur üblichen Schlafenszeit", asyn
   await signIn(page);
   await sendNights(page, 20);
   await drink(page, "200");
-  await expect(course(page).getByText(/^Zur üblichen Schlafenszeit, gegen \d{1,2}:\d\d Uhr$/)).toBeVisible();
+  await expect(course(page).getByText(/^Zur üblichen Schlafenszeit gegen \d{1,2}:\d\d Uhr noch (etwa|unter) \d+ mg/)).toBeVisible();
   await expect(course(page)).not.toContainText("Sobald 14 Nächte");
 });
 
@@ -56,7 +56,7 @@ test("ist der Schlaf nicht lesbar, bleibt das Tagebuch benutzbar", async ({ page
   const email = await signIn(page);
   await setBroken(request, email, "sleep_segments");
   await drink(page, "160");
-  await expect(course(page).getByText("Um Mitternacht", { exact: true })).toBeVisible();
+  await expect(course(page).getByText(/^Um Mitternacht noch (etwa|unter) \d+ mg, je nach Person \d+ bis \d+ mg\.$/)).toBeVisible();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
