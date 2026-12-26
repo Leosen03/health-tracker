@@ -77,6 +77,16 @@ test("die Kachel unter Wir öffnet den Vergleich", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Vergleich" })).toBeVisible();
 });
 
+test("frisch geöffnet lädt die Seite nicht noch einmal nach", async ({ page }) => {
+  // Wer währenddessen weitergeht, den holte Next.js im iPhone-Browser manchmal hierher zurück.
+  await signIn(page);
+  const again: string[] = [];
+  page.on("request", (request) => { if (new URL(request.url()).pathname === PATH && !request.isNavigationRequest()) again.push(request.url()); });
+  await page.goto(PATH, { waitUntil: "networkidle" });
+  await expect(page.getByText("Noch nichts zu vergleichen")).toBeVisible();
+  expect(again).toEqual([]);
+});
+
 test("ohne Anmeldung führt die Seite zur Anmeldung", async ({ page }) => {
   await page.goto(PATH);
   await expect(page).toHaveURL(/\/anmelden$/);
