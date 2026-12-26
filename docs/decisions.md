@@ -43,8 +43,9 @@
 | Gesendete Nacht ersetzt die alte | Apple berichtigt Schlafphasen nachträglich. Würden wir nur ergänzen, blieben falsche Phasen stehen. Dafür darf der Server Zeilen in `sleep_segments` löschen, sonst nirgends | entschieden von beiden, 25.12.2026 |
 | Unmögliche Phase lehnt die ganze Nacht ab | Der Rest würde sonst die gespeicherte Nacht ersetzen, und Schlaf ginge verloren. So bleibt die alte Nacht stehen, bis eine vollständige ankommt | Vorschlag von Justin, 25.12.2026, Leandro prüft |
 | Garmin-Daten | Genutzt wird, was die Schnittstelle liefert. Der Rest gilt für Garmin als nicht verfügbar | entschieden, 22.12.2026 |
-| Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden von Leandro, Justin bestätigt in 1.1 |
-| Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden von Leandro, Justin bestätigt in 1.1 |
+| Quelle `manual` | Weight Tracker und eigene Trainings kommen von keiner Uhr | entschieden, 25.12.2026 |
+| Quelle gehört zur Eindeutigkeit von `daily_metrics` | **Erweitert den Vorschlag.** Sonst überschreibt ein Wert den anderen, je nachdem, welcher später ankommt. Angezeigt wird von Hand vor Uhr. Wird der Handwert gelöscht, gilt wieder der Uhrwert | entschieden, 25.12.2026 |
+| Datenformat beschlossen (1.1) | Quellen, Vorrang von Hand vor Uhr und erlaubte Werte gelten wie in `contracts/README.md`. Reisen bleiben eine bekannte Grenze. Statt `hourly_metrics` gibt es `health_values` | entschieden, 25.12.2026 |
 | Web-App statt iPhone-App | Eine iPhone-App kostet 99 $ pro Jahr oder läuft nach sieben Tagen ab. Die Web-App ist kostenlos, kann Mitteilungen senden und ist am PC das Dashboard | Vorschlag |
 | Datenbank | Supabase in der EU, ein Projekt zum Testen und eines für echte Daten. Mehr als zwei aktive Projekte erlaubt der Gratis-Tarif nicht | Vorschlag |
 | Nur Tages- und Stundenwerte | Hält uns unter den Gratis-Grenzen (500 MB Datenbank je Projekt, 1 GB Dateien) und sammelt weniger Daten | Vorschlag |

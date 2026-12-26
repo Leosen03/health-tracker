@@ -1,6 +1,6 @@
 # contracts/: gemeinsames Datenformat
 
-**Status:** Entwurf 0.1. Wird in Aufgabe 1.1 gemeinsam beschlossen. Änderungen nur per Pull Request, dem beide zustimmen.
+**Status:** beschlossen am 25.12.2026 (Aufgabe 1.1). Änderungen nur per Pull Request, dem beide zustimmen.
 
 Entspricht dem Ordner `shared` aus dem Vorschlag.
 
@@ -35,7 +35,7 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 
 ## Messwerte
 
-| Messwert | Einheit | Regel | Erlaubt (Entwurf) |
+| Messwert | Einheit | Regel | Erlaubt |
 |---|---|---|---|
 | `steps` | Anzahl | Tagessumme. Handy und Uhr dürfen nicht doppelt zählen | 1 bis 200.000 |
 | `resting_hr` | Schläge pro Minute | Tageswert der Uhr | 20 bis 200 |
@@ -46,7 +46,7 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 
 ## Regeln
 
-- **Zeit:** Zeitpunkte in UTC, dazu die Zeitzone als Name (`Europe/Berlin`). Ein Tag richtet sich nach dem Ort, an dem man war.
+- **Zeit:** Zeitpunkte in UTC, dazu die Zeitzone als Name (`Europe/Berlin`). Ein Tag richtet sich nach dem Ort, an dem man war. Bekannte Grenze: Der Kurzbefehl kennt nur die aktuelle Zeitzone. Füllt er nach einer Reise ältere Tage auf, können Werte am falschen Tag landen.
 - **Fehlende Werte** werden weggelassen, nie als 0 gesendet. Deshalb beginnen die erlaubten Bereiche über 0.
 - **Quelle:** Jeder Wert merkt sich seine Quelle: `apple`, `garmin` oder `manual` (von Hand).
 - **Zwei Quellen, ein Wert:** Beide bleiben gespeichert. Anzeige und Auswertung nehmen `manual` vor der Uhr. Diese Auswahl steht an genau einer Stelle im Code.
