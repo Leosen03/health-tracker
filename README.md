@@ -48,8 +48,8 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 
 ### Daran arbeiten wir
 
-- **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, Tagesprotokoll, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
-- **Fast fertig bei Leandro:** Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Freigaben und der Vergleich zu zweit. Gebaut und getestet, noch nicht zusammengeführt.
+- **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
+- **Wartet auf den Angriffstest:** Freigaben und der Vergleich zu zweit. Gebaut und getestet. Online gehen sie erst, wenn Justin vergeblich versucht hat, an nicht freigegebene Testdaten zu kommen.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
 - **Sieben Tage Probebetrieb:** Danach ist das Fundament abgenommen.
 - **Garmin:** Wartet auf die Uhr.
@@ -59,13 +59,12 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 | Stufe | Was dazukommt |
 |---|---|
 | 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, eigene Pläne und Übungen, Bestleistungen, Laufstrecken |
-| 5&nbsp;·&nbsp;Ernährung | Rezepte mit Einkaufsliste, Koffein bis zur Schlafenszeit |
 | 6&nbsp;·&nbsp;Zu zweit | Einzelne Werte freigeben, vergleichen, Challenges |
 | 7&nbsp;·&nbsp;Coach | Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
 | 8&nbsp;·&nbsp;Labor und Akte | Zusammenhänge, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Jahresrückblick, Abzeichen, Widgets für das iPhone |
 
-Als Nächstes kommt der Puls beim Training (4.2) dran. Die Stufen 4 und 5 laufen gleichzeitig. Alle [61 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
+Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles gebaut, es fehlt die Abnahme. Alle [61 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
 
 ## Module
 

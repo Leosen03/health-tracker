@@ -6,7 +6,7 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 1.13, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2 und 5.3. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 5.4, dazu 1.11, sobald die Uhr da ist.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6 ist seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.2, 1.3, 1.5, 1.7, 1.8, 1.12, 1.13, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3 und 5.4. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 6.1 und 6.3 sind auf eigenen Branches gebaut und warten auf Justins Angriffstest (6.2), dazu 1.11, sobald die Uhr da ist.
 
 ## Stufe 0: Techniktest
 
@@ -132,7 +132,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 Alles erfassen, was die Watch nicht messen kann.
 
 - [x] **3.1 · Leandro · Schnelle Eingabe.** Stimmung, Energie, Stress, Koffein, Alkohol, Notiz und eigene Felder. *Braucht: 2.2*
-  - Stand 26.12.2026: Ist auch die gröbste Stufe zu langsam, steht das Wasser still und zeichnet nur noch bei Änderungen (Branch `l/3.1-langsame-geraete`). Anlass war der Test „Eintrag anlegen, ändern und löschen“, der auf GitHub ohne Grafikkarte bis zu 30 Sekunden brauchte. Ob er dort jetzt schneller ist, zeigt erst der nächste Pull Request.
+  - Stand 26.12.2026: Ist auch die gröbste Stufe zu langsam, steht das Wasser still und zeichnet nur noch bei Änderungen. Das ergänzt Justins schnellere Stufen. Anlass war der Test „Eintrag anlegen, ändern und löschen“, der auf GitHub ohne Grafikkarte bis zu 30 Sekunden brauchte. Ob er dort jetzt schneller ist, zeigt erst der nächste Pull Request.
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den Tabellen zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet. Die wöchentliche Sicherung enthält das Tagebuch. Die Kachel unter „Eintragen“ führt dorthin.
 - [ ] **3.2 · Justin · Gewohnheiten und Ziele.** Serien, Wochenziele und Meilensteine. *Braucht: 2.5*
   - Stand 25.12.2026: Vorgezogen, bevor 2.5 abgenommen ist. Die Seite mit Jahresringen, Serien und Meilensteinen und der Abschnitt „Heute abhaken“ sind gebaut und getestet. Leandro hat die Tabellen geprüft, die SQL-Datei ist in `health-test` ausgeführt, dort nicht noch einmal ausführen. Auf Justins iPhone in der Vorschau getestet: Haken bleiben nach dem Neuladen da. Die Tabellen stehen auch in `health-echt`, die Kontrollabfrage stimmt. Seit dem 25.12.2026 online. Offen: in der echten App ansehen.
@@ -178,7 +178,7 @@ Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
   - Stand 25.12.2026: Vorgezogen, die Seite mit Essen, Wasser, Tagessumme und eigenen Zielen ist gebaut, automatisch getestet und geprüft. Funde von Open Food Facts lassen sich seit dem 26.12.2026 eintragen, Leandro prüft noch die Lizenz (ODbL).
   - Stand 26.12.2026: Gestaltung an Startseite, Schlaf und Tagebuch angepasst, der Tag erscheint als Zitrusscheibe im Wasserglas. Herunterladen, Löschen und Lesezugang kennen das Tagesprotokoll. `20270107000000_tagesprotokoll.sql` ist in `health-test` und `health-echt` ausgeführt und kontrolliert (`docs/supabase-einrichten.md`, Abschnitt 20). Offen: Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **5.3 · Leandro · Rezepte.** Eigene Rezepte, Vorlagen und Einkaufsliste. *Braucht: 5.2*
-  - Stand 26.12.2026: Rezepte aus eigenen Produkten, Eintragen in Portionen, eingetragene Rezepte als eine Zeile im Tag und die Einkaufsliste sind gebaut und automatisch getestet. Ein Rezept mit einer Portion dient als Vorlage. Herunterladen, Löschen und Lesezugang kennen Rezepte und Einkaufsliste. `20270108000000_rezepte.sql` ist in `health-test` ausgeführt. Offen: dieselbe Datei in `health-echt` (`docs/supabase-einrichten.md`, Abschnitt 21), Test auf dem iPhone, Prüfung durch Justin.
+  - Stand 26.12.2026: Rezepte aus eigenen Produkten, Eintragen in Portionen, eingetragene Rezepte als eine Zeile im Tag und die Einkaufsliste sind gebaut und automatisch getestet. Ein Rezept mit einer Portion dient als Vorlage. Herunterladen, Löschen und Lesezugang kennen Rezepte und Einkaufsliste. `20270108000000_rezepte.sql` ist in `health-test` ausgeführt. Offen: dieselbe Datei in `health-echt` (`docs/supabase-einrichten.md`, Abschnitt 22), Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **5.4 · Leandro · Koffein-Verlauf.** Geschätzte Restmenge bis zur Schlafenszeit. *Braucht: 5.2, 3.1*
   - Stand 26.12.2026: gebaut und automatisch getestet, steht im Tagebuch unter dem Formular, sobald Koffein eingetragen ist. Kein SQL nötig. Offen: Rechenweg bestätigen (`docs/decisions.md`), Test auf dem iPhone, Prüfung durch Justin.
 
