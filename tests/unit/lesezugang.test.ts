@@ -212,6 +212,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   food_log: { created_at: "nur Technik, wann es gegessen wurde, steht in occurred_at" },
   recipe_items: { id: "nur Technik, die Zutat steht in ihrem Rezept", position: "steckt in der Reihenfolge von ingredients" },
   workouts: allFor("neu mit 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "started_at", "time_zone", "seconds", "name", "program", "goal", "kcal", "sets", "created_at"]),
+  shares: { metric: "nur Einstellung, was der andere sehen darf", created_at: "nur Technik" },
   reminders: { last_day: "nur Technik: wann zuletzt erinnert wurde" },
 };
 

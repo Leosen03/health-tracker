@@ -110,6 +110,11 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, watch: "garmin" }),
     change: "person_id = person_id", // Das Ändern der eigenen Uhr prüft ein eigener Test.
   },
+  shares: {
+    readable: true,
+    row: (person_id) => ({ person_id, metric: "resting_hr" }), // Die Beispielwerte sind Schritte, die bleiben damit verborgen.
+    change: "metric = 'steps'",
+  },
   sleep_segments: {
     readable: true,
     row: (person_id) => ({ person_id, start_at: "2026-01-14T22:00:00Z", end_at: "2026-01-14T23:00:00Z", phase: "deep", source: "apple", time_zone: "Europe/Berlin" }),
@@ -227,6 +232,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "save_health_values", ...server },
     { name: "save_ingest", ...server },
     { name: "save_recipe", ...person },
+    { name: "shared_values", ...person },
     { name: "take_due_reminders", ...server },
   ]);
 });
@@ -263,6 +269,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated reminders UPDATE", columns: "remind_at time_zone" },
     { right: "authenticated settings INSERT", columns: "watch" },
     { right: "authenticated settings UPDATE", columns: "watch" },
+    { right: "authenticated shares INSERT", columns: "metric" },
     { right: "authenticated shopping_items INSERT", columns: "amount id name unit" },
     { right: "authenticated shopping_items UPDATE", columns: "done" },
     { right: "authenticated weight_entries INSERT", columns: "day details note weight" },
