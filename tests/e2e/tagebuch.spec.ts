@@ -101,6 +101,53 @@ test("ein langsames Gerät zeichnet gröber", async ({ page }) => {
   await expect.poll(() => sheet(page).evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.offsetWidth)).toBeLessThan(1);
 });
 
+test("reicht auch die gröbste Stufe nicht, steht das Wasser still und bremst die Seite nicht mehr", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 70);
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+  });
+  await openDiary(page);
+  await drawn(page);
+  // Von selbst käme es erst nach 13 Sekunden zur Ruhe.
+  await expect.poll(() => framesAsked(page), { timeout: 7_000 }).toBe(0);
+  // Eine Angabe ist trotzdem sofort zu sehen, danach ist wieder Ruhe.
+  const picture = async () => (await sheet(page).screenshot()).toString("base64");
+  const blank = await picture();
+  await choice(page, "Stimmung", "5, sehr gut").click();
+  await expect.poll(async () => (await picture()) !== blank).toBe(true);
+  await expect.poll(() => framesAsked(page), { timeout: 2_000 }).toBe(0);
+});
+
+test("eine Pause im Hintergrund zählt nicht als langsames Bild", async ({ page }) => {
+  await page.addInitScript(() => {
+    // Gestellte Uhr: Jedes Bild dauert 16 ms, egal wie schnell der Rechner ist.
+    const next = window.requestAnimationFrame.bind(window);
+    const time = Object.assign(window, { clock: 0, frame: 16 });
+    performance.now = () => time.clock;
+    window.requestAnimationFrame = (draw) => next(() => draw((time.clock += time.frame)));
+  });
+  await openDiary(page);
+  await drawn(page);
+  const width = () => sheet(page).evaluate((canvas: HTMLCanvasElement) => canvas.width);
+  const before = await width();
+  await sheet(page).evaluate(async () => {
+    const time = window as unknown as { clock: number; frame: number };
+    const show = (state: string) => {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    show("hidden");
+    time.clock += 5_000;
+    show("visible");
+    // Gleich nach der Rückkehr ruckelt es kurz.
+    const from = time.clock;
+    time.frame = 50;
+    while (time.clock < from + 150) await new Promise((done) => setTimeout(done, 5));
+    time.frame = 16;
+  });
+  expect(await width()).toBe(before);
+});
+
 test("nimmt das System die Grafik weg, zeichnet das Blatt danach weiter", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "nur Chromium kann den Verlust nachstellen");
   await openDiary(page);

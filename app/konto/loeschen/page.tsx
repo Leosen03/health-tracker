@@ -17,7 +17,7 @@ export default async function DeletePage() {
             <li>alle Einträge im Tagebuch und eigene Felder</li>
             <li>alle Gewohnheiten mit ihren Haken</li>
             <li>deine gespeicherten Trainings</li>
-            <li>deine eigenen Lebensmittel, alles Gegessene und Getrunkene und deine Ziele dafür</li>
+            <li>deine eigenen Lebensmittel und Rezepte, die Einkaufsliste, alles Gegessene und Getrunkene und deine Ziele dafür</li>
             <li>alle Gewichtsmessungen, Umfänge und Fotos</li>
             <li>alle Übertragungen</li>
             <li>deine gewählte Uhr</li>
