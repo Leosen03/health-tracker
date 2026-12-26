@@ -12,7 +12,8 @@ import { Icon, type IconName } from "../../../ui/symbole";
 
 export const metadata: Metadata = { title: "Vergleich – Health Tracker" };
 
-const formats: Record<Shareable, Format> = { steps: { unit: "Schritte" }, sleep_minutes: "duration", resting_hr: { unit: "Schläge/min" }, hrv_sdnn: { unit: "ms" }, hrv_garmin: { unit: "ms" } };
+// Bei Schritten sagt die Überschrift schon, was gezählt wird.
+const formats: Record<Shareable, Format> = { steps: { unit: "" }, sleep_minutes: "duration", resting_hr: { unit: "Schläge/min" }, hrv_sdnn: { unit: "ms" }, hrv_garmin: { unit: "ms" } };
 const icons: Record<Shareable, IconName> = { steps: "steps", sleep_minutes: "moon", resting_hr: "heart", hrv_sdnn: "pulse", hrv_garmin: "pulse" };
 
 /** Große Ziffern, kleine Einheit, wie auf „Heute“. */
@@ -23,7 +24,7 @@ export default async function ComparePage() {
   const { from, to } = period(localDay(new Date(), TIME_ZONE));
   const [shares, { mine, theirs }] = await Promise.all([getShares(), getBothSides(from, to)]);
   const rows = compare(shares, mine, theirs);
-  const text = (metric: Shareable, value: number | null) => (value === null ? "keine Angabe" : formatValue(value, formats[metric]));
+  const text = (metric: Shareable, value: number | null) => (value === null ? "keine Angabe" : formatValue(value, formats[metric]).trim());
   return (
     <Page title="Vergleich" back={{ href: "/wir", name: "Wir" }} intro="Dieselben Tage, zwei Personen. Zu sehen ist nur, was beide freigegeben haben.">
       {rows.length === 0 ? (

@@ -17,20 +17,25 @@ async function share(page: Page, name: string, on: boolean) {
   await page.getByRole("switch", { name }).click();
   await expect.poll(async () => (await (await page.request.get("/konto/export")).json()).daten.shares.length).toBe(on ? 1 : 0);
 }
-async function expectNothing(page: Page, secret: string) {
+/** Steht der Wert irgendwo im Quelltext, gerundet mit Einheit oder roh? Die Einheit hat ein eigenes Element, deshalb wird ohne Elemente gesucht. */
+async function contains(page: Page, pulse: number) {
+  const source = await page.content();
+  return source.includes(String(pulse)) || source.replace(/<[^>]*>/g, "").includes(`${Math.round(pulse)} Schläge/min`);
+}
+async function expectNothing(page: Page, secret: number) {
   await page.goto(PATH);
   await expect(page.getByText("Noch nichts zu vergleichen")).toBeVisible();
   // Auch im Quelltext der Seite darf nichts Fremdes stehen.
-  expect(await page.content()).not.toContain(secret);
+  expect(await contains(page, secret)).toBe(false);
 }
 
 // Die Testdatenbank teilen sich alle Tests, deshalb steckt alles, was etwas freigibt, in einem Ablauf.
 test("zu sehen ist nur, was beide freigegeben haben, und nach der Rücknahme sofort nichts mehr", async ({ page, browser, baseURL }) => {
   test.setTimeout(60_000);
   const other = await (await browser.newContext({ baseURL })).newPage();
-  await person(page, 5000, 55);
-  await person(other, 8000, 62);
-  const [mine, theirs] = ["55 Schläge/min", "62 Schläge/min"];
+  const [mine, theirs] = [55.41, 62.37];
+  await person(page, 5000, mine);
+  await person(other, 8000, theirs);
   await expectNothing(page, theirs);
   await share(other, "Ruhepuls", true);
   await expectNothing(page, theirs); // Nur der andere gibt frei.
@@ -38,7 +43,8 @@ test("zu sehen ist nur, was beide freigegeben haben, und nach der Rücknahme sof
   await share(page, "Ruhepuls", true);
   await page.goto(PATH);
   await expect(page.getByRole("heading", { name: "Ruhepuls" })).toBeVisible();
-  await expect(page.getByRole("main").locator("dl")).toHaveText([`Du${mine}Andere Person${theirs}`]);
+  await expect(page.getByRole("main").locator("dl")).toHaveText(["Du55 Schläge/minAndere Person62 Schläge/min"]);
+  expect(await contains(page, theirs)).toBe(true); // Gegenprobe: Die Suche findet, was wirklich da ist.
   await expectReadable(page, 8);
   // Nur der andere nimmt zurück, meine Freigabe bleibt an.
   await share(other, "Ruhepuls", false);
