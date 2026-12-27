@@ -10,7 +10,7 @@ const stages = [...todo.matchAll(/^## Stufe (\d): (.+?)\r?$/gm)].map(([, nr, nam
 const count = (list) => list.filter((task) => task.built).length;
 const done = count(tasks);
 const total = tasks.length;
-if (stages.length !== 10 || total !== 62) throw new Error(`todo.md anders als erwartet: ${stages.length} Stufen, ${total} Aufgaben`);
+if (stages.length !== 10 || total !== 74) throw new Error(`todo.md anders als erwartet: ${stages.length} Stufen, ${total} Aufgaben`);
 const isAccepted = (stage) => stage.tasks.every((task) => task.accepted);
 const accepted = tasks.filter((task) => task.accepted).length;
 const isTaskBuilt = (id) => {

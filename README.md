@@ -64,7 +64,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 | 8&nbsp;·&nbsp;Labor und Akte | Zusammenhänge, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Jahresrückblick, Abzeichen, Widgets für das iPhone |
 
-Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles gebaut, es fehlt die Abnahme. Alle [62 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
+Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles gebaut, es fehlt die Abnahme. Alle [74 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
 
 ## Module
 
@@ -99,7 +99,7 @@ npm run dev
 |---|---|
 | [SPEC.md](SPEC.md) | Was wir bauen und woran „fertig“ zu erkennen ist |
 | [tasks/plan.md](tasks/plan.md) | Architektur, Bedrohungsanalyse, Risiken |
-| [tasks/todo.md](tasks/todo.md) | Alle 62 Aufgaben zum Abhaken |
+| [tasks/todo.md](tasks/todo.md) | Alle 74 Aufgaben zum Abhaken |
 | [contracts/](contracts/README.md) | Gemeinsames Datenformat |
 | [docs/decisions.md](docs/decisions.md) | Entscheidungen mit Begründung, auch Abweichungen von Justins Vorschlag |
 | [docs/offene-fragen.md](docs/offene-fragen.md) | Offene und geklärte Fragen |

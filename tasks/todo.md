@@ -1,6 +1,6 @@
 # Aufgaben
 
-62 Aufgaben: 27 Justin, 30 Leandro, 5 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
+74 Aufgaben: 27 Justin, 41 Leandro, 6 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
@@ -196,15 +196,41 @@ Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
 
 Teilen, vergleichen und gegeneinander antreten.
 
+**Umbau seit dem 27.12.2026:** Aus „zu zweit“ werden Freunde und Gruppen, siehe [Spezifikation](../SPEC-freunde-gruppen.md) und [Plan](plan-freunde-gruppen.md). 6.6 bis 6.17 ersetzen 6.1 und 6.3, die bis zum Umstieg in 6.13 online bleiben. Reihenfolge: Block A (6.6 bis 6.9), Block B (6.10 bis 6.13, dann 6.2), Block C (6.14 bis 6.17).
+
 - [ ] **6.1 · Leandro · Freigaben.** Pro Messwert, anfangs aus, jederzeit zurücknehmbar. *Braucht: 4.4, 5.4*
   - Stand 26.12.2026: vorgezogen und gebaut für Schritte, Schlafdauer, Ruhepuls und HRV. Trainingswerte aus 4.4 kommen später als weitere Messwerte dazu. `20270109000000_freigaben.sql` ist in `health-test` und `health-echt` ausgeführt und kontrolliert (`docs/supabase-einrichten.md`, Abschnitt 23). Unabhängig geprüft am 26.12.2026, kein Datenleck gefunden, alle Funde behoben. Offen: ob und wie das Gewicht freigegeben wird, Justins eigener Angriffstest (6.2), Test auf dem iPhone.
-- [ ] **6.2 · Justin · Angriffstest.** Justin versucht, an nicht freigegebene Testdaten zu kommen. *Braucht: 6.1*
+- [ ] **6.2 · Justin · Angriffstest.** Justin versucht, an nicht freigegebene Testdaten zu kommen. Gilt jetzt für Gruppen. *Braucht: 6.13*
   - Vorab am 26.12.2026 automatisch angegriffen, mit 24 Versuchen lokal und einem Durchgang direkt in `health-test` (danach zurückgerollt). An nicht Freigegebenes kam keiner. Gefunden und behoben: Der Zurück-Knopf in der App zeigte einen schon zurückgenommenen Wert noch einmal. Leandro hat entschieden, dass die Freigaben damit online gehen (`docs/decisions.md`). Justins eigener Versuch steht aus. Zeigt sich dabei ein Leck, gehen sie wieder offline.
   - Beachten: Freigaben gelten für alle anderen Konten der App. Vor einem dritten Konto brauchen sie einen Empfänger, sonst sieht auch das dritte sie, und der Vergleich zeigt nur eine der Personen.
 - [ ] **6.3 · Leandro · Vergleich.** Freigegebene Werte nebeneinander. *Braucht: 6.2*
   - Stand 26.12.2026: vorgezogen und gebaut, zeigt den Schnitt gemeinsamer Tage der letzten 30 Tage. Unabhängig geprüft, kein Datenleck gefunden, Funde behoben. Die Kachel in `ui/bereiche.ts` (Justin) führt zur Seite. Offen: Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **6.4 · Justin · Challenges.** Bestenliste und gemeinsame Ziele. *Braucht: 6.2*
 - [ ] **6.5 · Justin · Pläne und Rezepte teilen.** Kopie für den anderen, das Original bleibt unverändert. *Braucht: 6.2*
+- [ ] **6.6 · Leandro · Tests auf langsamen Rechnern.** Die Testdatenbank entsteht schneller, kein Test bricht mehr wegen der Zeit ab. *Braucht: –*
+  - Prüfen: `npm test` ist auf Leandros PC grün, ohne zusätzliche Angaben.
+- [ ] **6.7 · Leandro · Benutzername.** Wählen und ändern unter „Konto“ und „Wir“. *Braucht: 6.6*
+  - Prüfen: Doppelte und ungültige Namen werden abgelehnt, auch direkt an der Datenbank. Herunterladen und Löschen umfassen das Profil.
+- [ ] **6.8 · Leandro · Profilbild.** Hochladen, zuschneiden, entfernen. Ohne Bild erscheinen die Anfangsbuchstaben. *Braucht: 6.7*
+  - Prüfen: Das Bild liegt verschlüsselt in der Datenbank. Ein Fremder bekommt es nicht. Falsche oder zu große Dateien werden abgelehnt.
+- [ ] **6.9 · Leandro · Freunde.** Suchen mit Vorschlägen, anfragen, annehmen, ablehnen, entfernen. *Braucht: 6.7*
+  - Prüfen: Ohne Annahme keine Freundschaft. Die Suche verrät nur Namen. Gleichzeitige Anfragen ergeben eine Freundschaft.
+- [ ] **6.10 · Leandro · Gruppen, Regeln in der Datenbank.** Erstellen, einladen, beitreten, austreten, entfernen, umbenennen. *Braucht: 6.9*
+  - Prüfen: Fünfte Person unmöglich. Messwerte lassen sich nicht ändern. Einladen geht nur bei Freunden. Leitung geht beim Austritt über.
+- [ ] **6.11 · Leandro · Gruppen in der App.** Gründen, Einladung mit allen geteilten Messwerten, Mitglieder, Austritt. *Braucht: 6.10*
+  - Prüfen: Vor „Beitreten und teilen“ stehen Mitglieder, Messwerte und der Hinweis auf spätere Mitglieder.
+- [ ] **6.12 · Leandro · Vergleich in der Gruppe.** Schritte, Schlaf, Ruhepuls, HRV, Gewicht und Gym für bis zu vier Personen. *Braucht: 6.10*
+  - Prüfen: Nur vereinbarte Messwerte, beim Gewicht nur Zahl und Datum. Fremde, Eingeladene und Ausgetretene sehen nichts.
+- [ ] **6.13 · Leandro · „Wir“ und Umstieg.** Neue Seite „Wir“, Symbol für Freunde mit Punkt, alte Freigaben und Texte „für zwei“ entfallen. *Braucht: 6.8, 6.11, 6.12*
+  - Prüfen: Ablauf mit zwei bis vier Konten auf iPhone und PC. Ohne Freunde geht alles Übrige wie bisher. Justin prüft die Änderungen in `ui`.
+- [ ] **6.14 · Leandro · Registrierung mit Einladungscode.** Mindestalter und Einwilligung, höchstens 20 Konten. *Braucht: 6.7*
+  - Prüfen: Ein Code gilt genau einmal und sieben Tage. Registrieren an der App vorbei bleibt gesperrt.
+- [ ] **6.15 · Leandro · Konto vollständig löschen.** Samt Anmeldung, Freundschaften und Gruppen. Sicherungen verschwinden nach 30 Tagen. *Braucht: 6.10*
+  - Prüfen: Keine Zeile bleibt übrig. Ein altes Zugriffstoken kann danach nichts mehr speichern.
+- [ ] **6.16 · Leandro · Datenschutz und Grenzen.** Entwürfe für Datenschutzerklärung und Impressum, Speichergrenze je Konto, Bremse für mehrere Nutzer. *Braucht: 6.14, 6.15*
+  - Prüfen: Verbrauch je Konto gemessen. Der Text nennt jeden Dienst, der Daten bekommt.
+- [ ] **6.17 · Beide · Freischaltung.** Rechtliche Prüfung, Tarife, Überwachung, Startliste. Danach das erste fremde Konto. *Braucht: 6.2, 6.13, 6.16*
+  - Prüfen: Alle Punkte unter „Fertig, wenn“ in `SPEC-freunde-gruppen.md` sind erfüllt.
 
 **Fertig, wenn:** Alle Freigabe-Tests bestehen. Eine Rücknahme wirkt sofort.
 **Stopp-Regel:** Ohne bestandenen Angriffstest geht keine Freigabe online.
