@@ -96,6 +96,8 @@ test("eine eigene Übung wird angelegt, umbenannt und aus der Liste genommen", a
   expect(await addExercise(own)).toEqual({ done: true });
   expect(await getOwnExercises()).toEqual([{ ...own, hidden: false }]);
   expect(await renameExercise({ key, name: " Gürtel-Kniebeuge " })).toEqual({ done: true });
+  expect(await hideExercise(key, false)).toEqual({ done: true });
+  expect((await getOwnExercises())![0]).toMatchObject({ hidden: false });
   expect(await hideExercise(key)).toEqual({ done: true });
   // Der Name bleibt lesbar, sonst wüsste ein altes Training nicht mehr, was das war.
   expect(await getOwnExercises()).toEqual([{ key, name: "Gürtel-Kniebeuge", hidden: true }]);

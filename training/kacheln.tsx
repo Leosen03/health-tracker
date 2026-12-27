@@ -104,7 +104,8 @@ export function WeightTile({ weights, today }: { weights: DayValue[] | null; tod
   );
 }
 
-export function RunsTile({ workouts, today, goals }: { workouts: Workout[]; today: string; goals: TrainingGoals | null }) {
+export function RunsTile({ workouts, today, goals }: { workouts: Workout[] | null; today: string; goals: TrainingGoals | null }) {
+  if (!workouts) return <Tile name="Läufe" when="Diese Woche"><Lost /></Tile>;
   const { runs } = weekOf(workouts, today);
   return (
     <Tile name="Läufe" when="Diese Woche" href={goals ? undefined : SUGGEST}>
@@ -157,7 +158,7 @@ export function Tiles({ board: { food, foodGoals, steps, weights }, goals, worko
         <Tile name="Schritte" when={walked && dayName(walked.day, today)} href={goals?.steps ? undefined : SUGGEST}>
           {!steps ? <Lost /> : walked ? <Amount value={walked.value} goal={goals?.steps ?? null} unit="" tint={styles.blue!} /> : <span className={styles.foot}><span className={styles.small}>{goals?.steps ? `Ziel ${whole(goals.steps)} am Tag. ` : ""}Noch keine Schritte von deiner Uhr.</span></span>}
         </Tile>
-        <RunsTile workouts={done} today={today} goals={goals} />
+        <RunsTile workouts={workouts && done} today={today} goals={goals} />
         {favourites(done, today).map(({ exercise, points }) => {
           const series = seriesOf({ exercise, points }).map(({ value }) => value);
           const trend = trendOf(series);

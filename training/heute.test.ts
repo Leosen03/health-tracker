@@ -50,4 +50,6 @@ test("die Woche der Zeitumstellung hat sieben Tage", () => {
 test("Muskeln aus geschafften Sätzen, auch ohne Kraftübungen", () => {
   expect(doneLoad([workout("2026-01-15T10:00:00.000Z")])).toMatchObject({ chest: 1 });
   expect(doneLoad([workout("2026-01-15T10:00:00.000Z", { sets: [{ exercise: "laufen", set: 1, seconds: 600 }] })])).toEqual({});
+  // Aus einer neueren Fassung der App, hier noch unbekannt.
+  expect(doneLoad([workout("2026-01-15T10:00:00.000Z", { sets: [{ exercise: "gibt-es-noch-nicht", set: 1, reps: 8 }] })])).toEqual({});
 });

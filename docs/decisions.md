@@ -75,6 +75,8 @@
 | Gewicht erst hoch, wenn alle Sätze oben sind | Erst steigen die Wiederholungen bis zur oberen Zahl, dann das Gewicht um einen kleinen Schritt, der zum Gerät passt. Nach mehreren schwachen Trainings schlägt die App weniger vor. Das neue Gewicht gilt erst nach einem Tipp, die App ändert nie von selbst etwas. Regeln in `training/steigerung.ts` | Wunsch von Leandro, 27.12.2026, Justin prüft |
 | Kalorienziel nur an einem Ort | Der Vorschlag schreibt in `nutrition_goals`, das auch die Ernährung nutzt. Ein vorhandenes Ziel zeigt er an und ersetzt es nur mit dem Schalter, das Wasserziel bleibt | bei der Umsetzung, 27.12.2026, Leandro prüft |
 | Eigener Plan als Ganzes in einer Zeile | `training_plans.days` hält alle Trainings und Übungen als JSON statt in drei Tabellen. Gespeichert wird immer der ganze Plan, so gibt es nie einen halben, und bei zwei Geräten gilt der letzte ganze | bei der Umsetzung, 27.12.2026, Leandro prüft |
+| Eigene Übungen tragen alles im Schlüssel | Gerät, Zählweise und Muskeln stehen im Schlüssel der Übung, in der Tabelle nur der Name. So rechnen Pläne, Fortschritt und Muskelfigur überall gleich, auch ohne Internet, und alte Sätze ändern nie ihre Bedeutung. Dafür lassen sich diese Angaben nicht nachträglich ändern. „Aus der Liste nehmen“ blendet nur aus, damit der Verlauf den Namen behält. Aufbau in `training/eigene.ts` | Wunsch von Leandro, 27.12.2026, Justin prüft |
+| „Heute“ stellt jeder selbst zusammen | Auswahl und Reihenfolge stehen in `settings.home` und gelten auf allen Geräten. Wer nichts auswählt, sieht „Heute“ wie bisher, auch wenn die App neue Bausteine bekommt. Liste in `heute/startseite.ts` | Wunsch von Leandro, 27.12.2026, Justin prüft |
 
 ## Weg einer Änderung (0.7)
 

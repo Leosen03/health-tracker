@@ -125,6 +125,13 @@ export function PlanForm({ person, plan }: { person: string; plan: Plan | null }
   const change = (next: Partial<Plan>) => remember({ ...now, ...next });
   const changeDay = (next: Partial<PlanDay>) => change({ days: now.days.with(at, { ...day, ...next }) });
   const move = (index: number, by: 1 | -1) => day.items[index + by] && changeDay({ items: day.items.with(index, day.items[index + by]!).with(index + by, day.items[index]!) });
+  /** Eine eigene Übung kommt erst nach dem Speichern an. Bis dahin kann sich der Entwurf geändert haben, deshalb zählt der von jetzt. */
+  const add = (exercise: string) => remember((stored) => {
+    const plan = stored ?? fresh;
+    const target = plan.days[at];
+    if (!target || target.items.length >= MAX_ITEMS || target.items.some((item) => item.exercise === exercise)) return stored;
+    return { ...plan, days: plan.days.with(at, { ...target, items: addItem(target.items, exercise) }) };
+  });
   const empty = now.days.every(({ items }) => !items.length);
 
   const save = () => {
@@ -192,7 +199,7 @@ export function PlanForm({ person, plan }: { person: string; plan: Plan | null }
           </ol>
         )}
         <Actions>
-          <Sheet icon="add" label="Übung hinzufügen" title="Übung hinzufügen"><Picker used={day.items.map(({ exercise }) => exercise)} onAdd={(exercise) => changeDay({ items: addItem(day.items, exercise) })} /></Sheet>
+          <Sheet icon="add" label="Übung hinzufügen" title="Übung hinzufügen"><Picker used={day.items.map(({ exercise }) => exercise)} onAdd={add} /></Sheet>
           {day.items.length > 1 && <Button onClick={() => setSorting(!sorting)}>{sorting ? "Fertig sortiert" : "Reihenfolge ändern"}</Button>}
           {now.days.length > 1 && <Button look="plain" onClick={() => { if (day.items.length && !window.confirm(`„${day.name}“ aus dem Plan nehmen?`)) return; change({ days: now.days.toSpliced(at, 1) }); setShown(Math.max(at - 1, 0)); }}>Training entfernen</Button>}
         </Actions>

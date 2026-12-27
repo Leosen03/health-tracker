@@ -16,11 +16,11 @@ export default async function DeletePage() {
             <li>alle Messwerte und Schlafphasen</li>
             <li>alle Einträge im Tagebuch und eigene Felder</li>
             <li>alle Gewohnheiten mit ihren Haken</li>
-            <li>deine gespeicherten Trainings, eigenen Trainingspläne und Trainingsziele</li>
+            <li>deine gespeicherten Trainings, eigenen Übungen und Trainingspläne und deine Trainingsziele</li>
             <li>deine eigenen Lebensmittel und Rezepte, die Einkaufsliste, alles Gegessene und Getrunkene und deine Ziele dafür</li>
             <li>alle Gewichtsmessungen, Umfänge und Fotos</li>
             <li>alle Übertragungen</li>
-            <li>deine gewählte Uhr</li>
+            <li>deine gewählte Uhr und die Auswahl für „Heute“</li>
             <li>deine Erinnerung und die Geräte dafür</li>
             <li>alle Schlüssel und Lesezugänge, danach kann nichts mehr senden und kein Programm mehr lesen</li>
           </ul>

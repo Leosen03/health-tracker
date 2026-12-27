@@ -4,6 +4,7 @@ import { planLoad } from "./last";
 import { newItem } from "./plaene";
 import type { Program } from "./programme";
 import { RUN, dayOf } from "./tafel";
+import { exerciseOf } from "./uebungen";
 import { rotationOf, weekPlan, weekdayOf, weekdays } from "./woche";
 
 export type WeekDay = { weekday: number; trained: boolean; planned: boolean; state: "past" | "now" | "later" };
@@ -33,4 +34,4 @@ export function trainingToday(workouts: Workout[], days: number[], program: Prog
 
 /** Welche Muskeln geschaffte Trainings gefordert haben. */
 export const doneLoad = (workouts: Workout[]) =>
-  planLoad([...Map.groupBy(workouts.flatMap(({ sets }) => sets), ({ exercise }) => exercise)].map(([exercise, sets]) => ({ ...newItem(exercise), sets: sets.length })));
+  planLoad([...Map.groupBy(workouts.flatMap(({ sets }) => sets.filter(({ exercise }) => exerciseOf(exercise))), ({ exercise }) => exercise)].map(([exercise, sets]) => ({ ...newItem(exercise), sets: sets.length })));

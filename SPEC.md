@@ -41,6 +41,8 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 
 *(Ergänzung, 27.12.2026, Wunsch von Leandro, Justin prüft)* Training: Pläne baut man selbst oder lässt sie sich nach Ziel vorschlagen (Muskeln aufbauen, abnehmen, halten), mit Kalorien, Schritten und Läufen. Der Vorschlag folgt festen Regeln in der App, ohne Sprachmodell. Der Fortschritt je Übung steht über 90 oder 365 Tage, und die App empfiehlt, ob und um wie viel das Gewicht steigen sollte. Übernommen wird es nur per Tipp.
 
+*(Ergänzung, 27.12.2026, Wunsch von Leandro, Justin prüft)* Eigene Übungen legt man mit Name, Gerät und Muskeln an, ohne Bild. Was auf „Heute“ steht und in welcher Reihenfolge, wählt jeder selbst, zum Beispiel das Training von heute oder was schon gegessen ist.
+
 ## Anforderungen, die überall gelten
 
 1. Jeder sieht nur eigene Daten, bis er einzelne Messwerte freigibt. Freigaben sind anfangs aus und jederzeit zurücknehmbar.
@@ -112,7 +114,7 @@ Jede Stufe hat ihre eigene Prüfung in `tasks/todo.md`. V1 ist fertig, wenn alle
 ## Später oder bewusst nicht
 
 - Eigene Uhren-App und Live-Puls: bewusst nicht.
-- Aus Justins Konzept, noch ohne Aufgabe: Module ausblenden, Vorschlag für die Schlafenszeit, Vergleich von Werktagen und Wochenende, Herzfrequenzzonen, EKGs aus dem Komplettexport, Nahrungsergänzung, Vergleich beliebiger Zeiträume.
+- Aus Justins Konzept, noch ohne Aufgabe: Module ausblenden (für „Heute“ seit 1.14 möglich), Vorschlag für die Schlafenszeit, Vergleich von Werktagen und Wochenende, Herzfrequenzzonen, EKGs aus dem Komplettexport, Nahrungsergänzung, Vergleich beliebiger Zeiträume.
 - Eigene iPhone-App: höchstens als Experiment, Entscheidung in Aufgabe 9.5. Grund: 99 $ pro Jahr oder Ablauf nach sieben Tagen.
 
 ## Offen

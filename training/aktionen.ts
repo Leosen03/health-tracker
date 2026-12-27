@@ -128,7 +128,7 @@ export async function addExercise(draft: unknown): Promise<{ error: string } | {
 }
 
 /** Ändert Namen oder Sichtbarkeit. Der Schlüssel bleibt, deshalb stimmen Pläne und alte Trainings weiter. */
-async function changeExercise(key: unknown, values: { name: string } | { hidden: true }): Promise<{ error: string } | { done: true }> {
+async function changeExercise(key: unknown, values: { name: string } | { hidden: boolean }): Promise<{ error: string } | { done: true }> {
   try {
     await requirePerson();
     if (typeof key !== "string" || !isOwn(key)) return { error: "Diese Übung gibt es nicht mehr." };
@@ -148,9 +148,9 @@ export async function renameExercise(draft: unknown) {
   return "error" in parsed ? parsed : changeExercise(parsed.key, { name: parsed.name });
 }
 
-/** Nimmt die Übung aus der Liste. Pläne und alte Trainings behalten sie. */
-export async function hideExercise(key: unknown) {
-  return changeExercise(key, { hidden: true });
+/** Nimmt die Übung aus der Liste, mit `false` wieder auf. Pläne und alte Trainings behalten sie immer. */
+export async function hideExercise(key: unknown, hidden?: unknown) {
+  return changeExercise(key, { hidden: hidden !== false });
 }
 
 /** Eine Zeile je Person: ändern, und gibt es noch keine, anlegen. */

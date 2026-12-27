@@ -89,7 +89,10 @@ async function Card({ moment, habits: loading }: { moment: Moment & { part: Part
   const { part, day } = moment;
   const words = (lead: string, text: string | null) => <><p className={styles.kind}>{kinds[part]}</p><p className={styles.lead}>{lead}</p>{text && <p className={styles.text}>{text}</p>}</>;
   if (part === "morning") {
-    const { horizon, slept, compared, label } = await morningOf(moment, true);
+    // Auf „Heute“ stehen noch andere Bausteine, eine Störung hier darf sie nicht mitreißen.
+    const found = await morningOf(moment, true).catch((error: unknown) => explain("Morgenbericht", error));
+    if ("error" in found) return <Skyline part={part} horizon={horizonOf({ part, now: moment.now, night: null, events: [], small: true })} label="Sonnenaufgang" small>{words("Guten Morgen", "Die letzte Nacht lässt sich gerade nicht laden.")}</Skyline>;
+    const { horizon, slept, compared, label } = found;
     return <Skyline part={part} horizon={horizon} label={label} small>{slept ? words(`${slept} Std. geschlafen`, compared) : words("Guten Morgen", MISSING)}</Skyline>;
   }
   const [{ horizon, woke, entries, diary, label }, habits] = await Promise.all([eveningOf(moment, true), loading]);

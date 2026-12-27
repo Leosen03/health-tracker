@@ -123,6 +123,29 @@ test("ist die Auswahl nicht zu laden, bleibt „Heute“ benutzbar und nichts wi
   await expect(food(page)).toBeVisible();
 });
 
+test("fällt ein Baustein aus, bleiben die anderen stehen", async ({ page, request }) => {
+  test.slow();
+  const email = await signIn(page);
+  const own = await data(request, email);
+  await own.post("settings", { home: all });
+  await plan(page, own.id, [await weekday(page)]);
+  const lost = {
+    daily_metrics: ["Deine Erholung lässt sich gerade nicht laden.", "Die Werte deiner Uhr lassen sich gerade nicht laden."],
+    sync_runs: ["Deine letzte Übertragung lässt sich gerade nicht laden."],
+    training_plans: ["Dein Trainingsplan lässt sich gerade nicht laden."],
+    food_log: ["Dein Tagesprotokoll lässt sich gerade nicht laden."],
+  };
+  for (const [table, messages] of Object.entries(lost)) {
+    await request.post(`${API}/auth/v1/stoerung`, { data: { email, broken: table } });
+    await page.goto("/");
+    for (const message of messages) await expect(page.getByText(message)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+    await expect(food(page)).toHaveCount(table === "food_log" ? 0 : 1);
+    // Ohne den eigenen Plan stünde womöglich das falsche Training da.
+    await expect(page.getByRole("link", { name: "Training starten" })).toHaveCount(table === "training_plans" ? 0 : 1);
+  }
+});
+
 test("Gegessen zeigt Summe, Rest und Wasser von heute, und sagt, wenn Angaben fehlen", async ({ page, request }) => {
   const own = await data(request, await signIn(page));
   await own.post("settings", { home: ["food"] });

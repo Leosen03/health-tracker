@@ -85,6 +85,9 @@ test("Übungsliste: anlegen, Fortschritt sehen, umbenennen, aus der Liste nehmen
   await expect(page.getByRole("region", { name: "Dein Fortschritt" })).toContainText("70 kg");
   await button(page, "Umbenennen").click();
   const rename = page.getByRole("dialog", { name: "Umbenennen" });
+  await rename.getByLabel("Name der Übung").fill("bankdrücken");
+  await rename.getByRole("button", { name: "Speichern" }).click();
+  await expect(rename.getByRole("alert")).toContainText("gibt es schon");
   await rename.getByLabel("Name der Übung").fill("Gürtel-Kniebeuge");
   await rename.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Gürtel-Kniebeuge" })).toBeVisible();
@@ -99,6 +102,31 @@ test("Übungsliste: anlegen, Fortschritt sehen, umbenennen, aus der Liste nehmen
   await expect(page.getByRole("main")).toContainText("Gürtel-Kniebeuge");
   await page.goto(`${PATH}/uebungen/${KEY}`);
   await expect(page.getByRole("main")).toContainText("Steht nicht mehr in deiner Übungsliste");
+  await button(page, "Wieder in die Liste").click();
+  await expect(button(page, "Aus der Liste nehmen")).toBeVisible();
+  expect(await own.read("training_exercises?select=hidden&name=eq.G%C3%BCrtel-Kniebeuge")).toEqual([{ hidden: false }]);
+});
+
+test("was sich im Entwurf ändert, während eine eigene Übung gespeichert wird, bleibt", async ({ page }) => {
+  await signIn(page);
+  await page.goto(`${PATH}/plan/neu`, { waitUntil: "networkidle" });
+  await button(page, "Übung hinzufügen").click();
+  const sheet = page.getByRole("dialog", { name: "Übung hinzufügen" });
+  await button(page, "Eigene Übung anlegen").click();
+  await sheet.getByLabel("Name der Übung").fill("Belt Squat");
+  await sheet.getByRole("group", { name: "Hauptmuskeln" }).getByRole("checkbox", { name: "Gesäß" }).check();
+  let go = () => {};
+  const held = new Promise<void>((resolve) => { go = resolve; });
+  await page.route("**/plan/neu", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  await sheet.getByRole("button", { name: "Übung anlegen" }).click();
+  await sheet.getByRole("button", { name: "Schließen" }).click();
+  await page.getByLabel("Name des Plans").fill("Inzwischen benannt");
+  go();
+  await expect(page.getByRole("list", { name: "Übungen im Training" }).getByRole("listitem")).toHaveText([/Belt Squat/]);
+  await expect(page.getByLabel("Name des Plans")).toHaveValue("Inzwischen benannt");
 });
 
 test("ohne Verbindung geht beim Anlegen nichts verloren, und fremde Übungen bleiben unsichtbar", async ({ page, request, context, browser, baseURL }) => {

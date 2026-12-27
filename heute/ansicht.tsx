@@ -17,7 +17,17 @@ import { HintBlock, MetricsBlock, RecoveryBlock } from "./uebersicht";
 
 const berlin = () => localDay(new Date(), "Europe/Berlin");
 
-// Fällt einer dieser Bausteine aus, bleiben die anderen stehen.
+/** Fällt ein Baustein aus, bleiben die anderen stehen. Suspense allein fängt keine Fehler. */
+async function Safe({ what, quiet, view }: { what: string; quiet?: boolean; view: () => Promise<ReactNode> }) {
+  try {
+    return await view();
+  } catch (error) {
+    explain("Startseite", error);
+    return quiet ? null : <Notice tone="low">{what} sich gerade nicht laden.</Notice>;
+  }
+}
+
+// Diese vier fangen Störungen schon beim Laden ab.
 async function Training() {
   const { id } = await requirePerson();
   const [tab, workouts, plans, goals] = await Promise.all([getBody(id), getWorkouts(), getPlans(), getTrainingGoals()]);
@@ -51,13 +61,13 @@ export async function Home() {
     report: () => <ReportCard moment={currentMoment()} habits={habits!} />,
     training: () => <Suspense fallback={waiting(620)}><Training /></Suspense>,
     food: () => <Suspense fallback={waiting(560)}><Food /></Suspense>,
-    recovery: () => <Suspense fallback={waiting(440)}><RecoveryBlock wash={top === "recovery"} /></Suspense>,
-    hints: () => <Suspense><HintBlock /></Suspense>,
+    recovery: () => <Suspense fallback={waiting(440)}><Safe what="Deine Erholung lässt" view={() => RecoveryBlock({ wash: top === "recovery" })} /></Suspense>,
+    hints: () => <Suspense><Safe what="Auffälligkeiten lassen" quiet={home.includes("recovery") || home.includes("values")} view={HintBlock} /></Suspense>,
     habits: () => <Suspense><TodayHabits loading={habits!} /></Suspense>,
-    values: () => <Suspense fallback={waiting(320)}><MetricsBlock /></Suspense>,
+    values: () => <Suspense fallback={waiting(320)}><Safe what="Die Werte deiner Uhr lassen" view={MetricsBlock} /></Suspense>,
     week: () => <Suspense fallback={waiting(180)}><Week /></Suspense>,
     weight: () => <Suspense fallback={waiting(150)}><Weight /></Suspense>,
-    transfer: () => <Section title="Übertragung"><Suspense fallback={waiting(76)}><LastTransfer /></Suspense></Section>,
+    transfer: () => <Section title="Übertragung"><Suspense fallback={waiting(76)}><Safe what="Deine letzte Übertragung lässt" view={LastTransfer} /></Suspense></Section>,
   };
   return (
     <>

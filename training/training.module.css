@@ -1160,10 +1160,25 @@
   font-weight: 600;
 }
 
+.pickOne span {
+  position: relative;
+}
+
+.pickOne svg {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: 14px;
+  width: 18px;
+  height: 18px;
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+
 .pickOne select {
+  appearance: none; /* Safari zeichnet sonst seinen eigenen Rahmen darunter. */
   width: 100%;
   min-height: 48px;
-  padding: 0 14px;
+  padding: 0 44px 0 14px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
   background-color: var(--surface);

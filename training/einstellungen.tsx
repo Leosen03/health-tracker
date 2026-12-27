@@ -13,7 +13,7 @@ export function useSetup(person: string, stored?: Goal | null) {
   const [goal, setGoal] = useRemembered("ziel", person, parseGoal);
   const [days, setDays] = useRemembered("tage", person, parseDays);
   const [minutes, setMinutes] = useRemembered("dauer", person, parseMinutes);
-  return { goal: goal ?? stored ?? "build", days: days ?? usualDays, minutes: minutes ?? null, setGoal, setDays, setMinutes };
+  return { goal: goal ?? stored ?? "build", days: days ?? usualDays, minutes: minutes ?? null, /** Auf dem Server und beim ersten Zeichnen ist noch unbekannt, was auf dem Gerät steht. */ ready: days !== undefined, setGoal, setDays, setMinutes };
 }
 
 const short = (day: number) => weekdays[day]!.slice(0, 2);

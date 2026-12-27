@@ -369,6 +369,28 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Pläne un
 
 **Wird eine ältere Datei, die „Herunterladen“ oder „Löschen“ neu anlegt, später noch einmal ausgeführt,** danach den letzten Block dieser Datei ab `do $do$` wiederholen.
 
+## 25. Eigene Übungen und Startseite (4.5, 1.14)
+
+**Noch in keinem Projekt ausgeführt.** Nach der Datei aus Abschnitt 24 und vor dem Veröffentlichen der App. Vorher mit der bisher eingerichteten Sicherung sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270112000000_eigene_uebungen_startseite.sql` im SQL Editor ausführen. Die Datei legt eine leere Tabelle an, ergänzt `settings` um die Spalte `home` und ergänzt „Herunterladen“ und „Löschen“. Die Uhr darf danach leer sein. Gespeicherte Werte ändert sie nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `true`, `true`, `true`, `YES`, `false`, `false`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.training_exercises'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'training_exercises') as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.training_goals%public.training_exercises%public.nutrition_goals%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.training_goals%public.training_exercises%public.nutrition_goals%' as loeschen,
+  has_column_privilege('authenticated', 'public.settings', 'home', 'insert') and has_column_privilege('authenticated', 'public.settings', 'home', 'update') as startseite,
+  (select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'settings' and column_name = 'watch') as uhr_darf_fehlen,
+  has_table_privilege('anon', 'public.training_exercises', 'select') as ohne_anmeldung,
+  has_column_privilege('authenticated', 'public.training_exercises', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.training_exercises', 'person_id', 'update')
+    or has_column_privilege('authenticated', 'public.training_exercises', 'key', 'update') as person;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen Übungen. Die neue Fassung bricht ab, solange es die Tabelle nicht gibt.
+
+**Wird eine ältere Datei, die „Herunterladen“ oder „Löschen“ neu anlegt, später noch einmal ausgeführt,** danach den letzten Block dieser Datei ab `do $do$` wiederholen.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.

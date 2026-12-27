@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useToday } from "../gewohnheiten/haken";
 import type { DayValue } from "../heute/rechnen";
-import { Notice } from "../ui/bausteine";
+import { Loading, Notice, Skeleton } from "../ui/bausteine";
 import { Icon } from "../ui/symbole";
 import { forecast } from "./ablauf";
 import type { Workout } from "./eingabe";
@@ -51,11 +51,15 @@ function useDone(person: string, workouts: Workout[] | null) {
 /** Was heute im Training dransteht. Plan, Tage und Dauer sind dieselben wie auf der Trainingsseite. */
 export function TodayTraining({ person, first, tab, workouts, plans, goals }: { person: string; first: string; tab: BodyData | null; workouts: Workout[] | null; plans: Plan[] | null; goals: TrainingGoals | null }) {
   const today = useToday(first);
-  const { goal, days, minutes } = useSetup(person, goals?.goal);
+  const { goal, days, minutes, ready } = useSetup(person, goals?.goal);
   const [body] = useBody(person, tab);
   const done = useDone(person, workouts);
   const { program } = findDay(null, null, [...(plans ?? []).map(toProgram), ...programs]);
   const found = trainingToday(done, days, program, today);
+  // Sonst stünde kurz das Training eines anderen Tages da.
+  if (!ready) return <Loading><Skeleton height={620} /></Loading>;
+  // Ohne die eigenen Pläne wäre es womöglich das falsche Training.
+  if (!plans && found.kind !== "done") return <Notice tone="low">Dein Trainingsplan lässt sich gerade nicht laden.</Notice>;
   const day = found.kind === "planned" ? found.day : found.next.day;
   const items = sessionOf(program, day, goal, minutes);
   const { work, sets } = partsOf(items);
@@ -74,7 +78,7 @@ export function TodayTraining({ person, first, tab, workouts, plans, goals }: { 
             <p>Training geschafft</p>
             <h2 id="training-heute">{[...new Set(spent.map(({ name }) => name))].join(" und ")}</h2>
             <p>{Math.max(Math.round(spent.reduce((sum, { seconds }) => sum + seconds, 0) / 60), 1)} Minuten{kcal > 0 && `, etwa ${kcal} kcal`}</p>
-            <p>Als Nächstes: {next}</p>
+            {plans && <p>Als Nächstes: {next}</p>}
           </>
         ) : (
           <>
@@ -98,7 +102,7 @@ export function TrainingWeek({ person, first, workouts, goals }: { person: strin
   const today = useToday(first);
   const { days } = useSetup(person, goals?.goal);
   const done = useDone(person, workouts);
-  return <Board label="Trainingswoche"><MonthTile workouts={workouts && done} today={today} planned={days.length} /><RunsTile workouts={done} today={today} goals={goals} /></Board>;
+  return <Board label="Trainingswoche"><MonthTile workouts={workouts && done} today={today} planned={days.length} /><RunsTile workouts={workouts && done} today={today} goals={goals} /></Board>;
 }
 
 export function WeightNow({ first, weights }: { first: string; weights: DayValue[] | null }) {

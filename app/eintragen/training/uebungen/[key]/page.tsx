@@ -75,7 +75,7 @@ export default async function ExercisePage({ params, searchParams }: Props) {
           <List>{places.map(({ program, day, name }) => <Row key={program.key + day} name={name} detail={program.name} href={dayHref(program.key, day)} />)}</List>
         </Section>
       )}
-      {own && <ManageOwn key={own.name} exercise={own.key} name={own.name} hidden={own.hidden} />}
+      {own && <ManageOwn exercise={own.key} name={own.name} hidden={own.hidden} />}
     </Page>
   );
 }

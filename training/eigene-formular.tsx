@@ -6,6 +6,7 @@ import { send } from "../gewohnheiten/haken";
 import { Choices } from "../ui/auswahl";
 import { Actions, Button, Field, List, Notice, Section, SwitchRow } from "../ui/bausteine";
 import { Sheet } from "../ui/blatt";
+import { Icon } from "../ui/symbole";
 import { addExercise, hideExercise, renameExercise } from "./aktionen";
 import { type Kind, OWN_NAME, keyFor, kinds, parseOwn } from "./eigene";
 import { Body } from "./figur";
@@ -14,7 +15,7 @@ import { type Muscle, muscleKeys, muscles } from "./muskeln";
 import { useCatalog } from "./namen";
 import { PATH } from "./programme";
 import styles from "./training.module.css";
-import { type Equipment, equipment } from "./uebungen";
+import { type Equipment, type Exercise, equipment } from "./uebungen";
 
 function Chips({ legend, options, chosen, onToggle }: { legend: string; options: Muscle[]; chosen: Muscle[]; onToggle: (muscle: Muscle) => void }) {
   return (
@@ -24,6 +25,10 @@ function Chips({ legend, options, chosen, onToggle }: { legend: string; options:
     </fieldset>
   );
 }
+
+const TAKEN = "Eine Übung mit diesem Namen gibt es schon.";
+/** Ob eine andere Übung schon so heißt. Groß und klein zählt nicht. */
+const taken = (list: Exercise[], name: string, self?: string) => list.some((one) => one.key !== self && one.name.toLocaleLowerCase("de") === name.trim().toLocaleLowerCase("de"));
 
 const toggled = (list: Muscle[], muscle: Muscle) => (list.includes(muscle) ? list.filter((one) => one !== muscle) : [...list, muscle]);
 
@@ -47,9 +52,8 @@ export function OwnForm({ text = "", onDone, onCancel }: { text?: string; onDone
     event.preventDefault();
     if (pending) return;
     const parsed = parseOwn({ key: keyFor(id, { equipment: tool, kind, sides, main: main.length ? main : ["chest"], support: main.length ? support : [] }), name });
-    const same = (other: string) => other.toLocaleLowerCase("de") === name.trim().toLocaleLowerCase("de");
     const wrong = {
-      ...("error" in parsed ? { name: parsed.error } : list.some((exercise) => same(exercise.name)) && { name: "Eine Übung mit diesem Namen gibt es schon." }),
+      ...("error" in parsed ? { name: parsed.error } : taken(list, name) && { name: TAKEN }),
       ...(!main.length && { muscles: "Wähl mindestens einen Muskel, der hauptsächlich arbeitet." }),
     };
     setProblem(wrong);
@@ -68,9 +72,12 @@ export function OwnForm({ text = "", onDone, onCancel }: { text?: string; onDone
       <Choices legend="Was zählt?" name="zaehlen" options={(Object.keys(kinds) as Kind[]).map((value) => ({ value, label: kinds[value] }))} chosen={kind}
         onChoose={(next) => { setKind(next); setTool(next === "cardio" ? "cardio" : tool === "cardio" ? "machine" : tool); }} />
       <label className={styles.pickOne}>Gerät
-        <select value={tool} onChange={(event) => setTool(event.target.value as Equipment)}>
-          {(Object.keys(equipment) as Equipment[]).map((key) => <option key={key} value={key}>{equipment[key]}</option>)}
-        </select>
+        <span>
+          <select value={tool} onChange={(event) => setTool(event.target.value as Equipment)}>
+            {(Object.keys(equipment) as Equipment[]).map((key) => <option key={key} value={key}>{equipment[key]}</option>)}
+          </select>
+          <Icon name="next" />
+        </span>
       </label>
       <div>
         <p className={styles.formHead}>Welche Muskeln arbeiten hauptsächlich?</p>
@@ -99,10 +106,11 @@ export function OwnForm({ text = "", onDone, onCancel }: { text?: string; onDone
 /** Knopf mit Blatt auf der Übungsliste. Danach geht es zur neuen Übung. */
 export function AddOwn() {
   const router = useRouter();
-  return <Sheet icon="add" label="Eigene Übung anlegen" title="Eigene Übung"><OwnForm onDone={(key) => router.push(`${PATH}/uebungen/${key}`)} /></Sheet>;
+  return <Sheet icon="add" label="Eigene Übung anlegen" title="Eigene Übung" late><OwnForm onDone={(key) => router.push(`${PATH}/uebungen/${key}`)} /></Sheet>;
 }
 
 function Rename({ exercise, name: before }: { exercise: string; name: string }) {
+  const list = useCatalog();
   const [name, setName] = useState(before);
   const [problem, setProblem] = useState<string>();
   const [pending, start] = useTransition();
@@ -112,6 +120,7 @@ function Rename({ exercise, name: before }: { exercise: string; name: string }) 
     if (pending) return;
     const parsed = parseOwn({ key: exercise, name });
     if ("error" in parsed) return setProblem(parsed.error);
+    if (taken(list, name, exercise)) return setProblem(TAKEN);
     start(async () => {
       const failed = await send(() => renameExercise(parsed));
       setProblem(failed);
@@ -131,12 +140,12 @@ export function ManageOwn({ exercise, name, hidden }: { exercise: string; name: 
   const router = useRouter();
   const [problem, setProblem] = useState<string>();
   const [pending, start] = useTransition();
-  const remove = () => {
-    if (!window.confirm(`„${name}“ aus deiner Übungsliste nehmen? In deinen Plänen und gespeicherten Trainings bleibt sie stehen.`)) return;
+  const toggle = () => {
+    if (!hidden && !window.confirm(`„${name}“ aus deiner Übungsliste nehmen? In deinen Plänen und gespeicherten Trainings bleibt sie stehen.`)) return;
     start(async () => {
-      const failed = await send(() => hideExercise(exercise));
+      const failed = await send(() => hideExercise(exercise, !hidden));
       setProblem(failed);
-      if (!failed) router.push(`${PATH}/uebungen`);
+      if (!failed && !hidden) router.push(`${PATH}/uebungen`);
     });
   };
   return (
@@ -144,7 +153,7 @@ export function ManageOwn({ exercise, name, hidden }: { exercise: string; name: 
       {problem && !pending && <Notice tone="bad">{problem}</Notice>}
       <Actions>
         <Sheet icon="pen" label="Umbenennen" title="Umbenennen"><Rename exercise={exercise} name={name} /></Sheet>
-        {!hidden && <Button look="danger" pending={pending} onClick={remove}>Aus der Liste nehmen</Button>}
+        <Button look={hidden ? "secondary" : "danger"} pending={pending} onClick={toggle}>{hidden ? "Wieder in die Liste" : "Aus der Liste nehmen"}</Button>
       </Actions>
     </Section>
   );

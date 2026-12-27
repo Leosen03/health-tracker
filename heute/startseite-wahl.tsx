@@ -16,6 +16,8 @@ export function HomeChoice({ home: stored, own: changed }: { home: Block[]; own:
   const [sort, setSort] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [, start] = useTransition();
+  const [moved, setMoved] = useState("");
+  const sorter = useRef<HTMLButtonElement>(null);
   const last = useRef(0);
   const save = (next: Block[] | null) => {
     setOwn(next !== null);
@@ -27,7 +29,15 @@ export function HomeChoice({ home: stored, own: changed }: { home: Block[]; own:
     });
   };
   const change = (next: Block[]) => { setHome(next); setOrder(arrange(order, next)); save(next); };
-  const reset = () => { setHome(usualHome); setOrder(withRest(usualHome)); save(null); };
+  const move = (block: Block, by: 1 | -1) => {
+    const next = moveBlock(home, block, by);
+    change(next);
+    setMoved(`${blocks[block].name}: Stelle ${next.indexOf(block) + 1} von ${next.length}`);
+  };
+  // Diese beiden Knöpfe verschwinden nach dem Tippen, deshalb bekommt ein anderer den Fokus.
+  const refocus = () => requestAnimationFrame(() => sorter.current?.focus());
+  const reset = () => { setHome(usualHome); setOrder(withRest(usualHome)); save(null); refocus(); };
+  const retry = () => { setProblem(undefined); save(own ? home : null); refocus(); };
   return (
     <>
       <Section title={sort ? "Reihenfolge" : "Bausteine"} footnote={sort ? undefined : "Neue Bausteine stehen erst einmal unten. Mit „Reihenfolge ändern“ schiebst du sie nach oben."}>
@@ -36,8 +46,8 @@ export function HomeChoice({ home: stored, own: changed }: { home: Block[]; own:
             {home.map((block, index) => (
               <li key={block} className={sorting.sort}>
                 <span className={sorting.stepName}>{blocks[block].name}</span>
-                <button type="button" aria-label={`${blocks[block].name}: früher`} aria-disabled={index === 0} onClick={() => index > 0 && change(moveBlock(home, block, -1))}><Icon name="up" /></button>
-                <button type="button" aria-label={`${blocks[block].name}: später`} aria-disabled={index === home.length - 1} onClick={() => index < home.length - 1 && change(moveBlock(home, block, 1))}><Icon name="down" /></button>
+                <button type="button" aria-label={`${blocks[block].name}: früher`} aria-disabled={index === 0} onClick={() => index > 0 && move(block, -1)}><Icon name="up" /></button>
+                <button type="button" aria-label={`${blocks[block].name}: später`} aria-disabled={index === home.length - 1} onClick={() => index < home.length - 1 && move(block, 1)}><Icon name="down" /></button>
               </li>
             ))}
           </ol>
@@ -49,9 +59,10 @@ export function HomeChoice({ home: stored, own: changed }: { home: Block[]; own:
             })}
           </List>
         )}
-        {problem && <><Notice tone="bad">{problem}</Notice><Actions><Button onClick={() => save(own ? home : null)}>Noch einmal speichern</Button></Actions></>}
+        <p role="status" className={sorting.hidden}>{moved}</p>
+        {problem && <><Notice tone="bad">{problem}</Notice><Actions><Button onClick={retry}>Noch einmal speichern</Button></Actions></>}
         <Actions>
-          {(sort || home.length > 1) && <Button onClick={() => setSort(!sort)}>{sort ? "Fertig sortiert" : "Reihenfolge ändern"}</Button>}
+          {(sort || home.length > 1) && <Button ref={sorter} onClick={() => { setSort(!sort); setMoved(""); }}>{sort ? "Fertig sortiert" : "Reihenfolge ändern"}</Button>}
           {own && !sort && <Button look="plain" onClick={reset}>Wie am Anfang</Button>}
         </Actions>
       </Section>
