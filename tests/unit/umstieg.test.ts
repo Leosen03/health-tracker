@@ -25,7 +25,7 @@ test("bestehende Freigaben enden mit dem Umstieg, und kein Wert geht verloren", 
   const before = await definitions();
   // Der Stand vorher: die alte Datei und was seither zu „Herunterladen“ und „Löschen“ dazukam.
   await db.exec(read("20270109000000_freigaben"));
-  for (const file of ["20270110000000_trainings", "20270111000000_trainingsplaene", "20270113000000_freunde", "20270114000000_gruppen"]) await db.exec(read(file).slice(read(file).lastIndexOf("do $do$")));
+  for (const file of ["20270110000000_trainings", "20270111000000_trainingsplaene", "20270112000000_eigene_uebungen_startseite", "20270113000000_freunde", "20270114000000_gruppen"]) await db.exec(read(file).slice(read(file).lastIndexOf("do $do$")));
   await as(PERSON_A, "insert into public.shares (metric) values ('steps')");
   expect(await as(PERSON_B, FOREIGN)).toEqual([{ value: 1000 }]); // Gegenprobe: Vorher war etwas zu sehen.
 

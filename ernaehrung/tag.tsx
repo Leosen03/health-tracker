@@ -10,18 +10,18 @@ import { Actions, ButtonLink, Field, List, Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import styles from "./ernaehrung.module.css";
-import { type DayTotal, type Goals, compare, macroShares, onDay, parseAmount, portion, sumDay } from "./protokoll";
+import { type Goals, compare, macroShares, onDay, parseAmount, portion, sumDay } from "./protokoll";
 import { changeAmount, deleteLog, logFood, logWater } from "./protokoll-aktionen";
 import type { LogEntry } from "./protokoll-daten";
 import { deleteRecipeLog } from "./rezept-aktionen";
 import { type RecipeGroup, byRecipe, countText, kcalText, recipeShares, totalsOf } from "./rezept";
 import { Slice, SmallSlice } from "./scheibe";
 import { DAY_PARTS, type DayPart, dayPart } from "./suchen";
+import { Total, format } from "./summe";
 import { NumberLine } from "./zeile";
 
 export const PAGE = "/eintragen/ernaehrung";
 export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const format = (value: number, digits = 0) => value.toLocaleString("de-DE", { maximumFractionDigits: digits });
 const typed = (value: number) => String(value).replace(".", ",");
 
 /** Der gezeigte Tag: aus der Adresse, sonst heute. Was heute ist, sagt das Gerät, künftige Tage gibt es nicht. */
@@ -35,34 +35,6 @@ export function dayName(day: string, today: string) {
   if (day === shiftDay(today, -1)) return "Gestern";
   const year = day.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric";
   return new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", year, timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
-}
-
-const without = (count: number) => `${count} ${count === 1 ? "Eintrag" : "Einträge"} ohne Angabe`;
-
-/** Summe zum Ziel. Fehlen bei Einträgen Angaben, ist die Summe nur eine Untergrenze. Über dem Ziel bleibt der Balken voll, die Zahl stimmt. */
-function Total({ name, unit, total, goal, look }: { name: string; unit: string; total: DayTotal; goal: number | null; look: "energy" | "protein" | "fat" | "carbs" | "water" }) {
-  // Ohne Einträge ist die Summe 0. Fehlt die Angabe bei allen, ist sie unbekannt.
-  const value = total.value ?? (total.missing ? null : 0);
-  // Wasser so genau, wie es eingetippt wird. Gramm unter 10 mit einer Stelle, sonst ganz.
-  const number = value === null ? null : format(value, unit === "ml" || (unit === "g" && value < 10) ? 1 : 0);
-  const rest = goal === null ? ` ${unit}` : ` von ${format(goal)} ${unit}`;
-  const least = total.missing > 0 && number !== null;
-  const share = compare(value, goal)?.share;
-  return (
-    <div className={styles.total} data-look={look} role="group" aria-label={name}>
-      <span className={styles.totalName}>{name}</span>
-      <span className={styles.totalValue}>
-        {number === null ? "keine Angabe" : <>{least && <small>mindestens </small>}<strong>{number}</strong><small>{rest}</small></>}
-      </span>
-      {share !== undefined && (
-        <div className={styles.bar} role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={goal!} aria-valuenow={Math.min(value!, goal!)}
-          aria-valuetext={`${least ? "mindestens " : ""}${number}${rest}`}>
-          <span style={{ transform: `scaleX(${Math.min(share, 1)})` }} />
-        </div>
-      )}
-      {total.missing > 0 && <span className={styles.totalNote}>{without(total.missing)}</span>}
-    </div>
-  );
 }
 
 /** So viele ml füllen das Glas im Bild, wenn es kein Ziel gibt. Nur ein Maßstab, keine Empfehlung. */

@@ -57,6 +57,14 @@
   letter-spacing: -0.022em;
 }
 
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .intro {
   max-width: 34rem;
   padding-top: 6px;

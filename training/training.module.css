@@ -1129,6 +1129,72 @@
   font: inherit;
 }
 
+/* Eigene Übung */
+
+.ownForm {
+  display: grid;
+  gap: 20px;
+}
+
+.ownForm .stage {
+  margin-top: 0;
+}
+
+.figure.small {
+  height: min(260px, 44vh);
+}
+
+.formHead {
+  padding-bottom: 8px;
+  font-weight: 600;
+}
+
+.wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.pickOne {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.pickOne span {
+  position: relative;
+}
+
+.pickOne svg {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: 14px;
+  width: 18px;
+  height: 18px;
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+
+.pickOne select {
+  appearance: none; /* Safari zeichnet sonst seinen eigenen Rahmen darunter. */
+  width: 100%;
+  min-height: 48px;
+  padding: 0 44px 0 14px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  color: var(--label);
+  font: inherit;
+  font-weight: 400;
+}
+
+.more summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .picker .filter {
   margin-top: 0;
 }

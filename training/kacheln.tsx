@@ -3,19 +3,20 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { onDay, sumDay } from "../ernaehrung/protokoll";
-import { shiftDay } from "../heute/rechnen";
+import { type DayValue, shiftDay } from "../heute/rechnen";
 import { Icon } from "../ui/symbole";
-import type { Board } from "./daten";
+import type { Board as Loaded } from "./daten";
 import type { Workout } from "./eingabe";
 import { type Point, type Trend, measureOf, seriesOf, trendOf } from "./fortschritt";
+import { useNames } from "./namen";
 import { PATH, type PlanItem, type Program } from "./programme";
 import { kilos } from "./saetze";
 import { adviceFor, adviceText } from "./steigerung";
 import styles from "./tafel.module.css";
 import { favourites, monthOf, targetOf, weekOf } from "./tafel";
 import type { TrainingGoals } from "./tagesziele";
-import { exerciseOf } from "./uebungen";
 
+const SUGGEST = `${PATH}/vorschlag`;
 const whole = (value: number) => Math.round(value).toLocaleString("de-DE");
 const signed = (value: number, digits: number) => `${value > 0 ? "+" : value < 0 ? "−" : "±"}${Math.abs(value).toLocaleString("de-DE", { maximumFractionDigits: digits })}`;
 const date = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -72,25 +73,69 @@ function Amount({ value, goal, unit, tint }: { value: number | null; goal: numbe
 
 const Lost = () => <span className={styles.foot}><span className={styles.small}>Gerade nicht zu laden</span></span>;
 
-/** Alles auf einen Blick: Essen, Trainings, Gewicht, Schritte und die wichtigsten Übungen. */
-export function Tiles({ board: { food, foodGoals, steps, weights }, goals, workouts, today, planned, chosen, list, from }: {
-  board: Board; goals: TrainingGoals | null; workouts: Workout[] | null; today: string;
-  /** Trainings pro Woche. */ planned: number; /** Was der gewählte Plan vorsieht. */ chosen: PlanItem[]; list: Program[]; /** Plan und Tag für den Weg zurück. */ from: string;
-}) {
-  const eaten = food && sumDay(onDay(food, today).map(({ nutrients }) => nutrients));
-  const suggest = `${PATH}/vorschlag`;
-  const now = new Date(`${today}T23:59:59Z`);
-  const done = workouts ?? [];
-  const month = monthOf(done, today), week = weekOf(done, today);
+/** An welchen der letzten 30 Tage trainiert wurde. `planned` sind die Trainings pro Woche. */
+export function MonthTile({ workouts, today, planned }: { workouts: Workout[] | null; today: string; planned: number }) {
+  const month = monthOf(workouts ?? [], today);
   const trained = month.filter((day) => day.trained).length;
-  const walked = steps?.toSorted((a, b) => a.day.localeCompare(b.day)).at(-1);
+  return (
+    <Tile name="Trainings" when="Letzte 30 Tage" href={`${PATH}/fortschritt`}>
+      {!workouts ? <Lost /> : (
+        <span className={styles.foot}>
+          <span className={styles.month} role="img" aria-label={`An ${trained} von 30 Tagen trainiert.`}>{month.map(({ day, trained: on }) => <i key={day} data-on={on || undefined} />)}</span>
+          <span className={styles.small}><strong>{weekOf(workouts, today).strength} von {planned}</strong> diese Woche</span>
+        </span>
+      )}
+    </Tile>
+  );
+}
+
+export function WeightTile({ weights, today }: { weights: DayValue[] | null; today: string }) {
   const [first, last] = [weights?.[0], weights?.at(-1)];
   const dayNumber = (day: string) => Date.parse(day) / 86_400_000;
+  return (
+    <Tile wide name="Körpergewicht" when="Letzte 30 Tage" href="/trends/gewicht">
+      {!weights ? <Lost /> : !last ? <span className={styles.foot}><span className={styles.small}>Noch keine Messung in dieser Zeit.</span></span> : (
+        <span className={`${styles.foot} ${styles.split} ${styles.green}`}>
+          <span><span className={styles.big}>{kilos(last.value)}</span><br /><span className={styles.small}>{weights.length > 1 ? `${signed(last.value - first!.value, 1)} kg seit ${date.format(new Date(first!.day))}` : dayName(last.day, today)}</span></span>
+          <Spark values={weights.map(({ value }) => value)} at={weights.map(({ day }) => dayNumber(day))} />
+        </span>
+      )}
+    </Tile>
+  );
+}
+
+export function RunsTile({ workouts, today, goals }: { workouts: Workout[] | null; today: string; goals: TrainingGoals | null }) {
+  if (!workouts) return <Tile name="Läufe" when="Diese Woche"><Lost /></Tile>;
+  const { runs } = weekOf(workouts, today);
+  return (
+    <Tile name="Läufe" when="Diese Woche" href={goals ? undefined : SUGGEST}>
+      <span className={styles.foot}>
+        {goals?.runs
+          ? <><span className={styles.big}>{runs} von {goals.runs}</span><span className={styles.pips} aria-hidden="true">{Array.from({ length: goals.runs }, (_, index) => <i key={index} data-on={index < runs || undefined} />)}</span><span className={styles.small}>Locker, je {goals.runMinutes} Min.</span></>
+          : <><span className={styles.big}>{runs}</span><span className={styles.small}>Kein Ziel</span></>}
+      </span>
+    </Tile>
+  );
+}
+
+/** Reihe von Kacheln, auch außerhalb der Trainingsseite. */
+export const Board = ({ label, children }: { label: string; children: ReactNode }) => <div className={styles.board}><ul role="list" aria-label={label} className={styles.tiles}>{children}</ul></div>;
+
+/** Alles auf einen Blick: Essen, Trainings, Gewicht, Schritte und die wichtigsten Übungen. */
+export function Tiles({ board: { food, foodGoals, steps, weights }, goals, workouts, today, planned, chosen, list, from }: {
+  board: Loaded; goals: TrainingGoals | null; workouts: Workout[] | null; today: string;
+  /** Trainings pro Woche. */ planned: number; /** Was der gewählte Plan vorsieht. */ chosen: PlanItem[]; list: Program[]; /** Plan und Tag für den Weg zurück. */ from: string;
+}) {
+  const nameOf = useNames();
+  const eaten = food && sumDay(onDay(food, today).map(({ nutrients }) => nutrients));
+  const now = new Date(`${today}T23:59:59Z`);
+  const done = workouts ?? [];
+  const walked = steps?.toSorted((a, b) => a.day.localeCompare(b.day)).at(-1);
   const [kcal, energy] = [eaten?.kcal.value ?? null, foodGoals?.kcal ?? null];
   return (
     <div className={styles.board}>
       <ul role="list" aria-label="Auf einen Blick" className={styles.tiles} data-dense>
-        <Tile name="Kalorien" when="Heute" href={energy === null && foodGoals ? suggest : "/eintragen/ernaehrung"}>
+        <Tile name="Kalorien" when="Heute" href={energy === null && foodGoals ? SUGGEST : "/eintragen/ernaehrung"}>
           {!eaten || !foodGoals ? <Lost /> : energy === null
             ? <span className={styles.foot}>{kcal !== null && <span className={styles.big}>{whole(kcal)}</span>}<span className={styles.small}>Noch kein Ziel. Lass es dir berechnen.</span></span>
             : (
@@ -105,41 +150,21 @@ export function Tiles({ board: { food, foodGoals, steps, weights }, goals, worko
               </span>
             )}
         </Tile>
-        <Tile name="Trainings" when="Letzte 30 Tage" href={`${PATH}/fortschritt`}>
-          {!workouts ? <Lost /> : (
-            <span className={styles.foot}>
-              <span className={styles.month} role="img" aria-label={`An ${trained} von 30 Tagen trainiert.`}>{month.map(({ day, trained: on }) => <i key={day} data-on={on || undefined} />)}</span>
-              <span className={styles.small}><strong>{week.strength} von {planned}</strong> diese Woche</span>
-            </span>
-          )}
-        </Tile>
-        <Tile wide name="Körpergewicht" when="Letzte 30 Tage" href="/trends/gewicht">
-          {!weights ? <Lost /> : !last ? <span className={styles.foot}><span className={styles.small}>Noch keine Messung in dieser Zeit.</span></span> : (
-            <span className={`${styles.foot} ${styles.split} ${styles.green}`}>
-              <span><span className={styles.big}>{kilos(last.value)}</span><br /><span className={styles.small}>{weights.length > 1 ? `${signed(last.value - first!.value, 1)} kg seit ${date.format(new Date(first!.day))}` : dayName(last.day, today)}</span></span>
-              <Spark values={weights.map(({ value }) => value)} at={weights.map(({ day }) => dayNumber(day))} />
-            </span>
-          )}
-        </Tile>
+        <MonthTile workouts={workouts} today={today} planned={planned} />
+        <WeightTile weights={weights} today={today} />
         {([["Eiweiß", "protein", styles.amber!], ["Kohlenhydrate", "carbohydrates", styles.violet!]] as const).map(([name, key, tint]) => (
           <Tile key={key} name={name} when="Heute" href="/eintragen/ernaehrung">{eaten && foodGoals ? <Amount value={eaten[key].value} goal={foodGoals[key]} unit=" g" tint={tint} /> : <Lost />}</Tile>
         ))}
-        <Tile name="Schritte" when={walked && dayName(walked.day, today)} href={goals?.steps ? undefined : suggest}>
+        <Tile name="Schritte" when={walked && dayName(walked.day, today)} href={goals?.steps ? undefined : SUGGEST}>
           {!steps ? <Lost /> : walked ? <Amount value={walked.value} goal={goals?.steps ?? null} unit="" tint={styles.blue!} /> : <span className={styles.foot}><span className={styles.small}>{goals?.steps ? `Ziel ${whole(goals.steps)} am Tag. ` : ""}Noch keine Schritte von deiner Uhr.</span></span>}
         </Tile>
-        <Tile name="Läufe" when="Diese Woche" href={goals ? undefined : suggest}>
-          <span className={styles.foot}>
-            {goals?.runs
-              ? <><span className={styles.big}>{week.runs} von {goals.runs}</span><span className={styles.pips} aria-hidden="true">{Array.from({ length: goals.runs }, (_, index) => <i key={index} data-on={index < week.runs || undefined} />)}</span><span className={styles.small}>Locker, je {goals.runMinutes} Min.</span></>
-              : <><span className={styles.big}>{week.runs}</span><span className={styles.small}>Kein Ziel</span></>}
-          </span>
-        </Tile>
+        <RunsTile workouts={workouts && done} today={today} goals={goals} />
         {favourites(done, today).map(({ exercise, points }) => {
           const series = seriesOf({ exercise, points }).map(({ value }) => value);
           const trend = trendOf(series);
           const advice = adviceFor(done, targetOf(exercise, chosen, list), now);
           return (
-            <Tile key={exercise} name={exerciseOf(exercise)!.name} when={points.length > 1 ? `Letzte ${points.length} Trainings` : "Letztes Training"} href={`${PATH}/uebungen/${exercise}?von=${from}`}>
+            <Tile key={exercise} name={nameOf(exercise)} when={points.length > 1 ? `Letzte ${points.length} Trainings` : "Letztes Training"} href={`${PATH}/uebungen/${exercise}?von=${from}`}>
               <span className={`${styles.foot} ${styles.yellow}`}>
                 {series.length > 0 && <Spark values={series} />}
                 <span className={styles.big}>{pointText(exercise, points.at(-1)!)}</span>

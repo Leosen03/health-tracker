@@ -346,7 +346,7 @@ select (select relrowsecurity from pg_class where oid = 'public.shares'::regclas
   (select count(*) from public.shares) as freigaben;
 ```
 
-Freigaben stehen absichtlich nicht in der Sicherung. Die Datei aus Abschnitt 27 entfernt sie wieder, an ihre Stelle treten Gruppen.
+Freigaben stehen absichtlich nicht in der Sicherung. Die Datei aus Abschnitt 28 entfernt sie wieder, an ihre Stelle treten Gruppen.
 
 ## 24. Trainingspläne und Trainingsziele (4.1, 4.3)
 
@@ -369,9 +369,31 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Pläne un
 
 **Wird eine ältere Datei, die „Herunterladen“ oder „Löschen“ neu anlegt, später noch einmal ausgeführt,** danach den letzten Block dieser Datei ab `do $do$` wiederholen.
 
-## 25. Freunde (6.7 bis 6.9)
+## 25. Eigene Übungen und Startseite (4.5, 1.14)
 
-**Noch nirgends ausgeführt.** Nach den Dateien aus den Abschnitten 21 bis 24 und vor dem Veröffentlichen der App, sonst lassen sich „Profil“ und „Freunde“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270113000000_freunde.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**Am 27.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert, nicht noch einmal ausführen.** Nach der Datei aus Abschnitt 24 und vor dem Veröffentlichen der App. Vorher mit der bisher eingerichteten Sicherung sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270112000000_eigene_uebungen_startseite.sql` im SQL Editor ausführen. Die Datei legt eine leere Tabelle an, ergänzt `settings` um die Spalte `home` und ergänzt „Herunterladen“ und „Löschen“. Die Uhr darf danach leer sein. Gespeicherte Werte ändert sie nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `true`, `true`, `true`, `YES`, `false`, `false`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.training_exercises'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'training_exercises') as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.training_goals%public.training_exercises%public.nutrition_goals%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.training_goals%public.training_exercises%public.nutrition_goals%' as loeschen,
+  has_column_privilege('authenticated', 'public.settings', 'home', 'insert') and has_column_privilege('authenticated', 'public.settings', 'home', 'update') as startseite,
+  (select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'settings' and column_name = 'watch') as uhr_darf_fehlen,
+  has_table_privilege('anon', 'public.training_exercises', 'select') as ohne_anmeldung,
+  has_column_privilege('authenticated', 'public.training_exercises', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.training_exercises', 'person_id', 'update')
+    or has_column_privilege('authenticated', 'public.training_exercises', 'key', 'update') as person;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen Übungen. Die neue Fassung bricht ab, solange es die Tabelle nicht gibt.
+
+**Wird eine ältere Datei, die „Herunterladen“ oder „Löschen“ neu anlegt, später noch einmal ausgeführt,** danach den letzten Block dieser Datei ab `do $do$` wiederholen.
+
+## 26. Freunde (6.7 bis 6.9)
+
+**Noch nirgends ausgeführt.** Nach den Dateien aus den Abschnitten 21 bis 25 und vor dem Veröffentlichen der App, sonst lassen sich „Profil“ und „Freunde“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270113000000_freunde.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `8`, `true`, `true`, `true`, `false`:
 
@@ -391,13 +413,13 @@ select (select count(*) from pg_class where oid in ('public.profiles'::regclass,
 
 `offen` muss `false` sein: Angemeldete kommen nur über die acht Funktionen an diese Tabellen.
 
-**In einem neuen Projekt kommen zuletzt diese Datei und danach die aus den Abschnitten 26 und 27.** In 26 steht auch, was zu tun ist, wenn eine ältere Datei später noch einmal gelaufen ist.
+**In einem neuen Projekt kommen zuletzt diese Datei und danach die aus den Abschnitten 27 und 28.** In 27 steht auch, was zu tun ist, wenn eine ältere Datei später noch einmal gelaufen ist.
 
 Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt schon die Profile und bricht ab, solange es die Tabelle nicht gibt. Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin Benutzernamen und Bilder. Freundschaften stehen absichtlich nicht darin.
 
-## 26. Gruppen und Vergleich (6.10, 6.12)
+## 27. Gruppen und Vergleich (6.10, 6.12)
 
-**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 25 und vor dem Veröffentlichen der App, sonst lassen sich Gruppen und ihr Vergleich nicht laden. Ohne Abschnitt 25 bricht sie ab und ändert nichts. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270114000000_gruppen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 26 und vor dem Veröffentlichen der App, sonst lassen sich Gruppen und ihr Vergleich nicht laden. Ohne Abschnitt 26 bricht sie ab und ändert nichts. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270114000000_gruppen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `10`, `1`, `true`, `true`:
 
@@ -410,14 +432,14 @@ select (select count(*) from pg_class where oid in ('public.groups'::regclass, '
     and proname in ('my_circle', 'set_username', 'picture_of', 'create_group', 'invite_to_group', 'answer_invite', 'leave_group', 'remove_member', 'rename_group', 'compare_group')
     and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
   (select count(*) from pg_trigger where tgrelid = 'public.group_members'::regclass and tgname = 'drop_empty_group' and tgenabled = 'O') as aufraeumen,
-  pg_get_functiondef('public.export_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.my_circle()%', '%''invitations''%']) as herunterladen,
-  pg_get_functiondef('public.delete_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.set_username(null)%'])
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.training_exercises%', '%public.my_circle()%', '%''invitations''%']) as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.training_exercises%', '%public.set_username(null)%'])
     and pg_get_functiondef('public.set_username(text)'::regprocedure) like '%public.groups%' as loeschen;
 ```
 
 `offen` muss `false` sein: An diese Tabellen kommt man nur über die Funktionen, auch der Server hat keine Rechte.
 
-**In einem neuen Projekt kommt danach nur noch die Datei aus Abschnitt 27.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, Profil, Freunde und Gruppen. Ist das doch passiert, die letzten Blöcke ab `do $do$` aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql`, `20270113000000_freunde.sql` und `20270114000000_gruppen.sql` in dieser Reihenfolge noch einmal ausführen. Lief die aus Abschnitt 27 schon einmal, sie zum Schluss ganz wiederholen. Alle lassen sich gefahrlos wiederholen.
+**In einem neuen Projekt kommt danach nur noch die Datei aus Abschnitt 28.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, eigene Übungen, Profil, Freunde und Gruppen. Ist das doch passiert, die letzten Blöcke ab `do $do$` aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql`, `20270112000000_eigene_uebungen_startseite.sql`, `20270113000000_freunde.sql` und `20270114000000_gruppen.sql` in dieser Reihenfolge noch einmal ausführen. Lief die aus Abschnitt 28 schon einmal, sie zum Schluss ganz wiederholen. Alle lassen sich gefahrlos wiederholen.
 
 An der Sicherung ändert sich nichts. Gruppen stehen absichtlich nicht darin, sonst machte das Zurückspielen einen Austritt rückgängig.
 
@@ -433,7 +455,7 @@ Kontrolle, jede Zeile muss die richtige E-Mail zeigen:
 
 Neue Schlüssel entstehen auf der Seite „Konto“ und gehören dort von Anfang an zum richtigen Konto.
 
-## 27. Alte Freigaben entfernen (6.13)
+## 28. Alte Freigaben entfernen (6.13)
 
 **Noch nirgends ausgeführt. Erst ausführen, wenn die neue App mit den Gruppen online ist und läuft.** Die alte App braucht Tabelle und Funktion noch, auch zum Zurückgehen auf den vorigen Stand. Die neue App kommt mit und ohne diese Datei zurecht. Bis dahin gelten eingeschaltete alte Freigaben in der Datenbank weiter, auch wenn sie in der App nicht mehr zu sehen sind. Deshalb nicht lange warten, und auf jeden Fall vor dem dritten Konto.
 

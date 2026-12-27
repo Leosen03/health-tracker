@@ -90,6 +90,10 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Erledigt am 25.12.2026: Veröffentlicht, automatisch und auf dem iPhone getestet. Die SQL-Datei ist in beiden Projekten ausgeführt, nicht noch einmal ausführen. Die Sicherung enthält die Uhr.
   - Beachten: Neue Hinweise auf den Kurzbefehl fragen vorher `getWatch()`. Mit 1.11 ändern sich die Hinweise für Garmin.
   - Prüfen: Ohne Auswahl ist alles wie vorher. Mit Garmin nennt die App den Kurzbefehl nur noch bei einem aktiven Schlüssel. Werte und Übertragungen bleiben immer sichtbar. Der andere merkt nichts von der Auswahl.
+- [ ] **1.14 · Leandro · Startseite anpassen.** Jeder wählt, was auf „Heute“ steht, und sortiert es. *Braucht: 1.13*
+  - Stand 27.12.2026, Wunsch von Leandro: Gebaut und automatisch getestet. Neu sind die Bausteine „Training heute“, „Gegessen“, „Trainingswoche“ und „Körpergewicht“. Ohne Auswahl bleibt „Heute“ wie bisher. Braucht `20270112000000_eigene_uebungen_startseite.sql` (`docs/supabase-einrichten.md`, Abschnitt 25), am 27.12.2026 in beiden Projekten ausgeführt.
+  - Offen: Test auf dem iPhone, Justin prüft (seine Ordner `heute` und `ui`).
+  - Prüfen: Der andere merkt nichts von der Auswahl. Ohne Internet geht nichts verloren. Ist die Auswahl nicht zu laden, wird sie nicht überschrieben.
 
 **Fertig, wenn:** Sieben Tage lang fehlt kein Tag und nichts ist doppelt. Eine Sicherung wurde erfolgreich zurückgespielt. 1.11 beginnt, sobald die Uhr da ist. 1.11 bis 1.13 halten keine Stufe auf.
 **Stopp-Regel:** Sieht einer Daten des anderen, wird nichts Neues gebaut, bis das behoben ist.
@@ -163,13 +167,16 @@ Trainings planen, erfassen und mit der Erholung verbinden. Läuft gleichzeitig m
 - [ ] **4.1 · Justin · Übungen und Pläne.** Übungsliste mit Muskelgruppen, eigene Trainingspläne. *Braucht: 3.4*
   - Stand 26.12.2026: Vorgezogen, der Teil ohne neue Tabellen ist gebaut und automatisch getestet. Zwei fertige Programme mit je vier Tagen, „Gym“ und „Zuhause“ ohne Geräte, gut 100 Übungen und der Körper, auf dem die trainierten Muskeln glühen. Plan in `training/plan-4.1.md`. Dazu kam die Wahl des Ziels (Muskeln aufbauen oder abnehmen), und jede Übung wird im Video oder von einer Figur vorgemacht.
   - Stand 27.12.2026, Wunsch von Leandro: Eigene Pläne selbst bauen oder nach Ziel vorschlagen lassen (Muskeln aufbauen, abnehmen, halten), dazu Kalorien, Schritte und Läufe. Gebaut und automatisch getestet. Braucht `20270111000000_trainingsplaene.sql` (`docs/supabase-einrichten.md`, Abschnitt 24), die noch in keinem Projekt ausgeführt ist.
-  - Offen: Migration, Test auf dem iPhone, Justin prüft (sein Ordner). Eigene Übungen gibt es noch nicht.
+  - Offen: Migration, Test auf dem iPhone, Justin prüft (sein Ordner). Eigene Übungen: 4.5.
 - [ ] **4.2 · Justin · Training live.** Sätze, Gewichte und Pausentimer. Funktioniert auch ohne Internet. *Braucht: 4.1*
   - Stand 26.12.2026: Vorgezogen, die Uhr für Sätze und Pausen läuft, auch ohne Internet. Am Ende stehen die geschätzten Kalorien, und die Gewohnheit „Training“ hakt sich selbst ab. In der Pause trägt man Gewicht und Wiederholungen ein, vorausgefüllt vom letzten Mal. Das Training wird gespeichert, ohne Internet später von selbst, und steht mit allen Sätzen unter „Letzte Trainings“. Plan in `training/plan-4.2.md`.
   - Die Tabelle steht in `health-test` und `health-echt`. Offen: Test auf dem iPhone, Puls von der Apple Watch.
 - [ ] **4.3 · Justin · Fortschritt.** Bestleistungen, geschätztes Maximum, Volumen pro Muskelgruppe. *Braucht: 4.2*
   - Stand 27.12.2026, Wunsch von Leandro: Fortschritt je Übung über 90 oder 365 Tage mit geschätztem Maximum, bewegtes Gewicht pro Woche, Empfehlung fürs nächste Gewicht und Kacheln auf der Trainingsseite. Gebaut und automatisch getestet. Offen: Bestleistungen und Volumen pro Muskelgruppe über die Zeit, Test auf dem iPhone, Justin prüft.
 - [ ] **4.4 · Justin · Belastung und Strecken.** Wochenbelastung neben der Erholung, Laufstrecken aus dem Import. *Braucht: 4.3, 2.1*
+- [ ] **4.5 · Leandro · Eigene Übungen.** Übungen ohne Bild selbst anlegen und wie alle anderen benutzen. *Braucht: 4.1*
+  - Stand 27.12.2026, Wunsch von Leandro: Gebaut und automatisch getestet. Anlegen geht in der Übungsliste und im Baukasten. Umbenennen und ausblenden geht auf der Seite der Übung. Braucht dieselbe SQL-Datei wie 1.14.
+  - Offen: Test auf dem iPhone, Justin prüft (sein Ordner).
 
 **Fertig, wenn:** Justin hat zwei Wochen damit trainiert, ohne einen Satz zu verlieren. Leandro hat alles geprüft.
 
@@ -200,8 +207,9 @@ Teilen, vergleichen und gegeneinander antreten.
 
 **Umbau seit dem 27.12.2026:** Aus „zu zweit“ werden Freunde und Gruppen, siehe [Spezifikation](../SPEC-freunde-gruppen.md) und [Plan](plan-freunde-gruppen.md). 6.6 bis 6.17 ersetzen 6.1 und 6.3, die bis zum Umstieg in 6.13 online bleiben. Reihenfolge: Block A (6.6 bis 6.9), Block B (6.10 bis 6.13, dann 6.2), Block C (6.14 bis 6.17).
 
-**Stand 27.12.2026:** Block A ist gebaut und unabhängig geprüft, siehe 6.6 bis 6.9. Der Stand liegt nur lokal auf dem Branch `claude/upbeat-almeida-00133d`, er setzt auf `l/6-freunde-gruppen` auf. Nichts ist hochgeladen, `20270113000000_freunde.sql` ist noch in keinem Projekt ausgeführt (Anleitung: `docs/supabase-einrichten.md`, Abschnitt 25). Als Nächstes: Block B ab 6.10, in einer neuen Sitzung.
-- **Für Block B wichtig:** Solange `20270113000000_freunde.sql` nirgends ausgeführt ist, darf man sie noch ändern. Danach braucht jede Änderung eine neue Datei. Jede neue Funktion mit Besitzerrechten kommt mit einem Angriff in `OWNER_FUNCTIONS` (`tests/unit/zugriffsrechte.test.ts`), jede neue Tabelle in die Listen dort, in `lesezugang.test.ts` und in `supabase/sicherung.mjs`. `my_circle()` und `picture_of()` bekommen Gruppen und Einladungen dazu.
+**Stand 27.12.2026:** Block A und B (6.6 bis 6.13) sind gebaut und unabhängig geprüft. Der Stand liegt nur lokal auf dem Branch `l/6.10-gruppen`, `main` ist bis 0db6a59 enthalten. Nichts ist hochgeladen, keine der drei neuen Datenbankdateien ist ausgeführt. Als Nächstes: Block C ab 6.14, in einer neuen Sitzung.
+- **Reihenfolge beim Onlinegehen:** `20270113000000_freunde.sql`, dann `20270114000000_gruppen.sql`, dann die neue App, erst danach `20270115000000_freigaben_entfallen.sql`. Jede Datei zuerst in `health-test`, dann nach einer Sicherung in `health-echt` (`docs/supabase-einrichten.md`, Abschnitte 26 bis 28). Bis zur letzten gelten eingeschaltete alte Freigaben in der Datenbank weiter.
+- **Für Block C wichtig:** Solange die drei Dateien nirgends ausgeführt sind, darf man sie noch ändern. Danach braucht jede Änderung eine neue Datei. Jede neue Funktion mit Besitzerrechten kommt mit einem Angriff in `OWNER_FUNCTIONS` (`tests/unit/zugriffsrechte.test.ts`), jede neue Tabelle in die Listen dort, in `lesezugang.test.ts` und in `supabase/sicherung.mjs`.
 - **Vor dem Onlinegehen in `health-test` ausprobieren:** zwei SQL-Fenster gleichzeitig, einmal zwei gegenläufige Anfragen, einmal Anfrage gegen „Alle Daten löschen“. Die Testdatenbank kennt nur eine Verbindung, dort ist das nur nachgestellt.
 - **Browsertests nie neben anderen Tests laufen lassen.** Der Rechner ist dann überlastet, und es fallen Tests aus, die nichts mit der Änderung zu tun haben.
 - **Offen:** Justins Freigabe, nötig vor dem Zusammenführen. Alles Weitere steht in der Spezifikation unter „Offen“ und hält Block A und B nicht auf.
@@ -230,7 +238,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Stand 27.12.2026: gebaut, unter `/wir/freunde`. Höchstens 20 offene eigene Anfragen. Freundschaft allein zeigt keine Gesundheitswerte. Offen: Test auf dem iPhone mit zwei Konten.
 - [ ] **6.10 · Leandro · Gruppen, Regeln in der Datenbank.** Erstellen, einladen, beitreten, austreten, entfernen, umbenennen. *Braucht: 6.9*
   - Prüfen: Fünfte Person unmöglich. Messwerte lassen sich nicht ändern. Einladen geht nur bei Freunden. Leitung geht beim Austritt über.
-  - Stand 27.12.2026: gebaut in `20270114000000_gruppen.sql`, noch in keinem Projekt ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 26). Gleichzeitige Aufrufe einmalig mit echtem Postgres und mehreren Verbindungen geprüft, ohne Verklemmung. Die festen Tests kennen nur eine Verbindung und prüfen, dass gesperrt wird. Offen: der Doppelversuch in `health-test`.
+  - Stand 27.12.2026: gebaut in `20270114000000_gruppen.sql`, noch in keinem Projekt ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 27). Gleichzeitige Aufrufe einmalig mit echtem Postgres und mehreren Verbindungen geprüft, ohne Verklemmung. Die festen Tests kennen nur eine Verbindung und prüfen, dass gesperrt wird. Offen: der Doppelversuch in `health-test`.
 - [ ] **6.11 · Leandro · Gruppen in der App.** Gründen, Einladung mit allen geteilten Messwerten, Mitglieder, Austritt. *Braucht: 6.10*
   - Prüfen: Vor „Beitreten und teilen“ stehen Mitglieder, Messwerte und der Hinweis auf spätere Mitglieder. „Freund entfernen“ nennt, dass gemeinsame Gruppen bleiben.
   - Stand 27.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft. Offen: Datenbankdatei aus 6.10 in `health-test`, danach der Test auf dem iPhone.
@@ -239,7 +247,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Stand 27.12.2026: gebaut (`compare_group` in `20270114000000_gruppen.sql`, noch in keinem Projekt ausgeführt) und im nachgestellten iPhone- und PC-Browser geprüft. Einen Schnitt gibt es erst ab sieben Tagen, eigene Trainingspläne zählen mit Gewicht als Gym (`docs/decisions.md`). Die Quellenwahl je Tag steht dadurch an zwei Stellen, in `heute/werte.ts` und in der Datenbank, ein Test hält sie gleich. `contracts/README.md` spricht noch von einer, das ändern wir gemeinsam. Offen: Datenbankdatei in `health-test`, Test auf dem iPhone.
 - [ ] **6.13 · Leandro · „Wir“ und Umstieg.** Neue Seite „Wir“, Symbol für Freunde mit Punkt, alte Freigaben und Texte „für zwei“ entfallen. *Braucht: 6.8, 6.11, 6.12*
   - Prüfen: Ablauf mit zwei bis vier Konten auf iPhone und PC. Ohne Freunde geht alles Übrige wie bisher. Justin prüft die Änderungen in `ui`.
-  - Stand 27.12.2026: gebaut. Freigaben, alter Vergleich und `ui/zwei-kreise.tsx` sind aus der App entfernt. `20270115000000_freigaben_entfallen.sql` räumt die Datenbank auf und läuft erst, wenn die neue App online ist (`docs/supabase-einrichten.md`, Abschnitt 27). In `ui` geändert: `bereiche.ts`, `rahmen.tsx`, `rahmen.module.css`, `bausteine.module.css` und `symbole.tsx`. Offen: Test auf dem iPhone, Justins Prüfung, `shares` in `contracts/README.md` gemeinsam streichen.
+  - Stand 27.12.2026: gebaut. Freigaben, alter Vergleich und `ui/zwei-kreise.tsx` sind aus der App entfernt. `20270115000000_freigaben_entfallen.sql` räumt die Datenbank auf und läuft erst, wenn die neue App online ist (`docs/supabase-einrichten.md`, Abschnitt 28). In `ui` geändert: `bereiche.ts`, `rahmen.tsx`, `rahmen.module.css`, `bausteine.module.css` und `symbole.tsx`. Offen: Test auf dem iPhone, Justins Prüfung, `shares` in `contracts/README.md` gemeinsam streichen.
 - [ ] **6.14 · Leandro · Registrierung mit Einladungscode.** Mindestalter und Einwilligung, höchstens 20 Konten. *Braucht: 6.7*
   - Prüfen: Ein Code gilt genau einmal und sieben Tage. Registrieren an der App vorbei bleibt gesperrt.
 - [ ] **6.15 · Leandro · Konto vollständig löschen.** Samt Anmeldung, Freundschaften und Gruppen. Sicherungen verschwinden nach 30 Tagen. *Braucht: 6.10*

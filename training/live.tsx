@@ -14,6 +14,7 @@ import { type Body, burned } from "./kalorien";
 import type { Workout } from "./eingabe";
 import { BodySheet, useBody } from "./koerperdaten";
 import { planLoad } from "./last";
+import { useNames } from "./namen";
 import { type Plan, toProgram } from "./plaene";
 import { type PlanItem, type Program, dayHref, daysOf, findDay, programs, startHref } from "./programme";
 import { SetEntry } from "./satz";
@@ -88,6 +89,7 @@ function useAwake(active: boolean) {
 
 /** Ein Training von „Los“ bis zur Auswertung. Der Stand liegt auf dem Gerät und übersteht Neuladen und Funklöcher. */
 export function LiveTraining({ person, tab, workouts, plans, wanted, plan, tag }: { person: string; tab: Body | null; workouts: Workout[] | null; plans: Plan[] | null; wanted: Goal | null; plan?: string; tag?: string }) {
+  const nameOf = useNames();
   const { goal, minutes, setGoal, setMinutes } = useSetup(person, wanted);
   const [body, setBody] = useBody(person, tab);
   const [saved, save] = useRemembered("laeuft", person, parseSaved);
@@ -138,7 +140,7 @@ export function LiveTraining({ person, tab, workouts, plans, wanted, plan, tag }
           <div className={styles.stageText}>
             <p>{program.name}{program.own ? "" : `, ${goals[goal].name}`}</p>
             <h2>{name}</h2>
-            <p>Es geht los mit: {first.name}</p>
+            <p>Es geht los mit: {nameOf(first.key)}</p>
           </div>
           <button type="button" className={styles.go} onClick={() => { wake(); set(begin(clockNow()), crypto.randomUUID()); }}>Los</button>
         </section>
@@ -151,6 +153,7 @@ export function LiveTraining({ person, tab, workouts, plans, wanted, plan, tag }
 }
 
 function Running({ session, steps, items, body, history, onChange, wake, beep }: { session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; history: Workout[]; onChange: (next: Session) => void; wake: () => void; beep: (high: boolean) => void }) {
+  const nameOf = useNames();
   const [now, setNow] = useState(() => Date.now());
   const change = useRef(onChange);
   useEffect(() => { change.current = onChange; });
@@ -203,11 +206,11 @@ function Running({ session, steps, items, body, history, onChange, wake, beep }:
       <section className={styles.stage} aria-labelledby="jetzt">
         <div className={styles.track} role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={session.at}><span style={{ width: `${((session.at + (resting ? 1 : 0)) / steps.length) * 100}%` }} /></div>
         {entry && doneStep
-          ? <SetEntry key={entry.step} title={`${exerciseOf(doneStep.exercise)!.name}, Satz ${doneStep.set}`} entry={entry} weighted={isWeighted(doneStep.exercise)} before={lastSets(history, doneStep.exercise).at(-1)?.weight} onChange={(values) => onChange(enter(session, values))} />
+          ? <SetEntry key={entry.step} title={`${nameOf(doneStep.exercise)}, Satz ${doneStep.set}`} entry={entry} weighted={isWeighted(doneStep.exercise)} before={lastSets(history, doneStep.exercise).at(-1)?.weight} onChange={(values) => onChange(enter(session, values))} />
           : <Demo exercise={exercise} />}
         <div className={styles.stageText} aria-live="polite">
           <p>{resting ? "Gleich kommt" : step.sets > 1 ? `Satz ${step.set} von ${step.sets}` : "Jetzt"}</p>
-          <h2 id="jetzt">{exercise.name}</h2>
+          <h2 id="jetzt">{nameOf(exercise.key)}</h2>
           <p>{resting && step.sets > 1 ? `Satz ${step.set} von ${step.sets}: ` : ""}{targetText(step, items)}</p>
           {lastSet && <p className={styles.last}>Zuletzt {setText(lastSet)}</p>}
           {load !== undefined ? <p className={styles.last}>Heute {kilos(load)}</p> : !offer && advice && lastSet && <p className={styles.last}>Ziel: {adviceText(advice)}</p>}
@@ -235,8 +238,8 @@ function Running({ session, steps, items, body, history, onChange, wake, beep }:
           <button type="button" aria-label="Übung auslassen" onClick={act((moment) => skipExercise(resume(session, moment), steps, moment))}>Auslassen</button>
         </div>
       </section>
-      {following && <p className={styles.note}>Danach: {exerciseOf(following.exercise)!.name}</p>}
-      <Section title="So geht es"><Card><p>{exercise.how}</p></Card></Section>
+      {following && <p className={styles.note}>Danach: {nameOf(following.exercise)}</p>}
+      {exercise.how && <Section title="So geht es"><Card><p>{exercise.how}</p></Card></Section>}
       <Actions><Button onClick={() => window.confirm("Training beenden und auswerten?") && onChange(stop(resume(session, Date.now()), Date.now()))}>Training beenden</Button></Actions>
     </>
   );

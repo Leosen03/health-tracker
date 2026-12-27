@@ -8,11 +8,31 @@ on:
 permissions:
   contents: read
 
+# Zusammen dasselbe wie `npm run check`, nur gleichzeitig statt nacheinander.
 jobs:
-  check:
+  code:
     runs-on: ubuntu-latest
-    # Die Browsertests allein brauchen hier 9 bis 14 Minuten.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    # Ein Viertel der Browsertests. Allein brauchten alle zusammen 14 bis 25 Minuten.
     timeout-minutes: 25
+    strategy:
+      # Scheitert ein Teil, laufen die anderen weiter. So stehen alle Fehler auf einmal da.
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -21,4 +41,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run check
+      - run: npm run build
+      - run: npm run test:e2e -- --shard=${{ matrix.teil }}/4
+
+  # Ein Ergebnis für alles. Grün nur, wenn wirklich jeder Teil bestanden hat, auch nicht bei Abbruch.
+  check:
+    runs-on: ubuntu-latest
+    needs: [code, browser]
+    if: always()
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.code.result }}" = success && test "${{ needs.browser.result }}" = success

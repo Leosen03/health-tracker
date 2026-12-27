@@ -6,6 +6,7 @@ import { createDatabase, queryAs } from "../support/supabase";
 const PERSON_A = "00000000-0000-4000-8000-00000000000a";
 const PERSON_B = "00000000-0000-4000-8000-00000000000b";
 const PERSON_C = "00000000-0000-4000-8000-00000000000c";
+const OWN_EXERCISE = "eigen-00000000-0000-4000-8000-0000000000aa-dr-lm-n";
 const signedIn = (sub: string) => ({ sub, role: "authenticated", aal: "aal1" });
 
 type Row = Record<string, unknown>;
@@ -49,6 +50,12 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     readable: true,
     row: (person_id) => ({ person_id, goal: "keep", steps: 8000, runs: 2, run_minutes: 30 }),
     change: "person_id = person_id", // Das Ändern eigener Ziele prüft ein eigener Test.
+  },
+  training_exercises: {
+    readable: true,
+    // Beide Personen haben denselben Schlüssel. Das ist erlaubt.
+    row: (person_id) => ({ person_id, key: OWN_EXERCISE, name: "Belt Squat" }),
+    change: "created_at = now()", // Das Ändern eigener Übungen prüft ein eigener Test.
   },
   nutrition_goals: {
     readable: true,
@@ -227,6 +234,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     shopping_items: "INSERT SELECT",
     sleep_segments: "DELETE INSERT SELECT UPDATE",
     sync_runs: "INSERT SELECT",
+    training_exercises: "INSERT SELECT",
     training_goals: "INSERT SELECT",
     training_plans: "INSERT SELECT",
     weight_entries: "INSERT SELECT",
@@ -313,10 +321,12 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated recipes UPDATE", columns: "name portions" },
     { right: "authenticated reminders INSERT", columns: "remind_at time_zone" },
     { right: "authenticated reminders UPDATE", columns: "remind_at time_zone" },
-    { right: "authenticated settings INSERT", columns: "watch" },
-    { right: "authenticated settings UPDATE", columns: "watch" },
+    { right: "authenticated settings INSERT", columns: "home watch" },
+    { right: "authenticated settings UPDATE", columns: "home watch" },
     { right: "authenticated shopping_items INSERT", columns: "amount id name unit" },
     { right: "authenticated shopping_items UPDATE", columns: "done" },
+    { right: "authenticated training_exercises INSERT", columns: "key name" },
+    { right: "authenticated training_exercises UPDATE", columns: "hidden name" },
     { right: "authenticated training_goals INSERT", columns: "goal run_minutes runs steps" },
     { right: "authenticated training_goals UPDATE", columns: "goal run_minutes runs steps" },
     { right: "authenticated training_plans INSERT", columns: "days id name" },
@@ -922,7 +932,7 @@ describe("eigene Uhr", () => {
   test("anlegen: die Person kommt aus der Anmeldung, und es bleibt bei einer Zeile", async () => {
     await db.exec("truncate settings");
     await as(PERSON_A, "insert into public.settings (watch) values ('apple')");
-    expect(await everything("settings")).toEqual([{ person_id: PERSON_A, watch: "apple" }]);
+    expect(await everything("settings")).toEqual([{ person_id: PERSON_A, watch: "apple", home: null }]);
     await expect(as(PERSON_A, "insert into public.settings (watch) values ('garmin')")).rejects.toThrow("duplicate key");
   });
 
@@ -933,7 +943,7 @@ describe("eigene Uhr", () => {
   test("ändern trifft nur die eigene Zeile, und nur bekannte Uhren gelten", async () => {
     await as(PERSON_A, "update public.settings set watch = 'apple'");
     const changed = await everything("settings");
-    expect(changed).toEqual([{ person_id: PERSON_A, watch: "apple" }, { person_id: PERSON_B, watch: "garmin" }]);
+    expect(changed).toMatchObject([{ person_id: PERSON_A, watch: "apple" }, { person_id: PERSON_B, watch: "garmin" }]);
     await expect(as(PERSON_A, "update public.settings set watch = 'sonnenuhr'")).rejects.toThrow("violates check constraint");
     expect(await everything("settings")).toEqual(changed);
   });
@@ -1069,6 +1079,45 @@ describe("Trainingspläne und Trainingsziele", () => {
       await expect(db.query(...insertSql("training_plans", plan(change))), JSON.stringify(change).slice(0, 60)).rejects.toThrow();
     for (const wrong of ["goal = 'x'", "steps = 0", "steps = 100001", "runs = 8", "runs = -1", "run_minutes = 0"])
       await expect(db.query(`update public.training_goals set ${wrong}`), wrong).rejects.toThrow();
+  });
+});
+
+describe("Eigene Übungen und Startseite", () => {
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+  const NEW_KEY = OWN_EXERCISE.replace("aa-", "ab-");
+
+  test("anlegen, umbenennen, ausblenden und löschen geht nur bei eigenen Zeilen", async () => {
+    await as(PERSON_A, "insert into public.training_exercises (key, name) values ($1, 'Neu')", [NEW_KEY]);
+    expect((await db.query("select person_id, hidden from public.training_exercises where key = $1", [NEW_KEY])).rows).toEqual([{ person_id: PERSON_A, hidden: false }]);
+    await as(PERSON_A, "update public.training_exercises set name = 'Anders', hidden = true");
+    expect((await db.query("select name, hidden from public.training_exercises where person_id = $1", [PERSON_B])).rows).toEqual([{ name: "Belt Squat", hidden: false }]);
+    await as(PERSON_A, "delete from public.training_exercises");
+    expect((await db.query("select person_id from public.training_exercises")).rows).toEqual([{ person_id: PERSON_B }]);
+  });
+
+  test("Person und Schlüssel lassen sich weder mitschicken noch ändern", async () => {
+    const before = await everything("training_exercises");
+    await expect(as(PERSON_A, ...insertSql("training_exercises", { person_id: PERSON_B, key: NEW_KEY, name: "x" }))).rejects.toThrow("permission denied");
+    await expect(as(PERSON_A, "update public.training_exercises set person_id = $1", [PERSON_B])).rejects.toThrow("permission denied");
+    await expect(as(PERSON_A, "update public.training_exercises set key = $1", [NEW_KEY])).rejects.toThrow("permission denied");
+    expect(await everything("training_exercises")).toEqual(before);
+  });
+
+  test("Grenzen: Falsches nimmt die Datenbank nicht an", async () => {
+    for (const change of [{ name: "" }, { name: "x".repeat(41) }, { key: "bankdruecken" }, { key: OWN_EXERCISE.replace("-lm-", "--") }, { key: `${OWN_EXERCISE}x` }, { key: `${OWN_EXERCISE}\n` }])
+      await expect(db.query(...insertSql("training_exercises", { person_id: PERSON_A, key: NEW_KEY, name: "x", ...change })), JSON.stringify(change)).rejects.toThrow();
+  });
+
+  test("die Startseite steht in derselben Zeile wie die Uhr und braucht keine", async () => {
+    await db.exec("truncate settings");
+    await as(PERSON_A, "insert into public.settings (home) values ($1)", ['["training","food"]']);
+    expect(await everything("settings")).toEqual([{ person_id: PERSON_A, watch: null, home: ["training", "food"] }]);
+    await as(PERSON_B, "update public.settings set home = '[]'");
+    await as(PERSON_A, "update public.settings set watch = 'apple'");
+    expect(await everything("settings")).toEqual([{ person_id: PERSON_A, watch: "apple", home: ["training", "food"] }]);
+    await as(PERSON_A, "update public.settings set home = null");
+    for (const wrong of ["{}", "null", '"training"', JSON.stringify(Array(21).fill("x")), JSON.stringify(["x".repeat(500)])])
+      await expect(as(PERSON_A, "update public.settings set home = $1", [wrong]), wrong.slice(0, 40)).rejects.toThrow("violates check constraint");
   });
 });
 
