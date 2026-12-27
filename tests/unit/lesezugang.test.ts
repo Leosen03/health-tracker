@@ -218,7 +218,6 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   workouts: allFor("neu mit 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "started_at", "time_zone", "seconds", "name", "program", "goal", "kcal", "sets", "created_at"]),
   training_plans: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "name", "days", "created_at"]),
   training_goals: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["goal", "steps", "runs", "run_minutes"]),
-  shares: { metric: "nur Einstellung, was der andere sehen darf", created_at: "nur Technik" },
   reminders: { last_day: "nur Technik: wann zuletzt erinnert wurde" },
 };
 

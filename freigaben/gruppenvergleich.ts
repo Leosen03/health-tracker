@@ -24,7 +24,7 @@ function show(metric: GroupMetric, values: MemberValues, today: string): { value
   }
   const found = values[metric];
   if (!found || found.days === 0) return NOTHING;
-  if (found.average === null) return { value: "Noch kein Schnitt", detail: `${days(found.days)} mit Wert, nötig sind ${ENOUGH}` };
+  if (found.average === null) return { value: "Noch kein Schnitt", detail: `${found.days} von ${ENOUGH} Tagen` };
   return { value: formatValue(found.average, formats[metric]).trim(), detail: `Schnitt aus ${found.days} Tagen`, rank: [found.average] };
 }
 

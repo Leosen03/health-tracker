@@ -33,7 +33,7 @@ Die Daten kommen zeitversetzt, meist einmal am Morgen.
 | Gewohnheiten | Serien, Ziele, Meilensteine, Erfolge | 3, 9 |
 | Training | Pläne, Sätze, Bestleistungen, Belastung | 4 |
 | Ernährung | Barcode-Scan, Makros, Wasser, Rezepte | 5 |
-| Zu zweit | Challenges, Vergleiche, geteilte Pläne | 6 |
+| Freunde und Gruppen | Vergleich in Gruppen, Challenges, geteilte Pläne | 6 |
 | Coach | Claude beantwortet Fragen zu den eigenen Daten | 7 |
 | Labor | Zusammenhänge und eigene Experimente | 8 |
 | Gesundheitsakte | Blutwerte, Medikamente, PDF für den Arzt | 8 |
@@ -44,7 +44,7 @@ HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzsc
 
 ## Anforderungen, die überall gelten
 
-1. Jeder sieht nur eigene Daten, bis er einzelne Messwerte freigibt. Freigaben sind anfangs aus und jederzeit zurücknehmbar.
+1. Jeder sieht nur eigene Daten. Andere sehen etwas erst, wenn man einer Gruppe beitritt, und nur die dort festgelegten Messwerte. Austreten geht jederzeit.
 2. Zwei Konten mit Passwort, neue Registrierungen gesperrt.
 3. Doppeltes Senden ergibt dasselbe Ergebnis.
 4. Fehlende Werte bleiben leer und werden nie als 0 gespeichert.

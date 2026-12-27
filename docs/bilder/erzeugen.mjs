@@ -118,7 +118,7 @@ const modules = [
   ["3.2", "Gewohnheiten", "Serien und Ziele", "J", "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM8 12.500l2.800 2.800L16 9.500"],
   ["4.3", "Training", "Pläne und Bestwerte", "J", "M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10"],
   ["5.2", "Ernährung", "Barcode und Makros", "L", "M4 6v12M8 6v12M11 6v12M15 6v12M17.500 6v12M20.500 6v12"],
-  ["6.3", "Zu zweit", "Challenges, Vergleich", "JL", "M9 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM15 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12z"],
+  ["6.12", "Gruppen", "Vergleich, Challenges", "JL", "M9 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM15 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12z"],
   ["7.3", "Coach", "Fragen an Claude", "JL", "M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"],
   ["8.2", "Labor", "Eigene Experimente", "J", "M9 3h6M10 3v6L5 19a1.500 1.500 0 0 0 1.300 2h11.400A1.500 1.500 0 0 0 19 19L14 9V3M7.500 15h9"],
   ["8.6", "Gesundheitsakte", "PDF für den Arzt", "L", "M6 3h8l4 4v14H6zM12 10v6M9 13h6"],

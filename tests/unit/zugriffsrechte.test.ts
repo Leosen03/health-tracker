@@ -121,11 +121,6 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, watch: "garmin" }),
     change: "person_id = person_id", // Das Ändern der eigenen Uhr prüft ein eigener Test.
   },
-  shares: {
-    readable: true,
-    row: (person_id) => ({ person_id, metric: "resting_hr" }), // Die Beispielwerte sind Schritte, die bleiben damit verborgen.
-    change: "metric = 'steps'",
-  },
   sleep_segments: {
     readable: true,
     row: (person_id) => ({ person_id, start_at: "2026-01-14T22:00:00Z", end_at: "2026-01-14T23:00:00Z", phase: "deep", source: "apple", time_zone: "Europe/Berlin" }),
@@ -284,7 +279,6 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "search_people", ...person },
     { name: "set_picture", ...person },
     { name: "set_username", ...person },
-    { name: "shared_values", ...person },
     { name: "take_due_reminders", ...server },
   ]);
 });
@@ -321,7 +315,6 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated reminders UPDATE", columns: "remind_at time_zone" },
     { right: "authenticated settings INSERT", columns: "watch" },
     { right: "authenticated settings UPDATE", columns: "watch" },
-    { right: "authenticated shares INSERT", columns: "metric" },
     { right: "authenticated shopping_items INSERT", columns: "amount id name unit" },
     { right: "authenticated shopping_items UPDATE", columns: "done" },
     { right: "authenticated training_goals INSERT", columns: "goal run_minutes runs steps" },
@@ -671,7 +664,6 @@ describe("Freundschaften", () => {
     const { friends } = (await call(PERSON_A, "public.my_circle()", [])) as { friends: Row[] };
     const { id, username, picture: image } = CLOSED.profiles!.row(PERSON_B);
     expect(friends).toEqual([{ id, username, picture: image, since: expect.any(String) }]);
-    expect(await call(PERSON_A, "public.shared_values('2026-01-01', '2026-01-31')", [])).toEqual([]);
     for (const table of Object.keys(TABLES)) {
       expect((await queryAs(db, "authenticated", signedIn(PERSON_A), `select person_id from public.${table} where person_id <> $1`, [PERSON_A])).rows).toEqual([]);
     }

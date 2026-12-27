@@ -14,7 +14,7 @@ test("Schritte: höchster Schnitt oben, ohne Wert zuletzt und nie 0", () => {
 
 test("unter sieben Tagen gibt es keinen Schnitt, nur die Zahl der Tage", () => {
   const values = [{ id: "me", steps: { days: 1, average: null } }, { id: "jona", steps: { days: 2, average: null } }, { id: "mika", steps: { days: 7, average: 0 } }];
-  expect(card("steps", values)).toEqual([["mika", "0", "Schnitt aus 7 Tagen"], ["Du", "Noch kein Schnitt", "1 Tag mit Wert, nötig sind 7"], ["jona", "Noch kein Schnitt", "2 Tage mit Wert, nötig sind 7"]]);
+  expect(card("steps", values)).toEqual([["mika", "0", "Schnitt aus 7 Tagen"], ["Du", "Noch kein Schnitt", "1 von 7 Tagen"], ["jona", "Noch kein Schnitt", "2 von 7 Tagen"]]);
 });
 
 test("keine Rangliste bei Schlaf, Puls, HRV und Gewicht: Du zuerst, dann wie in der Gruppe", () => {

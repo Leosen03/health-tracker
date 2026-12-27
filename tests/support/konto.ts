@@ -7,7 +7,7 @@ export const packet = JSON.parse(readFileSync("contracts/fixtures/ingest-request
 export const send = (request: APIRequestContext, key: string) => request.post("/api/ingest", { data: packet, headers: { authorization: `Bearer ${key}` } });
 export const keyField = (page: Page) => page.getByLabel("Dein neuer Schlüssel");
 export const problem = (page: Page) => page.getByRole("main").getByRole("alert");
-export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten" | "entries" | "sleep_segments") => request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken } });
+export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten" | "entries" | "sleep_segments" | "rpc/compare_group") => request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken } });
 
 /** Meldet an und öffnet das Konto. */
 export async function signIn(page: Page, email = `konto-${randomUUID()}@example.test`) {
@@ -34,8 +34,8 @@ export async function expectReadable(page: Page, atLeast: number) {
   // Manche Seite füllt sich erst im Browser, etwa der Start eines Trainings.
   await expect.poll(() => texts.count()).toBeGreaterThan(atLeast);
   for (const text of await texts.all()) {
-    // Ein span ganz ohne Text hält nur ein Symbol, dessen Untergrund auch gezeichnet sein kann.
-    if (await text.evaluate((element) => element.tagName === "SPAN" && !element.textContent?.trim())) continue;
+    // Im Zeichen einer Gruppe liegen die Symbole auf gezeichnetem Grund, den nur ein Bild zeigt. Sie haben keinen Text, und alles steht daneben noch einmal.
+    if (await text.evaluate((element) => element.tagName === "SPAN" && !element.textContent?.trim() && element.closest("[aria-hidden=true]")?.querySelector("clipPath"))) continue;
     // Mitten in einem Übergang stimmen die Farben noch nicht. Dann wird kurz darauf noch einmal gemessen.
     await expect(async () => {
       const [color, background] = await text.evaluate((element) => {

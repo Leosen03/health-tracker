@@ -14,17 +14,21 @@ let asked = 0;
 export function useOpenRequests(path: string, signedOut: boolean) {
   const [open, setOpen] = useState(0);
   useEffect(() => {
-    if (signedOut) return;
+    if (signedOut) {
+      asked = 0; // Die Antwort galt für das vorige Konto.
+      return;
+    }
     let stopped = false;
     const ask = async () => {
       if (document.visibilityState !== "visible") return;
-      asked = Date.now();
       try {
-        const answer = await fetch("/wir/freunde/offen", { cache: "no-store" });
-        // Ohne Anmeldung kommt statt der Zahl die Anmeldeseite.
-        if (!answer.ok || answer.redirected) return;
+        // Ohne Anmeldung führt die Adresse zur Anmeldeseite. Die soll hier nicht laden: Ungelesen hielte sie eine Verbindung offen.
+        const answer = await fetch("/wir/freunde/offen", { cache: "no-store", redirect: "manual" });
+        if (!answer.ok) return;
         const found = (await answer.json()) as { open: number };
-        if (!stopped) setOpen(found.open);
+        if (stopped) return; // Inzwischen steht eine andere Seite da, die selbst fragt.
+        asked = Date.now();
+        setOpen(found.open);
       } catch {}
     };
     if (path.startsWith("/wir") || Date.now() - asked > FRESH) void ask();

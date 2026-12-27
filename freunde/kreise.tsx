@@ -8,11 +8,11 @@ type Someone = { id: string; username: string; picture: string | null; open?: bo
 
 const WIDTH = 320;
 const COLORS = ["#1b7d92", "#5856d6", "#b84f14", "#1a7f44"];
-/** Je nach Zahl der Kreise: Höhe des Bildes, Mitte, Radius, Abstand der Kreise und der Bilder zur Mitte und die Richtung des ersten Kreises. */
+/** Je nach Zahl der Kreise: Höhe des Bildes, Mitte, Radius, Abstand der Kreise und der Bilder zur Mitte und die Richtung des ersten Kreises. Die Bilder liegen dort, wo sich nichts überschneidet. */
 const shapes = {
-  2: { height: 152, middle: 76, radius: 72, away: 42, face: 76, start: 180 },
-  3: { height: 190, middle: 104, radius: 66, away: 34, face: 62, start: 270 },
-  4: { height: 190, middle: 95, radius: 66, away: 36, face: 64, start: 225 },
+  2: { height: 190, middle: 95, radius: 78, away: 45, face: 84, start: 180 },
+  3: { height: 190, middle: 104, radius: 66, away: 34, face: 72, start: 270 },
+  4: { height: 190, middle: 95, radius: 66, away: 36, face: 77, start: 225 },
 };
 /** So viele Symbole stehen in jeder Reihe, damit sie in die runde Mitte passen. */
 const rows: Record<number, number[]> = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [2, 3, 2] };
@@ -32,7 +32,7 @@ export function GroupCircles({ people, metrics }: { people: Someone[]; metrics: 
   const place = ({ x, y }: { x: number; y: number }) => ({ left: `${(x / WIDTH) * 100}%`, top: `${(y / height) * 100}%` });
   const circles = Array.from({ length: count }, (_, index) => ({ ...at(index, away), person: people[index], color: COLORS[index]! }));
   // Jeder Ausschnitt gilt innerhalb des vorigen: Übrig bleibt genau die Fläche, die alle Kreise gemeinsam haben.
-  const shared = circles.reduceRight((inner, _, index) => <g clipPath={`url(#${id}${index})`}>{inner}</g>, <rect className={styles.shared} width={WIDTH} height={height} />);
+  const shared = circles.reduceRight((inner, _, index) => <g clipPath={`url(#${id}${index})`}>{inner}</g>, <rect className={styles.shared} data-alone={people.filter(({ open }) => !open).length < 2 || undefined} width={WIDTH} height={height} />);
   const lines = (rows[metrics.length] ?? []).map((length, row, all) => {
     const before = all.slice(0, row).reduce((sum, one) => sum + one, 0);
     return metrics.slice(before, before + length);
@@ -48,7 +48,7 @@ export function GroupCircles({ people, metrics }: { people: Someone[]; metrics: 
         {shared}
         {circles.map(({ x, y, person }, index) => (!person || person.open) && <circle key={index} className={styles.open} cx={x} cy={y} r={radius - 1} />)}
       </svg>
-      {circles.map(({ person }, index) => person && <span key={person.id} className={styles.face} data-open={person.open || undefined} style={place(at(index, face))}><Avatar person={person} /></span>)}
+      {circles.map(({ person, color }, index) => person && <span key={person.id} className={styles.face} data-open={person.open || undefined} style={{ ...place(at(index, face)), "--circle": color } as React.CSSProperties}><Avatar person={person} /></span>)}
       <span className={styles.metrics} style={place({ x: WIDTH / 2, y: middle })}>
         {lines.map((line, row) => (
           <span key={row}>{line.map((metric) => <span key={metric} style={{ color: groupMetrics[metric].color }}><Icon name={groupMetrics[metric].icon} /></span>)}</span>

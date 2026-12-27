@@ -38,7 +38,6 @@ test("unter „Konto“ wählen und ändern, der Download enthält den Namen", a
 test("unter „Wir“ fragt die App nach dem Namen, danach nicht mehr", async ({ page }) => {
   await signIn(page);
   await page.goto("/wir");
-  await page.getByRole("link", { name: "Freunde" }).click();
   await expect(page.getByText("brauchst du zuerst einen Benutzernamen")).toBeVisible();
   const name = newName();
   await field(page).fill(name);

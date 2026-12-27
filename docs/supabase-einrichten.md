@@ -346,7 +346,7 @@ select (select relrowsecurity from pg_class where oid = 'public.shares'::regclas
   (select count(*) from public.shares) as freigaben;
 ```
 
-Freigaben stehen absichtlich nicht in der Sicherung. Nach dem Zurückspielen in ein leeres Projekt ist alles aus, und jeder schaltet neu ein.
+Freigaben stehen absichtlich nicht in der Sicherung. Die Datei aus Abschnitt 27 entfernt sie wieder, an ihre Stelle treten Gruppen.
 
 ## 24. Trainingspläne und Trainingsziele (4.1, 4.3)
 
@@ -391,7 +391,7 @@ select (select count(*) from pg_class where oid in ('public.profiles'::regclass,
 
 `offen` muss `false` sein: Angemeldete kommen nur über die acht Funktionen an diese Tabellen.
 
-**In einem neuen Projekt kommen zuletzt diese Datei und danach die aus Abschnitt 26.** Dort steht auch, was zu tun ist, wenn eine ältere Datei später noch einmal gelaufen ist.
+**In einem neuen Projekt kommen zuletzt diese Datei und danach die aus den Abschnitten 26 und 27.** In 26 steht auch, was zu tun ist, wenn eine ältere Datei später noch einmal gelaufen ist.
 
 Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt schon die Profile und bricht ab, solange es die Tabelle nicht gibt. Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin Benutzernamen und Bilder. Freundschaften stehen absichtlich nicht darin.
 
@@ -417,7 +417,7 @@ select (select count(*) from pg_class where oid in ('public.groups'::regclass, '
 
 `offen` muss `false` sein: An diese Tabellen kommt man nur über die Funktionen, auch der Server hat keine Rechte.
 
-**In einem neuen Projekt kommt diese Datei zuletzt.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, Profil, Freunde und Gruppen. Ist das doch passiert, die letzten Blöcke ab `do $do$` aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql`, `20270113000000_freunde.sql` und `20270114000000_gruppen.sql` in dieser Reihenfolge noch einmal ausführen. Alle lassen sich gefahrlos wiederholen.
+**In einem neuen Projekt kommt danach nur noch die Datei aus Abschnitt 27.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, Profil, Freunde und Gruppen. Ist das doch passiert, die letzten Blöcke ab `do $do$` aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql`, `20270113000000_freunde.sql` und `20270114000000_gruppen.sql` in dieser Reihenfolge noch einmal ausführen. Lief die aus Abschnitt 27 schon einmal, sie zum Schluss ganz wiederholen. Alle lassen sich gefahrlos wiederholen.
 
 An der Sicherung ändert sich nichts. Gruppen stehen absichtlich nicht darin, sonst machte das Zurückspielen einen Austritt rückgängig.
 
@@ -432,3 +432,19 @@ Kontrolle, jede Zeile muss die richtige E-Mail zeigen:
 `select left(k.key_hash, 8) as schluessel, k.revoked_at, u.email from public.ingest_keys k left join auth.users u on u.id = k.person_id;`
 
 Neue Schlüssel entstehen auf der Seite „Konto“ und gehören dort von Anfang an zum richtigen Konto.
+
+## 27. Alte Freigaben entfernen (6.13)
+
+**Noch nirgends ausgeführt. Erst ausführen, wenn die neue App mit den Gruppen online ist und läuft.** Die alte App braucht Tabelle und Funktion noch, auch zum Zurückgehen auf den vorigen Stand. Die neue App kommt mit und ohne diese Datei zurecht. Bis dahin gelten eingeschaltete alte Freigaben in der Datenbank weiter, auch wenn sie in der App nicht mehr zu sehen sind. Deshalb nicht lange warten, und auf jeden Fall vor dem dritten Konto.
+
+Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270115000000_freigaben_entfallen.sql` im SQL Editor ausführen. Supabase warnt dabei vor dem Löschen. Gelöscht werden die Tabelle `shares` mit den alten Schaltern, die Funktion `shared_values` und eine Zugriffsregel. Gesundheitswerte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `2`, `true`, `true`:
+
+```sql
+select to_regclass('public.shares') is null as tabelle,
+  to_regprocedure('public.shared_values(date, date)') is null as funktion,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'daily_metrics') as tageswerte,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) not like '%shares%' and pg_get_functiondef('public.export_my_data()'::regprocedure) like '%''invitations''%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) not like '%shares%' and pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.set_username(null)%' as loeschen;
+```

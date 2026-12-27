@@ -24,7 +24,7 @@ export const GroupList = ({ label, invitations }: { label: string; invitations: 
 
 const everyone = ({ members, invited }: Group) => [
   members.length > 1 ? members.map(({ username }) => username).join(", ") : "Noch niemand außer dir",
-  invited.length > 0 && `${invited.length} eingeladen`,
+  invited.length > 0 && `${invited.length}\u00a0eingeladen`,
 ].filter(Boolean).join(" · ");
 
 /** Eine Karte je Gruppe mit ihrem Zeichen, darunter der Weg zu einer neuen. */

@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 import { shiftDay } from "../../heute/rechnen";
 import { befriend, button, found, join, open, other } from "../support/freunde";
-import { createKey, expectReadable, packet } from "../support/konto";
+import { createKey, expectReadable, packet, setBroken } from "../support/konto";
 
 const today = new Date().toISOString().slice(0, 10);
 const card = (page: Page, metric: string) => page.getByRole("list", { name: metric, exact: true }).getByRole("listitem");
@@ -106,6 +106,24 @@ test("alle Messwerte: vom Gewicht nur Zahl und Datum, fehlende Werte sind keine 
   expect(await contains(page, "GEHEIME-NOTIZ")).toEqual([]);
   await page.setViewportSize({ width: 320, height: 568 });
   await expectReadable(page, 40);
+  await jona.page.context().close();
+});
+
+test("ist nur der Vergleich gestört, kann man trotzdem austreten", async ({ page, browser, baseURL }) => {
+  const me = { page, ...(await open(page)) };
+  const jona = await other(browser, baseURL);
+  await befriend(me, jona);
+  const id = await found(me, "Lauftreff", ["Schritte"], [jona]);
+  await join(jona, id);
+  await setBroken(page.request, me.email, "rpc/compare_group");
+  await page.goto(`/wir/gruppe/${id}`);
+  await expect(page.getByRole("heading", { name: "Der Vergleich ist gerade nicht erreichbar" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Mitglieder" }).getByRole("listitem")).toHaveCount(2);
+  page.once("dialog", (dialog) => dialog.accept());
+  await button(page, "Gruppe verlassen", "Lauftreff").click();
+  await expect(page).toHaveURL(/\/wir$/);
+  await jona.page.reload();
+  await expect(jona.page.getByRole("heading", { name: "Noch niemand zum Vergleichen" })).toBeVisible();
   await jona.page.context().close();
 });
 

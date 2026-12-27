@@ -439,20 +439,20 @@ describe("Herunterladen", () => {
   test("die Blöcke aus allen Dateien lassen sich wiederholen, und eine falsche Reihenfolge fällt auf", async () => {
     const read = (file: string) => readFileSync(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), "utf8");
     const last = (file: string) => read(file).slice(read(file).lastIndexOf("do $do$"));
-    const blocks = ["20270110000000_trainings", "20270111000000_trainingsplaene", "20270113000000_freunde", "20270114000000_gruppen"].map(last);
+    const blocks = ["20270110000000_trainings", "20270111000000_trainingsplaene", "20270113000000_freunde", "20270114000000_gruppen", "20270115000000_freigaben_entfallen"].map(last);
     const definitions = async () => (await db.query("select pg_get_functiondef(oid) as text from pg_proc where proname in ('export_my_data', 'delete_my_data') order by proname")).rows;
     const before = await definitions();
     await db.exec("begin");
     try {
       for (const block of [...blocks, ...blocks.toReversed()]) await db.exec(block);
       expect(await definitions()).toEqual(before);
-      // Diese ältere Datei schreibt beide Funktionen ganz neu. Danach fehlen die Teile aus allen späteren.
-      await db.exec(read("20270109000000_freigaben").match(/create or replace function public\.export_my_data[\s\S]*?\$\$;[\s\S]*?\$\$;/)![0]);
+      // Diese ältere Datei schreibt beide Funktionen ganz neu. Danach fehlen die Teile aus allen späteren, und die alten Freigaben sind wieder da.
+      await db.exec(read("20270109000000_freigaben"));
       expect(await definitions()).not.toEqual(before);
       for (const block of blocks) await db.exec(block);
       expect(await definitions()).toEqual(before);
-      await db.exec(read("20270109000000_freigaben").match(/create or replace function public\.export_my_data[\s\S]*?\$\$;/)![0]);
-      await expect(db.exec(blocks.at(-1)!)).rejects.toThrow("export_my_data: Stelle für groups fehlt");
+      await db.exec(read("20270109000000_freigaben"));
+      await expect(db.exec(blocks[3]!)).rejects.toThrow("export_my_data: Stelle für groups fehlt");
     } finally {
       await db.exec("rollback");
     }

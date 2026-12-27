@@ -12,17 +12,21 @@
   height: auto;
 }
 
-/* Wo sich nur manche Kreise überschneiden, mischen sich ihre Farben. */
+/* Wo sich nur manche Kreise überschneiden, wird es heller, wie im Zeichen der App. */
 .members {
   isolation: isolate;
 }
 
 .members circle {
-  mix-blend-mode: multiply;
+  mix-blend-mode: screen;
 }
 
-/* Weiß auf Weiß sähe aus wie ein Loch, deshalb bekommt das Gemeinsame im hellen Modus einen Ton. */
 .shared {
+  fill: #ffffff;
+}
+
+/* Ist erst eine Person dabei, grenzt die Mitte an die helle Karte und sähe weiß aus wie ein Loch. */
+.shared[data-alone] {
   fill: #e6e5fd;
 }
 
@@ -51,7 +55,11 @@
   font-size: 6.4cqw;
 }
 
-/* Wer noch nicht zugesagt hat, hat auch hier keine Farbe. Mit .circles davor gilt das vor der Farbe des Profilbilds. */
+/* Die Buchstaben stehen direkt auf dem Kreis. Mit .circles davor gilt das vor der Farbe des Profilbilds. */
+.circles .face > span {
+  background-color: var(--circle);
+}
+
 .circles .face[data-open] > span {
   background-color: transparent;
   color: var(--label-2);
@@ -73,14 +81,4 @@
   display: block;
   width: 5cqw;
   height: 5cqw;
-}
-
-@media (prefers-color-scheme: dark) {
-  .members circle {
-    mix-blend-mode: screen;
-  }
-
-  .shared {
-    fill: #ffffff;
-  }
 }

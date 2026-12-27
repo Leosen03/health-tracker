@@ -20,7 +20,7 @@ export const GroupCards = ({ metrics, members, values, me, today }: { metrics: G
             <li key={id} data-me={own || undefined}>
               <Avatar person={members.find((member) => member.id === id)!} />
               <span className={styles.who}>{name}</span>
-              <span className={styles.result}><span className={styles.figure}><Figure>{value}</Figure></span>{detail && <span className={styles.days}>{detail}</span>}</span>
+              <span className={styles.result}>{/\d/.test(value) ? <span className={styles.figure}><Figure>{value}</Figure></span> : <span className={styles.missing}>{value}</span>}{detail && <span className={styles.days}>{detail}</span>}</span>
             </li>
           ))}
         </ol>

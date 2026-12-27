@@ -14,7 +14,7 @@ Jede Stufe endet mit einer Prüfung. Erst wenn sie bestanden ist, beginnt die n�
 | 2 Schlaf, Herz, Archiv | Import alter Daten, Schlaf, Weight Tracker | Diagramme, Herz und Körper, Export und Löschen |
 | 3 Tagebuch, Gewohnheiten | Ziele, Morgenbericht | Eingabe, Mitteilungen |
 | 4 Training / 5 Ernährung | Pläne, Sätze, Fortschritt | Barcode, Makros, Rezepte |
-| 6 Zu zweit | Angriffstest, Challenges | Freigaben, Vergleich |
+| 6 Freunde und Gruppen | Angriffstest, Challenges | Freunde, Gruppen, Vergleich |
 | 7 Coach | Anweisungen, Kontrollfragen | Connector, Schalter |
 | 8 Labor, Gesundheitsakte | Zusammenhänge, Experimente | Blutwerte, PDF für den Arzt |
 | 9 Ausbau | Jahresrückblick, Widgets | Erfolge, Daten für Widgets |

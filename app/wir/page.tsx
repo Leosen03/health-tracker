@@ -27,7 +27,7 @@ export default async function UsPage() {
           {invitations.length > 0 && <Section title="Einladungen"><GroupList label="Einladungen" invitations={invitations} /></Section>}
           <Section title="Gruppen"><GroupCards groups={groups} /></Section>
           <Section title="Freunde">
-            <List><Row name="Freunde" detail={friends.length === 0 ? "Noch keine" : friends.length === 1 ? "Du hast einen Freund" : `Du hast ${friends.length} Freunde`} tag={incoming.length === 0 ? undefined : incoming.length === 1 ? "1 Anfrage" : `${incoming.length} Anfragen`} badge={{ icon: "people", color: "#5856d6" }} href="/wir/freunde" /></List>
+            <List><Row name={friends.length === 0 ? "Noch keine Freunde" : friends.length === 1 ? "1 Freund" : `${friends.length} Freunde`} detail="Suchen und Anfragen beantworten" tag={incoming.length === 0 ? undefined : incoming.length === 1 ? "1 Anfrage" : `${incoming.length} Anfragen`} badge={{ icon: "people", color: "#5856d6" }} href="/wir/freunde" /></List>
           </Section>
         </>
       )}

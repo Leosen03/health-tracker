@@ -30,7 +30,9 @@ export default async function GroupPage({ params }: PageProps<"/wir/gruppe/[id]"
     <Page title={group.name} back={back}>
       <RefreshWhenRemembered version={randomUUID()} />
       <RefreshOnReturn />
-      {group.members.length > 1 ? (
+      {values === "unreachable" ? (
+        <Section title="Vergleich"><Empty icon="swap" title="Der Vergleich ist gerade nicht erreichbar">Versuch es später noch einmal. Alles andere in dieser Gruppe geht weiter.</Empty></Section>
+      ) : group.members.length > 1 ? (
         <Section title="Vergleich" footnote="Schnitte gelten für die letzten 30 Tage, jede Person hat ihren eigenen. Körper sind verschieden: Ein höherer oder niedrigerer Wert ist deshalb nicht besser oder schlechter.">
           <GroupCards metrics={group.metrics} members={group.members} values={values} me={profile.id} today={localDay(new Date(), TIME_ZONE)} />
         </Section>
