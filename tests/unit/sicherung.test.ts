@@ -28,7 +28,7 @@ afterAll(() => Promise.all([source.close(), target.close()]));
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), "sicherung-"));
-  for (const db of [source, target]) await db.exec("truncate friendships, profiles, shares, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, nutrition_goals, recipes, recipe_items, shopping_items, reminders, push_devices, health_values, health_requests");
+  for (const db of [source, target]) await db.exec("truncate group_members, groups, friendships, profiles, shares, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, nutrition_goals, recipes, recipe_items, shopping_items, reminders, push_devices, health_values, health_requests");
   // Mehr Zeilen, als Supabase auf einmal liefert.
   await source.query("insert into daily_metrics (person_id, day, metric, source, value, time_zone) select $1, date '2020-01-01' + n, 'weight', 'manual', 70.1 + n / 7.0, 'Europe/Berlin' from generate_series(0, 1200) n", [PERSON_A]);
   await source.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, '2026-03-28T23:30:00.123456Z', '2026-03-29T01:30:00Z', 'deep', 'apple', 'Europe/Berlin')", [PERSON_B]);
@@ -135,6 +135,14 @@ test("Freundschaften bleiben draußen: Zurückspielen darf keine wiederherstelle
   const { file } = await backUp(SOURCE, folder);
   await restore(TARGET, file);
   expect((await target.query("select * from friendships")).rows).toEqual([]);
+});
+
+test("Gruppen bleiben draußen: Zurückspielen darf niemanden in eine Gruppe zurückholen, die er verlassen hat", async () => {
+  await source.query("insert into groups (id, name, metrics) values ($1, 'Lauftreff', '{steps}')", [PERSON_A]);
+  await source.query("insert into group_members (group_id, person_id, slot, joined_at) values ($1, $2, 1, now())", [PERSON_A, PERSON_B]);
+  const { file } = await backUp(SOURCE, folder);
+  await restore(TARGET, file);
+  expect((await target.query("select id from groups union all select group_id from group_members")).rows).toEqual([]);
 });
 
 test("enthält zu jedem Konto nur Kennung und E-Mail, damit sich Daten wieder zuordnen lassen", async () => {

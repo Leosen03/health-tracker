@@ -38,9 +38,9 @@ export const TABLES = [
 ];
 /**
  * Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet.
- * Auch Freigaben schaltet jeder neu ein und Freundschaften schließt jeder neu, sonst machte das Zurückspielen eine Rücknahme rückgängig.
+ * Auch Freigaben schaltet jeder neu ein, Freundschaften schließt und Gruppen gründet jeder neu, sonst machte das Zurückspielen eine Rücknahme oder einen Austritt rückgängig.
  */
-export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "shares", "friendships"];
+export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "shares", "friendships", "groups", "group_members"];
 
 const PAGE = 1000;
 // Aufbau der Datei: Kennung, Salz (16), Startwert (12), Prüfwert (16), verschlüsselter Inhalt.

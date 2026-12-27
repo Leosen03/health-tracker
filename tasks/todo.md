@@ -230,6 +230,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Stand 27.12.2026: gebaut, unter `/wir/freunde`. Höchstens 20 offene eigene Anfragen. Freundschaft allein zeigt keine Gesundheitswerte. Offen: Test auf dem iPhone mit zwei Konten.
 - [ ] **6.10 · Leandro · Gruppen, Regeln in der Datenbank.** Erstellen, einladen, beitreten, austreten, entfernen, umbenennen. *Braucht: 6.9*
   - Prüfen: Fünfte Person unmöglich. Messwerte lassen sich nicht ändern. Einladen geht nur bei Freunden. Leitung geht beim Austritt über.
+  - Stand 27.12.2026: gebaut in `20270114000000_gruppen.sql`, noch in keinem Projekt ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 26). Gleichzeitige Aufrufe einmalig mit echtem Postgres und mehreren Verbindungen geprüft, ohne Verklemmung. Die festen Tests kennen nur eine Verbindung und prüfen, dass gesperrt wird. Offen: der Doppelversuch in `health-test`.
 - [ ] **6.11 · Leandro · Gruppen in der App.** Gründen, Einladung mit allen geteilten Messwerten, Mitglieder, Austritt. *Braucht: 6.10*
   - Prüfen: Vor „Beitreten und teilen“ stehen Mitglieder, Messwerte und der Hinweis auf spätere Mitglieder. „Freund entfernen“ nennt, dass gemeinsame Gruppen bleiben.
 - [ ] **6.12 · Leandro · Vergleich in der Gruppe.** Schritte, Schlaf, Ruhepuls, HRV, Gewicht und Gym für bis zu vier Personen. *Braucht: 6.10*

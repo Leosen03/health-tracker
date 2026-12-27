@@ -391,31 +391,35 @@ select (select count(*) from pg_class where oid in ('public.profiles'::regclass,
 
 `offen` muss `false` sein: Angemeldete kommen nur über die acht Funktionen an diese Tabellen.
 
-**In einem neuen Projekt kommt diese Datei zuletzt.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, Profil und Freunde. Ist das doch passiert, die letzten Blöcke ab `do $do## 25. Freunde (6.7 bis 6.9)
-
-**Noch nirgends ausgeführt.** Nach den Dateien aus den Abschnitten 21 bis 24 und vor dem Veröffentlichen der App, sonst lassen sich „Profil“ und „Freunde“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270113000000_freunde.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
-
-Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `8`, `true`, `true`, `true`, `false`:
-
-```sql
-select (select count(*) from pg_class where oid in ('public.profiles'::regclass, 'public.friendships'::regclass) and relrowsecurity) as regeln,
-  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('profiles', 'friendships')) as anzahl,
-  (select bool_or(has_any_column_privilege(r, t, 'select, insert, update') or has_table_privilege(r, t, 'delete, truncate'))
-    from unnest(array['anon', 'authenticated']) r, unnest(array['public.profiles', 'public.friendships']) t) as offen,
-  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""']
-    and proname in ('my_circle', 'set_username', 'set_picture', 'picture_of', 'search_people', 'request_friend', 'answer_friend', 'remove_friend')
-    and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
-  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.my_circle()%' as herunterladen,
-  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.set_username(null)%' as loeschen,
-  has_table_privilege('service_role', 'public.profiles', 'select') and has_table_privilege('service_role', 'public.profiles', 'insert') as sicherung,
-  has_table_privilege('service_role', 'public.friendships', 'select') as freundschaften;
-```
-
-`offen` muss `false` sein: Angemeldete kommen nur über die acht Funktionen an diese Tabellen.
-
-**In einem neuen Projekt kommt diese Datei zuletzt.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an,  aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql` und `20270113000000_freunde.sql` in dieser Reihenfolge noch einmal ausführen. Alle lassen sich gefahrlos wiederholen.
+**In einem neuen Projekt kommen zuletzt diese Datei und danach die aus Abschnitt 26.** Dort steht auch, was zu tun ist, wenn eine ältere Datei später noch einmal gelaufen ist.
 
 Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt schon die Profile und bricht ab, solange es die Tabelle nicht gibt. Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin Benutzernamen und Bilder. Freundschaften stehen absichtlich nicht darin.
+
+## 26. Gruppen (6.10)
+
+**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 25 und vor dem Veröffentlichen der App, sonst lassen sich Gruppen nicht laden. Ohne Abschnitt 25 bricht sie ab und ändert nichts. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270114000000_gruppen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `9`, `1`, `true`, `true`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.groups'::regclass, 'public.group_members'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('groups', 'group_members')) as anzahl,
+  (select bool_or(has_any_column_privilege(r, t, 'select, insert, update') or has_table_privilege(r, t, 'delete, truncate'))
+    from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['public.groups', 'public.group_members']) t) as offen,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""']
+    and proname in ('my_circle', 'set_username', 'picture_of', 'create_group', 'invite_to_group', 'answer_invite', 'leave_group', 'remove_member', 'rename_group')
+    and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
+  (select count(*) from pg_trigger where tgrelid = 'public.group_members'::regclass and tgname = 'drop_empty_group' and tgenabled = 'O') as aufraeumen,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.my_circle()%', '%''invitations''%']) as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.set_username(null)%'])
+    and pg_get_functiondef('public.set_username(text)'::regprocedure) like '%public.groups%' as loeschen;
+```
+
+`offen` muss `false` sein: An diese Tabellen kommt man nur über die Funktionen, auch der Server hat keine Rechte.
+
+**In einem neuen Projekt kommt diese Datei zuletzt.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, Profil, Freunde und Gruppen. Ist das doch passiert, die letzten Blöcke ab `do $do$` aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql`, `20270113000000_freunde.sql` und `20270114000000_gruppen.sql` in dieser Reihenfolge noch einmal ausführen. Alle lassen sich gefahrlos wiederholen.
+
+An der Sicherung ändert sich nichts. Gruppen stehen absichtlich nicht darin, sonst machte das Zurückspielen einen Austritt rückgängig.
 
 ## Nach Stufe 0
 

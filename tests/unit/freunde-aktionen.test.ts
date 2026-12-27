@@ -59,7 +59,7 @@ afterAll(() => {
   return state.db.close();
 });
 beforeEach(async () => {
-  await state.db.exec("truncate public.profiles, public.friendships");
+  await state.db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members");
   state.person = PERSON_A;
   state.broken = false;
   logged.length = 0;
@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 test("Namen wählen und ändern, Leerzeichen am Rand und Großbuchstaben räumt die App auf", async () => {
-  expect(await getCircle()).toEqual({ profile: null, friends: [], incoming: [], outgoing: [] });
+  expect(await getCircle()).toEqual({ profile: null, friends: [], incoming: [], outgoing: [], groups: [], invitations: [] });
   expect(await saveUsername("  Lea_1 ")).toEqual({ name: "lea_1" });
   expect(await getCircle()).toMatchObject({ profile: { username: "lea_1" } });
   expect(await saveUsername("lea_2")).toEqual({ name: "lea_2" });

@@ -204,6 +204,8 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   health_requests: allFor("nur Technik: wonach der Server den Kurzbefehl gefragt hat", ["metric", "day", "asked_at", "answered_at", "misses"]),
   profiles: allFor("gehört zu den Freunden und ist kein Messwert", ["id", "username", "created_at", "picture", "picture_content"]),
   friendships: allFor("gehört zu den Freunden und ist kein Messwert", ["person_a", "person_b", "requested_by", "created_at", "accepted_at"]),
+  groups: allFor("gehört zu den Gruppen und ist kein Messwert", ["id", "name", "metrics", "created_at"]),
+  group_members: allFor("gehört zu den Gruppen und ist kein Messwert", ["group_id", "slot", "invited_by", "invited_at", "joined_at"]),
   weight_photos: allFor("Fotos bleiben draußen, entschieden von Leandro am 26.12.2026", ["id", "created_at", "content"]),
   daily_metrics: { time_zone: "der Tag steht schon fest", updated_at: "nur Technik" },
   sleep_segments: { time_zone: "der Tag des Aufwachens steht schon fest", updated_at: "nur Technik" },

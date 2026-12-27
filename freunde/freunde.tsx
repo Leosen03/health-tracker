@@ -20,7 +20,7 @@ type Note = { place: Place; tone: "good" | "bad"; text: string } | undefined;
 type Search = { kind: "idle" | "loading" } | { kind: "found"; people: Found[] } | { kind: "failed"; error: string };
 
 /** Anfragen, Suche und Freunde. Jede Rückmeldung steht in dem Abschnitt, in dem getippt wurde. */
-export function Friends({ circle: { friends, incoming, outgoing } }: { circle: Omit<Circle, "profile"> }) {
+export function Friends({ circle: { friends, incoming, outgoing } }: { circle: Pick<Circle, "friends" | "incoming" | "outgoing"> }) {
   const router = useRouter();
   const [note, act, pending] = useActionState(async (_: Note, { place, run }: Step): Promise<Note> => {
     try {
