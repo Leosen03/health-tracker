@@ -7,6 +7,7 @@ import { Actions, Button, Notice } from "../ui/bausteine";
 import type { Told } from "./aktionen";
 import type { Invitation } from "./daten";
 import { answerInvite } from "./gruppen-aktionen";
+import { circleChanged } from "./offen";
 
 /** Zusagen oder ablehnen. Danach geht es zur Gruppe oder zurück zu „Wir“. */
 export function InviteAnswer({ invitation: { id, metrics } }: { invitation: Pick<Invitation, "id" | "metrics"> }) {
@@ -14,7 +15,9 @@ export function InviteAnswer({ invitation: { id, metrics } }: { invitation: Pick
   const [chosen, choose] = useState<boolean>();
   const [state, answer, pending] = useActionState(async (_: Told | undefined, accept: boolean): Promise<Told> => {
     try {
-      return await answerInvite(id, accept, metrics);
+      const told = await answerInvite(id, accept, metrics);
+      circleChanged();
+      return told;
     } catch (error) {
       unstable_rethrow(error); // Auch der Sprung zur nächsten Seite ist für Next.js ein Fehler.
       // Vielleicht ging nur die Antwort verloren. Ohne Internet führte das Neuladen auf eine leere Seite.

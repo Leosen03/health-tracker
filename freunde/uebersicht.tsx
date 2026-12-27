@@ -18,7 +18,7 @@ export const Overview = ({ circle: { profile, friends, incoming, outgoing, group
     {profile && (
       <>
         {/* An den Browser geht von den Gruppen nur, was die Rückfrage beim Entfernen braucht. */}
-        <Friends circle={{ friends, incoming, outgoing }} common={groups.map(({ name, members, invited }) => ({ name, people: [...members, ...invited].map(({ id }) => id) }))} />
+        <Friends circle={{ friends, incoming, outgoing }} common={groups.map(({ name, members, invited }) => ({ name, members: members.map(({ id }) => id), invited: invited.map(({ id }) => id) }))} />
         <Section title="Du">
           <List>
             <li>

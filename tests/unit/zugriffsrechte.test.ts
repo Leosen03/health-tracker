@@ -669,6 +669,16 @@ describe("Freundschaften", () => {
     }
   });
 
+  test("auch Mitglieder derselben Gruppe lesen in keiner Tabelle fremde Zeilen, nicht einmal mit dem Schalter der alten Freigaben", async () => {
+    await db.query("insert into public.groups (id, name, metrics) values ('00000000-0000-4000-8000-0000000000aa', 'Gemeinsam', '{steps,sleep_minutes,resting_hr,hrv_sdnn,hrv_garmin,weight,gym}')");
+    await db.query("insert into public.group_members (group_id, person_id, slot, joined_at) values ('00000000-0000-4000-8000-0000000000aa', $1, 1, now()), ('00000000-0000-4000-8000-0000000000aa', $2, 2, now())", [PERSON_A, PERSON_B]);
+    expect(await call(PERSON_A, "public.compare_group($1)", ["00000000-0000-4000-8000-0000000000aa"])).toHaveLength(2); // Gegenprobe: Beide sind dabei.
+    for (const table of Object.keys(TABLES)) {
+      const { rows } = await queryAs(db, "authenticated", signedIn(PERSON_A), `with s as materialized (select set_config('app.shared', 'on', true)) select person_id from s, public.${table} where person_id <> $1`, [PERSON_A]);
+      expect(rows, table).toEqual([]);
+    }
+  });
+
   test("höchstens 20 offene eigene Anfragen, Zusagen und fremde Anfragen zählen nicht", async () => {
     const people = Array.from({ length: 22 }, (_, index) => `00000000-0000-4000-8000-0000000001${String(index).padStart(2, "0")}`);
     for (const [index, person] of people.entries()) await db.query("insert into public.profiles (person_id, id, username) values ($1, $2, $3)", [person, idOf(person), `viele_${index}`]);

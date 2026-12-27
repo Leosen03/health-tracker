@@ -66,6 +66,20 @@ test("gründen, einladen, beitreten und austreten", async ({ page, browser, base
   await jona.page.context().close();
 });
 
+test("beim Entfernen eines Freundes steht richtig da, dass nur die Einladung bleibt", async ({ page, browser, baseURL }) => {
+  const me = { page, ...(await open(page)) };
+  const jona = await other(browser, baseURL);
+  await befriend(me, jona);
+  await found(me, "Lauftreff", ["Schritte"], [jona]);
+  await page.goto("/wir/freunde");
+  let question = "";
+  page.once("dialog", (dialog) => { question = dialog.message(); return dialog.dismiss(); });
+  await button(page, "Entfernen", jona.name).click();
+  await expect.poll(() => question).toContain("Die Einladung in „Lauftreff“ bleibt offen.");
+  expect(question).not.toContain("Werte voneinander");
+  await jona.page.context().close();
+});
+
 test("umbenennen, Mitglied entfernen, Einladung zurückziehen und ablehnen", async ({ page, browser, baseURL }) => {
   const me = { page, ...(await open(page)) };
   const [jona, mika] = [await other(browser, baseURL), await other(browser, baseURL)];
@@ -91,6 +105,7 @@ test("umbenennen, Mitglied entfernen, Einladung zurückziehen und ablehnen", asy
   await expect(jona.page).toHaveURL(/\/wir$/);
   await page.reload();
   await button(page, "Einladen", jona.name).click();
+  await expect(button(page, "Zurückziehen", jona.name)).toBeVisible();
   await join(jona, id);
   await page.reload();
   page.once("dialog", (dialog) => dialog.accept());

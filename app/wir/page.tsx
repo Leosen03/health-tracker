@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import { RefreshWhenRemembered } from "../../freigaben/auffrischen";
 import { getCircle } from "../../freunde/daten";
+import { FirstFriend } from "../../freunde/erste-zusage";
 import { GroupCards, GroupList } from "../../freunde/gruppen";
 import { NEEDS_NAME, Overview } from "../../freunde/uebersicht";
 import { RefreshOnReturn } from "../../heute/aktualisieren";
@@ -22,6 +23,7 @@ export default async function UsPage() {
     <Page title="Wir" intro={!alone ? undefined : profile ? "Vergleich dich mit Freunden in kleinen Gruppen. Was ihr teilt, legt ihr für jede Gruppe fest." : `Vergleich dich mit Freunden in kleinen Gruppen. ${NEEDS_NAME}`}>
       <RefreshWhenRemembered version={randomUUID()} />
       <RefreshOnReturn />
+      <FirstFriend alone={alone} name={friends[0]?.username} />
       {alone ? <Overview circle={circle} /> : (
         <>
           {invitations.length > 0 && <Section title="Einladungen"><GroupList label="Einladungen" invitations={invitations} /></Section>}

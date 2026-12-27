@@ -16,8 +16,8 @@ const PAUSE = 300;
 type Place = "incoming" | "search" | "friends" | "outgoing";
 type Search = { kind: "idle" | "loading" } | { kind: "found"; people: Found[] } | { kind: "failed"; error: string };
 
-/** Anfragen, Suche und Freunde. Jede Rückmeldung steht in dem Abschnitt, in dem getippt wurde. `common` sind die eigenen Gruppen mit den Kennungen aller Personen darin. */
-export function Friends({ circle: { friends, incoming, outgoing }, common }: { circle: Pick<Circle, "friends" | "incoming" | "outgoing">; common: { name: string; people: string[] }[] }) {
+/** Anfragen, Suche und Freunde. Jede Rückmeldung steht in dem Abschnitt, in dem getippt wurde. `common` sind die eigenen Gruppen mit den Kennungen der Mitglieder und der Eingeladenen. */
+export function Friends({ circle: { friends, incoming, outgoing }, common }: { circle: Pick<Circle, "friends" | "incoming" | "outgoing">; common: { name: string; members: string[]; invited: string[] }[] }) {
   const { note, noteAt, button } = useSteps<Place>();
   const answers = (place: Place, person: Found) => (
     <>
@@ -26,8 +26,10 @@ export function Friends({ circle: { friends, incoming, outgoing }, common }: { c
     </>
   );
   const remove = (person: Found) => {
-    const groups = common.filter(({ people }) => people.includes(person.id)).map(({ name }) => `„${name}“`);
-    const stays = groups.length > 0 ? ` In gemeinsamen Gruppen ändert sich nichts, dort seht ihr weiter die Werte voneinander: ${groups.join(", ")}.` : "";
+    const names = (list: "members" | "invited") => common.filter((group) => group[list].includes(person.id)).map(({ name }) => `„${name}“`).join(", ");
+    const [shared, asked] = [names("members"), names("invited")];
+    // Wer nur eingeladen ist, sieht noch keine Werte. Die Einladung gilt aber weiter.
+    const stays = (shared && ` In gemeinsamen Gruppen ändert sich nichts, dort seht ihr weiter die Werte voneinander: ${shared}.`) + (asked && ` Die Einladung in ${asked} bleibt offen.`);
     return button("friends", person, "Entfernen", () => removeFriend(person.id), "plain", `„${person.username}“ als Freund entfernen?${stays} Wollt ihr wieder Freunde sein, muss einer von euch neu anfragen.`);
   };
   /** Was man bei jemandem aus der Suche tun kann, hängt davon ab, wie man schon zueinander steht. */

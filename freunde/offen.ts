@@ -19,14 +19,17 @@ export function useOpenRequests(path: string, signedOut: boolean) {
       return;
     }
     let stopped = false;
+    let latest = 0;
     const ask = async () => {
       if (document.visibilityState !== "visible") return;
+      const turn = ++latest;
       try {
         // Ohne Anmeldung führt die Adresse zur Anmeldeseite. Die soll hier nicht laden: Ungelesen hielte sie eine Verbindung offen.
         const answer = await fetch("/wir/freunde/offen", { cache: "no-store", redirect: "manual" });
         if (!answer.ok) return;
         const found = (await answer.json()) as { open: number };
-        if (stopped) return; // Inzwischen steht eine andere Seite da, die selbst fragt.
+        // Inzwischen steht eine andere Seite da, die selbst fragt, oder eine neuere Abfrage ist unterwegs.
+        if (stopped || turn !== latest) return;
         asked = Date.now();
         setOpen(found.open);
       } catch {}

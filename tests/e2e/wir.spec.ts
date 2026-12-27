@@ -22,6 +22,24 @@ test("ohne Freunde steht unter „Wir“ gleich die Suche, und alles Übrige geh
   for (const path of ["/konto/freigaben", "/wir/freigaben", "/wir/vergleich"]) expect((await page.goto(path))!.status()).toBe(404);
 });
 
+test("die erste Zusage unter „Wir“ wird bestätigt, obwohl dort danach etwas anderes steht", async ({ page, browser, baseURL }) => {
+  const me = { page, ...(await open(page)) };
+  const jona = await other(browser, baseURL);
+  await jona.page.getByRole("searchbox", { name: "Benutzername" }).fill(me.name);
+  await button(jona.page, "Anfragen", me.name).click();
+  await expect(region(jona.page, "Von dir angefragt")).toBeVisible();
+  await page.goto("/wir");
+  await expect(button(page, "Annehmen", jona.name)).toBeEnabled(); // Gesperrte Knöpfe nehmen keinen Fokus an.
+  await button(page, "Annehmen", jona.name).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: /Gruppe erstellen/ })).toBeVisible();
+  await expect(page.locator(":focus")).toHaveText(`Du und ${jona.name} seid jetzt Freunde.`);
+  await page.reload();
+  await expect(page.getByRole("link", { name: /1 Freund/ })).toBeVisible();
+  await expect(page.getByText("seid jetzt Freunde")).toHaveCount(0);
+  await jona.page.context().close();
+});
+
 test("der Punkt zeigt Anfragen und Einladungen und verschwindet mit der Antwort", async ({ page, browser, baseURL }) => {
   const me = { page, ...(await open(page)) };
   const jona = await other(browser, baseURL);
@@ -78,6 +96,51 @@ test("der Punkt kommt auch, wenn man weitergeht, bevor die Antwort da ist, und n
   await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
   await expect(symbol(page, ONE)).toBeVisible();
   for (const one of [first, second, jona]) await one.page.context().close();
+});
+
+test("eine überholte Antwort ändert den Punkt nicht mehr", async ({ page, browser, baseURL }) => {
+  const me = { page, ...(await open(page)) };
+  const jona = await other(browser, baseURL);
+  await jona.page.getByRole("searchbox", { name: "Benutzername" }).fill(me.name);
+  await button(jona.page, "Anfragen", me.name).click();
+  await expect(region(jona.page, "Von dir angefragt")).toBeVisible();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let late = () => {};
+  const delivered = new Promise<void>((resolve) => { late = resolve; });
+  // Die erste Antwort kennt die Anfrage noch als offen und kommt erst nach der zweiten an.
+  await page.route("**/wir/freunde/offen", async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+    late();
+  }, { times: 1 });
+  const first = page.waitForRequest("**/wir/freunde/offen");
+  await page.goto("/wir/freunde");
+  await first;
+  await expect(button(page, "Annehmen", jona.name)).toBeVisible();
+  const second = page.waitForResponse("**/wir/freunde/offen");
+  await button(page, "Annehmen", jona.name).click();
+  expect(await (await second).json()).toEqual({ open: 0 });
+  release();
+  await delivered;
+  await page.waitForTimeout(300); // Der Punkt darf auch kurz danach nicht erscheinen.
+  await expect(symbol(page, "Freunde")).toBeVisible();
+  await jona.page.context().close();
+});
+
+test("ist die Einladung inzwischen zurückgezogen, verschwindet mit der Meldung auch der Punkt", async ({ page, browser, baseURL }) => {
+  const me = { page, ...(await open(page)) };
+  const jona = await other(browser, baseURL);
+  await befriend(jona, me);
+  const id = await found(jona, "Lauftreff", ["Schritte"], [me]);
+  await page.goto(`/wir/einladung/${id}`);
+  await expect(symbol(page, ONE)).toBeVisible();
+  await button(jona.page, "Zurückziehen", me.name).click();
+  await expect(button(jona.page, "Einladen", me.name)).toBeVisible();
+  await page.getByRole("button", { name: "Beitreten und teilen" }).click();
+  await expect(symbol(page, "Freunde")).toBeVisible();
+  await jona.page.context().close();
 });
 
 test("eine Störung beim Punkt stört die Seite nicht, und nach dem Abmelden bleibt er nicht stehen", async ({ page, browser, baseURL }) => {
