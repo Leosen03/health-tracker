@@ -5,7 +5,6 @@ import { toInstant } from "../../tagebuch/zeit";
 import { expectReadable, problem, setBroken, signIn } from "../support/konto";
 
 // Alle Gewohnheiten und Haken sind erfunden.
-test.use({ timezoneId: "Europe/Berlin" });
 const PATH = "/eintragen/gewohnheiten";
 const API = "http://localhost:3211";
 const today = () => localDay(new Date(), "Europe/Berlin");

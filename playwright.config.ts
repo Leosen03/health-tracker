@@ -10,7 +10,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: "list",
   // Läuft ein Service Worker, kann Playwright in WebKit keine Anfragen mehr abfangen. Geprüft wird er in homebildschirm.spec.ts.
-  use: { baseURL: `http://localhost:${port}`, serviceWorkers: "block" },
+  // Der Browser steht in Berlin wie die iPhones. Auf GitHub wäre er in UTC, und nach Mitternacht läge „heute“ dort noch einen Tag zurück.
+  use: { baseURL: `http://localhost:${port}`, serviceWorkers: "block", timezoneId: "Europe/Berlin" },
   // Nur gegen Hänger: Manche Tests prüfen mehrere Seiten nacheinander und brauchen auf langsamen Rechnern über 30 Sekunden. Einzelne Erwartungen warten weiter nur 5.
   timeout: 60_000,
   projects: [

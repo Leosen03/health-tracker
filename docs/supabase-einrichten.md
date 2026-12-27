@@ -457,7 +457,7 @@ Neue Schlüssel entstehen auf der Seite „Konto“ und gehören dort von Anfang
 
 ## 28. Alte Freigaben entfernen (6.13)
 
-**Noch nirgends ausgeführt. Erst ausführen, wenn die neue App mit den Gruppen online ist und läuft.** Die alte App braucht Tabelle und Funktion noch, auch zum Zurückgehen auf den vorigen Stand. Die neue App kommt mit und ohne diese Datei zurecht. Bis dahin gelten eingeschaltete alte Freigaben in der Datenbank weiter, auch wenn sie in der App nicht mehr zu sehen sind. Deshalb nicht lange warten, und auf jeden Fall vor dem dritten Konto.
+**Am 27.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert, nachdem die neue App online war. Nicht noch einmal nötig.** Die App von vor den Gruppen braucht Tabelle und Funktion noch. Auf diesen alten Stand lässt sich deshalb nicht mehr einfach zurückgehen.
 
 Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270115000000_freigaben_entfallen.sql` im SQL Editor ausführen. Supabase warnt dabei vor dem Löschen. Gelöscht werden die Tabelle `shares` mit den alten Schaltern, die Funktion `shared_values` und eine Zugriffsregel. Gesundheitswerte ändert die Datei nicht.
 

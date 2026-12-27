@@ -1,8 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { agree, expectReadable, problem, setBroken, signIn } from "../support/konto";
 
-test.use({ timezoneId: "Europe/Berlin" });
-
 /**
  * Echte Push-Dienste gibt es im Test nicht. Nachgebildet werden die Erlaubnis und die Anmeldung beim Dienst,
  * gespeichert im Browser, damit sie wie auf einem echten Gerät das Neuladen und Abmelden überstehen.
