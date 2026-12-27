@@ -162,11 +162,13 @@ Trainings planen, erfassen und mit der Erholung verbinden. Läuft gleichzeitig m
 
 - [ ] **4.1 · Justin · Übungen und Pläne.** Übungsliste mit Muskelgruppen, eigene Trainingspläne. *Braucht: 3.4*
   - Stand 26.12.2026: Vorgezogen, der Teil ohne neue Tabellen ist gebaut und automatisch getestet. Zwei fertige Programme mit je vier Tagen, „Gym“ und „Zuhause“ ohne Geräte, gut 100 Übungen und der Körper, auf dem die trainierten Muskeln glühen. Plan in `training/plan-4.1.md`. Dazu kam die Wahl des Ziels (Muskeln aufbauen oder abnehmen), und jede Übung wird im Video oder von einer Figur vorgemacht.
-  - Offen: Test auf dem iPhone. Eigene Übungen und eigene Pläne brauchen drei Tabellen, die Leandro prüft. Sie kommen nach 5.2 und 5.3.
+  - Stand 27.12.2026, Wunsch von Leandro: Eigene Pläne selbst bauen oder nach Ziel vorschlagen lassen (Muskeln aufbauen, abnehmen, halten), dazu Kalorien, Schritte und Läufe. Gebaut und automatisch getestet. Braucht `20270111000000_trainingsplaene.sql` (`docs/supabase-einrichten.md`, Abschnitt 24), die noch in keinem Projekt ausgeführt ist.
+  - Offen: Migration, Test auf dem iPhone, Justin prüft (sein Ordner). Eigene Übungen gibt es noch nicht.
 - [ ] **4.2 · Justin · Training live.** Sätze, Gewichte und Pausentimer. Funktioniert auch ohne Internet. *Braucht: 4.1*
   - Stand 26.12.2026: Vorgezogen, die Uhr für Sätze und Pausen läuft, auch ohne Internet. Am Ende stehen die geschätzten Kalorien, und die Gewohnheit „Training“ hakt sich selbst ab. In der Pause trägt man Gewicht und Wiederholungen ein, vorausgefüllt vom letzten Mal. Das Training wird gespeichert, ohne Internet später von selbst, und steht mit allen Sätzen unter „Letzte Trainings“. Plan in `training/plan-4.2.md`.
   - Die Tabelle steht in `health-test` und `health-echt`. Offen: Test auf dem iPhone, Puls von der Apple Watch.
 - [ ] **4.3 · Justin · Fortschritt.** Bestleistungen, geschätztes Maximum, Volumen pro Muskelgruppe. *Braucht: 4.2*
+  - Stand 27.12.2026, Wunsch von Leandro: Fortschritt je Übung über 90 oder 365 Tage mit geschätztem Maximum, bewegtes Gewicht pro Woche, Empfehlung fürs nächste Gewicht und Kacheln auf der Trainingsseite. Gebaut und automatisch getestet. Offen: Bestleistungen und Volumen pro Muskelgruppe über die Zeit, Test auf dem iPhone, Justin prüft.
 - [ ] **4.4 · Justin · Belastung und Strecken.** Wochenbelastung neben der Erholung, Laufstrecken aus dem Import. *Braucht: 4.3, 2.1*
 
 **Fertig, wenn:** Justin hat zwei Wochen damit trainiert, ohne einen Satz zu verlieren. Leandro hat alles geprüft.
@@ -198,8 +200,8 @@ Teilen, vergleichen und gegeneinander antreten.
 
 **Umbau seit dem 27.12.2026:** Aus „zu zweit“ werden Freunde und Gruppen, siehe [Spezifikation](../SPEC-freunde-gruppen.md) und [Plan](plan-freunde-gruppen.md). 6.6 bis 6.17 ersetzen 6.1 und 6.3, die bis zum Umstieg in 6.13 online bleiben. Reihenfolge: Block A (6.6 bis 6.9), Block B (6.10 bis 6.13, dann 6.2), Block C (6.14 bis 6.17).
 
-**Stand 27.12.2026:** Block A ist gebaut und unabhängig geprüft, siehe 6.6 bis 6.9. Der Stand liegt nur lokal auf dem Branch `claude/upbeat-almeida-00133d`, er setzt auf `l/6-freunde-gruppen` auf. Nichts ist hochgeladen, `20270111000000_freunde.sql` ist noch in keinem Projekt ausgeführt (Anleitung: `docs/supabase-einrichten.md`, Abschnitt 24). Als Nächstes: Block B ab 6.10, in einer neuen Sitzung.
-- **Für Block B wichtig:** Solange `20270111000000_freunde.sql` nirgends ausgeführt ist, darf man sie noch ändern. Danach braucht jede Änderung eine neue Datei. Jede neue Funktion mit Besitzerrechten kommt mit einem Angriff in `OWNER_FUNCTIONS` (`tests/unit/zugriffsrechte.test.ts`), jede neue Tabelle in die Listen dort, in `lesezugang.test.ts` und in `supabase/sicherung.mjs`. `my_circle()` und `picture_of()` bekommen Gruppen und Einladungen dazu.
+**Stand 27.12.2026:** Block A ist gebaut und unabhängig geprüft, siehe 6.6 bis 6.9. Der Stand liegt nur lokal auf dem Branch `claude/upbeat-almeida-00133d`, er setzt auf `l/6-freunde-gruppen` auf. Nichts ist hochgeladen, `20270113000000_freunde.sql` ist noch in keinem Projekt ausgeführt (Anleitung: `docs/supabase-einrichten.md`, Abschnitt 25). Als Nächstes: Block B ab 6.10, in einer neuen Sitzung.
+- **Für Block B wichtig:** Solange `20270113000000_freunde.sql` nirgends ausgeführt ist, darf man sie noch ändern. Danach braucht jede Änderung eine neue Datei. Jede neue Funktion mit Besitzerrechten kommt mit einem Angriff in `OWNER_FUNCTIONS` (`tests/unit/zugriffsrechte.test.ts`), jede neue Tabelle in die Listen dort, in `lesezugang.test.ts` und in `supabase/sicherung.mjs`. `my_circle()` und `picture_of()` bekommen Gruppen und Einladungen dazu.
 - **Vor dem Onlinegehen in `health-test` ausprobieren:** zwei SQL-Fenster gleichzeitig, einmal zwei gegenläufige Anfragen, einmal Anfrage gegen „Alle Daten löschen“. Die Testdatenbank kennt nur eine Verbindung, dort ist das nur nachgestellt.
 - **Browsertests nie neben anderen Tests laufen lassen.** Der Rechner ist dann überlastet, und es fallen Tests aus, die nichts mit der Änderung zu tun haben.
 - **Offen:** Justins Freigabe, nötig vor dem Zusammenführen. Alles Weitere steht in der Spezifikation unter „Offen“ und hält Block A und B nicht auf.
@@ -219,7 +221,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Fund für Justin: In der Übungsliste filtert die Suche nicht, wenn man tippt, bevor die Seite fertig geladen ist (`training/uebungsliste.tsx`). Nicht geändert.
 - [ ] **6.7 · Leandro · Benutzername.** Wählen und ändern unter „Konto“ und „Wir“. *Braucht: 6.6*
   - Prüfen: Doppelte und ungültige Namen werden abgelehnt, auch direkt an der Datenbank. Herunterladen und Löschen umfassen das Profil.
-  - Stand 27.12.2026: gebaut, `/konto/profil` und `/wir/freunde`. Dazu gehört `20270111000000_freunde.sql`, eine Datei für ganz Block A. Sie ist noch in keinem Projekt ausgeführt. Offen: Test auf dem iPhone.
+  - Stand 27.12.2026: gebaut, `/konto/profil` und `/wir/freunde`. Dazu gehört `20270113000000_freunde.sql`, eine Datei für ganz Block A. Sie ist noch in keinem Projekt ausgeführt. Offen: Test auf dem iPhone.
 - [ ] **6.8 · Leandro · Profilbild.** Hochladen, zuschneiden, entfernen. Ohne Bild erscheinen die Anfangsbuchstaben. *Braucht: 6.7*
   - Prüfen: Das Bild liegt verschlüsselt in der Datenbank. Ein Fremder bekommt es nicht. Falsche oder zu große Dateien werden abgelehnt.
   - Stand 27.12.2026: gebaut, unter `/konto/profil`. Ausgeschnitten wird immer die Mitte, einen Ausschnitt wählen kann man nicht. Verschlüsselt wird mit demselben Schlüssel wie die Fotos im Gewicht-Tracker. Offen: Test auf dem iPhone, auch mit einem Foto aus der Kamera.

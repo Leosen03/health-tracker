@@ -16,7 +16,7 @@ export default async function DeletePage() {
             <li>alle Messwerte und Schlafphasen</li>
             <li>alle Einträge im Tagebuch und eigene Felder</li>
             <li>alle Gewohnheiten mit ihren Haken</li>
-            <li>deine gespeicherten Trainings</li>
+            <li>deine gespeicherten Trainings, eigenen Trainingspläne und Trainingsziele</li>
             <li>deine eigenen Lebensmittel und Rezepte, die Einkaufsliste, alles Gegessene und Getrunkene und deine Ziele dafür</li>
             <li>alle Gewichtsmessungen, Umfänge und Fotos</li>
             <li>dein Profil mit Benutzernamen und Bild, deine Freundschaften und offenen Anfragen</li>

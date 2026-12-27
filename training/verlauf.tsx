@@ -8,7 +8,7 @@ import { deleteWorkout } from "./aktionen";
 import type { DoneSet, Workout } from "./eingabe";
 import { PATH } from "./programme";
 import { setText } from "./saetze";
-import { useOutbox } from "./senden";
+import type { Outbox } from "./senden";
 import { exerciseOf } from "./uebungen";
 
 const FEW = 5;
@@ -17,12 +17,11 @@ const dayText = ({ startedAt, timeZone }: Workout) => new Intl.DateTimeFormat("d
 const strength = (sets: DoneSet[]) => sets.filter(({ exercise }) => !exerciseOf(exercise)?.group).length;
 const facts = ({ seconds, kcal, sets }: Workout) => {
   const count = strength(sets);
-  return [`${Math.max(Math.round(seconds / 60), 1)} Min.`, kcal !== null && `${kcal} kcal`, `${count} ${count === 1 ? "Satz" : "Sätze"}`].filter(Boolean).join(" · ");
+  return [`${Math.max(Math.round(seconds / 60), 1)} Min.`, kcal !== null && `${kcal} kcal`, count > 0 && `${count} ${count === 1 ? "Satz" : "Sätze"}`].filter(Boolean).join(" · ");
 };
 
 /** Die letzten Trainings, auch solche, die noch auf dem Gerät warten. */
-export function History({ person, workouts }: { person: string; workouts: Workout[] | null }) {
-  const { waiting, drop } = useOutbox(person);
+export function History({ outbox: { waiting, drop }, workouts }: { outbox: Outbox; workouts: Workout[] | null }) {
   const [all, setAll] = useState(false);
   const known = (workouts ?? []).filter(({ id }) => !waiting.some(({ workout }) => workout.id === id));
   const rows = [...waiting, ...known.map((workout) => ({ workout, refused: undefined }))].sort((a, b) => b.workout.startedAt.localeCompare(a.workout.startedAt));

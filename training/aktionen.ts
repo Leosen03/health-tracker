@@ -3,9 +3,12 @@
 import { refresh } from "next/cache";
 import { explain } from "../konto/fehler";
 import { getAuthClient, requirePerson } from "../konto/sitzung";
+import { parseGoals } from "../ernaehrung/protokoll";
 import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
 import { parseWorkout } from "./eingabe";
+import { MAX_PLANS, type Plan, parsePlan } from "./plaene";
+import { parseTrainingGoals } from "./tagesziele";
 
 /** So meldet Postgres eine Kennung, die es schon gibt: Dasselbe Training kam ein zweites Mal. */
 const DUPLICATE = "23505";
@@ -46,6 +49,95 @@ export async function deleteWorkout(id: unknown): Promise<Result> {
     if (error) return explain("Training", error);
   } catch (error) {
     return explain("Training", error);
+  }
+  refresh();
+  return { done: true };
+}
+
+type Client = Awaited<ReturnType<typeof getAuthClient>>;
+
+/** Ändert den eigenen Plan, und gibt es ihn noch nicht, legt sie ihn an. Zweimal senden ergibt denselben Plan. */
+async function writePlan(supabase: Client, { id, name, days }: Plan): Promise<{ error: string } | null> {
+  const change = () => answerInTime(Promise.resolve(supabase.from("training_plans").update({ name, days }).eq("id", id).select("id")));
+  const changed = await change();
+  if (changed.error) return explain("Trainingsplan", changed.error);
+  if (changed.data.length) return null;
+  const all = await answerInTime(Promise.resolve(supabase.from("training_plans").select("id").limit(MAX_PLANS)));
+  if (all.error) return explain("Trainingsplan", all.error);
+  if (all.data.length >= MAX_PLANS) return { error: `Mehr als ${MAX_PLANS} Pläne gehen nicht. Lösch zuerst einen alten.` };
+  const { error } = await answerInTime(Promise.resolve(supabase.from("training_plans").insert({ id, name, days })));
+  if (error?.code === DUPLICATE) {
+    // Ein zweites Senden war schneller, oder die Kennung gehört jemand anderem. Fremde ändert die Abfrage nicht.
+    const again = await change();
+    if (again.error) return explain("Trainingsplan", again.error);
+    return again.data.length ? null : { error: "Dieser Plan lässt sich nicht speichern." };
+  }
+  return error ? explain("Trainingsplan", error) : null;
+}
+
+export async function savePlan(draft: unknown): Promise<{ error: string; day?: number } | { done: true }> {
+  try {
+    await requirePerson();
+    const parsed = parsePlan(draft);
+    if ("error" in parsed) return parsed;
+    const failed = await writePlan(await getAuthClient(), parsed.plan);
+    if (failed) return failed;
+  } catch (error) {
+    return explain("Trainingsplan", error);
+  }
+  refresh();
+  return { done: true };
+}
+
+/** Gespeicherte Trainings bleiben. Ein Plan, den es nicht mehr gibt, ist auch gelöscht. */
+export async function deletePlan(id: unknown): Promise<{ error: string } | { done: true }> {
+  try {
+    await requirePerson();
+    if (!isId(id)) return { error: "Diesen Plan gibt es nicht mehr." };
+    const supabase = await getAuthClient();
+    const { error } = await answerInTime(Promise.resolve(supabase.from("training_plans").delete().eq("id", id).select("id")));
+    if (error) return explain("Trainingsplan", error);
+  } catch (error) {
+    return explain("Trainingsplan", error);
+  }
+  refresh();
+  return { done: true };
+}
+
+/** Eine Zeile je Person: ändern, und gibt es noch keine, anlegen. */
+async function writeOwn(supabase: Client, person: string, table: "training_goals" | "nutrition_goals", values: Record<string, number | string | null>) {
+  const change = () => answerInTime(Promise.resolve(supabase.from(table).update(values).eq("person_id", person).select("person_id")));
+  const changed = await change();
+  if (changed.error || changed.data.length) return changed.error;
+  const { error } = await answerInTime(Promise.resolve(supabase.from(table).insert(values)));
+  // Ein anderes Gerät war gerade schneller.
+  return error?.code === DUPLICATE ? (await change()).error : error;
+}
+
+/** Übernimmt einen Vorschlag: Plan, Trainingsziele und auf Wunsch die Ziele der Ernährung. Bricht es ab, holt ein zweites Senden den Rest nach. */
+export async function adoptPlan(input: { plan: unknown; goals: unknown; food: unknown }): Promise<{ error: string } | { done: true }> {
+  try {
+    const { id: person } = await requirePerson();
+    const { plan, goals, food } = input ?? {};
+    const parsed = parsePlan(plan);
+    if ("error" in parsed) return { error: parsed.error };
+    const wanted = parseTrainingGoals(goals);
+    const eat = food === null || food === undefined ? null : parseGoals(food);
+    if (!wanted || (eat && "errors" in eat)) return { error: "Lade die Seite neu und versuch es noch einmal." };
+    const supabase = await getAuthClient();
+    const failed = await writePlan(supabase, parsed.plan);
+    if (failed) return failed;
+    const { goal, steps, runs, runMinutes } = wanted;
+    const missed = await writeOwn(supabase, person, "training_goals", { goal, steps, runs, run_minutes: runMinutes });
+    if (missed) return explain("Trainingsziele", missed);
+    if (eat) {
+      // Das Wasserziel bleibt, wie es ist.
+      const { kcal, protein, fat, carbohydrates } = eat.goals;
+      const error = await writeOwn(supabase, person, "nutrition_goals", { kcal, protein, fat, carbohydrates });
+      if (error) return explain("Ernährungsziele", error);
+    }
+  } catch (error) {
+    return explain("Trainingsplan", error);
   }
   refresh();
   return { done: true };

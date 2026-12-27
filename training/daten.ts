@@ -1,8 +1,28 @@
 import "server-only";
+import { localDay } from "../diagramme/zeitraum";
+import { type Goals, portion } from "../ernaehrung/protokoll";
+import { getGoals, getLog } from "../ernaehrung/protokoll-daten";
+import { type DayValue, shiftDay } from "../heute/rechnen";
+import { getValues } from "../heute/werte";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
+import type { Nutrients } from "../ernaehrung/naehrwerte";
 import type { Workout } from "./eingabe";
+import { type Progress, progressOf } from "./fortschritt";
 import type { Body } from "./kalorien";
+import { type Plan, type PlanDay, NAME, parseItem } from "./plaene";
+import type { PlanItem } from "./programme";
+import type { TrainingGoals } from "./tagesziele";
+
+/** Eine Störung darf das Training nicht aufhalten: Dann fehlt nur dieser Teil. */
+async function orNull<Value>(what: string, load: () => Promise<Value>): Promise<Value | null> {
+  try {
+    return await load();
+  } catch (error) {
+    console.error(`${what} nicht lesbar:`, (error as { code?: string })?.code ?? "keine Antwort");
+    return null;
+  }
+}
 
 /** Gewicht, Größe und Alter aus dem Gewicht-Tab. Ohne Gewicht oder bei einer Störung `null`: Trainieren geht auch dann. */
 export async function getBody(person: string): Promise<Body | null> {
@@ -34,4 +54,58 @@ export async function getWorkouts(): Promise<Workout[] | null> {
     console.error("Trainings nicht lesbar:", (error as { code?: string })?.code ?? "keine Antwort");
     return null;
   }
+}
+
+/** Eigene Pläne, der neueste zuerst. Übungen, die es nicht mehr gibt, fallen weg. */
+export const getPlans = () => orNull("Trainingspläne", async (): Promise<Plan[]> => {
+  const supabase = await getAuthClient();
+  const { data, error } = await answerInTime(Promise.resolve(supabase.from("training_plans").select("id, name, days").order("created_at", { ascending: false }).order("id")));
+  if (error) throw error;
+  return data.flatMap(({ id, name, days }) => {
+    const known = (days as PlanDay[]).map((day) => ({ name: String(day.name).slice(0, NAME), items: (day.items ?? []).map(parseItem).filter((item): item is PlanItem => item !== null) })).filter(({ items }) => items.length);
+    return known.length ? [{ id, name, days: known }] : [];
+  });
+});
+
+export const getTrainingGoals = () => orNull("Trainingsziele", async (): Promise<TrainingGoals | null> => {
+  const supabase = await getAuthClient();
+  const { data, error } = await answerInTime(Promise.resolve(supabase.from("training_goals").select("goal, steps, runs, run_minutes")));
+  if (error) throw error;
+  const row = data[0];
+  return row ? { goal: row.goal, steps: row.steps, runs: row.runs, runMinutes: row.run_minutes } : null;
+});
+
+/** Ein Jahr und etwas Luft. Mehr als 1000 Trainings liest die Datenbank nicht auf einmal. */
+const HISTORY = 372 * 86_400_000;
+/** Der Verlauf jeder Übung. Gerechnet wird hier, damit nicht jeder Satz eines Jahres aufs Handy muss. */
+export const getProgress = (exercise?: string) => orNull("Verlauf der Übungen", async (): Promise<Progress[]> => {
+  const supabase = await getAuthClient();
+  const { data, error } = await answerInTime(Promise.resolve(
+    supabase.from("workouts").select("started_at, time_zone, sets").gte("started_at", new Date(Date.now() - HISTORY).toISOString()).order("started_at", { ascending: false }).limit(1000),
+  ));
+  if (error) throw error;
+  const all = progressOf(data.map(({ started_at, time_zone, sets }) => ({ startedAt: new Date(started_at).toISOString(), timeZone: time_zone, sets })));
+  return exercise ? all.filter((one) => one.exercise === exercise) : all;
+});
+
+/** Ziele der Ernährung. `null` heißt Störung, einzelne leere Werte heißen: kein Ziel. */
+export const getFoodGoals = () => orNull("Ernährungsziele", getGoals);
+
+export type Eaten = { occurredAt: string; timeZone: string; nutrients: Nutrients };
+/** Was die Kacheln neben den Trainings zeigen. Jeder Teil fehlt für sich, wenn er nicht zu laden ist. */
+export type Board = { food: Eaten[] | null; foodGoals: Goals | null; steps: DayValue[] | null; weights: DayValue[] | null };
+export async function getBoard(person: string): Promise<Board> {
+  const today = localDay(new Date(), "Europe/Berlin");
+  const [food, foodGoals, steps, weights] = await Promise.all([
+    orNull("Tagesprotokoll", async () => (await getLog(today)).filter(({ water }) => !water).map(({ occurredAt, timeZone, nutrients, amount }) => ({ occurredAt, timeZone, nutrients: portion(nutrients, amount) }))),
+    getFoodGoals(),
+    orNull("Schritte", async () => (await getValues()).steps),
+    orNull("Körpergewicht", async () => {
+      const supabase = await getAuthClient();
+      const { data, error } = await answerInTime(Promise.resolve(supabase.from("weight_entries").select("day, weight").eq("person_id", person).gte("day", shiftDay(today, -30)).order("day")));
+      if (error) throw error;
+      return data.map(({ day, weight }) => ({ day, value: weight }));
+    }),
+  ]);
+  return { food, foodGoals, steps, weights };
 }

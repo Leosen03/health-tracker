@@ -10,7 +10,7 @@ export type Done = { exercise: Exercise; work: number; rest: number; planned: nu
  */
 const special: Record<string, number> = {
   burpees: 8, sprungkniebeuge: 8, "sprung-ausfallschritt": 8, bergsteiger: 8, hampelmann: 8, knieheben: 8, "kettlebell-swing": 8,
-  rudergeraet: 7, fahrrad: 6.8, kniebeuge: 5, frontkniebeuge: 5, "goblet-squat": 5, "bulgarische-kniebeuge": 5, kreuzheben: 6,
+  laufen: 8.3, rudergeraet: 7, fahrrad: 6.8, kniebeuge: 5, frontkniebeuge: 5, "goblet-squat": 5, "bulgarische-kniebeuge": 5, kreuzheben: 6,
 };
 export function metOf({ key, group, equipment, main, support }: Exercise) {
   if (special[key]) return special[key];

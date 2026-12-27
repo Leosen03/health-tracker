@@ -40,6 +40,16 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     }),
     change: "name = 'x'",
   },
+  training_plans: {
+    readable: true,
+    row: (person_id) => ({ person_id, id: person_id, name: "Mein Plan", days: JSON.stringify([{ name: "Tag 1", items: [{ exercise: "bankdruecken", sets: 3, from: 8, to: 12, rest: 90 }] }]) }),
+    change: "created_at = now()", // Das Ändern eigener Pläne prüft ein eigener Test.
+  },
+  training_goals: {
+    readable: true,
+    row: (person_id) => ({ person_id, goal: "keep", steps: 8000, runs: 2, run_minutes: 30 }),
+    change: "person_id = person_id", // Das Ändern eigener Ziele prüft ein eigener Test.
+  },
   nutrition_goals: {
     readable: true,
     row: (person_id) => ({ person_id, kcal: 2100, water: 2000 }),
@@ -215,6 +225,8 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     shopping_items: "INSERT SELECT",
     sleep_segments: "DELETE INSERT SELECT UPDATE",
     sync_runs: "INSERT SELECT",
+    training_goals: "INSERT SELECT",
+    training_plans: "INSERT SELECT",
     weight_entries: "INSERT SELECT",
     weight_photos: "INSERT SELECT",
     weight_profile: "INSERT SELECT",
@@ -296,6 +308,10 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated shares INSERT", columns: "metric" },
     { right: "authenticated shopping_items INSERT", columns: "amount id name unit" },
     { right: "authenticated shopping_items UPDATE", columns: "done" },
+    { right: "authenticated training_goals INSERT", columns: "goal run_minutes runs steps" },
+    { right: "authenticated training_goals UPDATE", columns: "goal run_minutes runs steps" },
+    { right: "authenticated training_plans INSERT", columns: "days id name" },
+    { right: "authenticated training_plans UPDATE", columns: "days name" },
     { right: "authenticated weight_entries INSERT", columns: "day details note weight" },
     { right: "authenticated weight_entries UPDATE", columns: "day details note weight" },
     { right: "authenticated weight_photos INSERT", columns: "content id" },
@@ -890,6 +906,40 @@ describe("Trainings", () => {
       { seconds: 0 }, { seconds: 43201 }, { kcal: -1 }, { kcal: 5001 }, { goal: "x" }, { name: "" }, { name: "x".repeat(61) }, { program: "Gym 1" }, { time_zone: "Mond/Krater" },
       { started_at: "1999-12-31T00:00:00Z" }, { sets: "[]" }, { sets: "{}" }, { sets: "null" }, { sets: sets(101) }, { sets: JSON.stringify([{ exercise: "x".repeat(20001) }]) },
     ]) await expect(add(change), JSON.stringify(change).slice(0, 60)).rejects.toThrow();
+  });
+});
+
+describe("Trainingspläne und Trainingsziele", () => {
+  const NEW_ID = "00000000-0000-4000-8000-0000000000fb";
+  const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
+  const plan = (change: Row = {}): Row => ({ ...TABLES.training_plans!.row(PERSON_A), id: NEW_ID, ...change });
+
+  test("anlegen, ändern und löschen geht nur bei eigenen Zeilen", async () => {
+    await as(PERSON_A, "insert into public.training_plans (id, name, days) values ($1, 'Neu', $2)", [NEW_ID, plan().days]);
+    expect((await db.query("select person_id from public.training_plans where id = $1", [NEW_ID])).rows).toEqual([{ person_id: PERSON_A }]);
+    await as(PERSON_A, "update public.training_plans set name = 'Anders'");
+    await as(PERSON_A, "update public.training_goals set goal = 'lose', steps = 9000, runs = null, run_minutes = null");
+    expect((await db.query("select name from public.training_plans where person_id = $1", [PERSON_B])).rows).toEqual([{ name: "Mein Plan" }]);
+    expect((await db.query("select goal, steps from public.training_goals where person_id = $1", [PERSON_B])).rows).toEqual([{ goal: "keep", steps: 8000 }]);
+    await as(PERSON_A, "delete from public.training_plans");
+    await as(PERSON_A, "delete from public.training_goals");
+    expect((await db.query("select person_id from public.training_plans")).rows).toEqual([{ person_id: PERSON_B }]);
+    expect((await db.query("select person_id from public.training_goals")).rows).toEqual([{ person_id: PERSON_B }]);
+  });
+
+  test("die Person lässt sich nicht mitschicken, eine fremde Kennung überschreibt nichts", async () => {
+    const before = await everything("training_plans");
+    await expect(as(PERSON_A, ...insertSql("training_plans", plan({ person_id: PERSON_B })))).rejects.toThrow("permission denied");
+    await expect(as(PERSON_A, "update public.training_goals set person_id = $1", [PERSON_B])).rejects.toThrow("permission denied");
+    await expect(as(PERSON_A, "insert into public.training_plans (id, name, days) values ($1, 'x', $2)", [PERSON_B, plan().days])).rejects.toThrow("duplicate key");
+    expect(await everything("training_plans")).toEqual(before);
+  });
+
+  test("Grenzen: Falsches nimmt die Datenbank nicht an", async () => {
+    for (const change of [{ name: "" }, { name: "x".repeat(41) }, { days: "[]" }, { days: "{}" }, { days: "null" }, { days: JSON.stringify(Array.from({ length: 8 }, () => ({}))) }, { days: JSON.stringify([{ name: "x".repeat(40_001) }]) }])
+      await expect(db.query(...insertSql("training_plans", plan(change))), JSON.stringify(change).slice(0, 60)).rejects.toThrow();
+    for (const wrong of ["goal = 'x'", "steps = 0", "steps = 100001", "runs = 8", "runs = -1", "run_minutes = 0"])
+      await expect(db.query(`update public.training_goals set ${wrong}`), wrong).rejects.toThrow();
   });
 });
 

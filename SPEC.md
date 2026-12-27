@@ -40,6 +40,8 @@ Die Daten kommen zeitversetzt, meist einmal am Morgen.
 
 HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzschlägen.
 
+*(Ergänzung, 27.12.2026, Wunsch von Leandro, Justin prüft)* Training: Pläne baut man selbst oder lässt sie sich nach Ziel vorschlagen (Muskeln aufbauen, abnehmen, halten), mit Kalorien, Schritten und Läufen. Der Vorschlag folgt festen Regeln in der App, ohne Sprachmodell. Der Fortschritt je Übung steht über 90 oder 365 Tage, und die App empfiehlt, ob und um wie viel das Gewicht steigen sollte. Übernommen wird es nur per Tipp.
+
 ## Anforderungen, die überall gelten
 
 1. Jeder sieht nur eigene Daten, bis er einzelne Messwerte freigibt. Freigaben sind anfangs aus und jederzeit zurücknehmbar.
