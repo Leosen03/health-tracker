@@ -139,3 +139,38 @@ li + li > .person::before {
   color: var(--label-2);
   font-size: 0.9375rem;
 }
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  display: grid;
+  align-content: space-between;
+  gap: 16px;
+  height: 100%;
+  padding: 20px var(--space) var(--space);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--label);
+  text-decoration: none;
+}
+
+.group:active {
+  background: var(--fill);
+}
+
+@media (hover: hover) {
+  .group:hover {
+    background: color-mix(in srgb, var(--fill) 45%, var(--surface));
+  }
+}
+
+.sign {
+  margin-top: 24px;
+}

@@ -14,7 +14,7 @@ test("gründen, einladen, beitreten und austreten", async ({ page, browser, base
   const jona = await other(browser, baseURL);
   await befriend(me, jona);
   await page.goto("/wir");
-  await groups(page).getByRole("link", { name: /Gruppe erstellen/ }).click();
+  await page.getByRole("link", { name: /Gruppe erstellen/ }).click();
   // Vorausgewählt ist nichts, ohne Messwert entsteht keine Gruppe.
   await expect(page.getByRole("switch", { checked: true })).toHaveCount(0);
   await page.getByRole("textbox", { name: "Name der Gruppe" }).fill("Lauftreff");
@@ -27,7 +27,7 @@ test("gründen, einladen, beitreten und austreten", async ({ page, browser, base
 
   // Vor der Zusage steht alles da: wer dabei ist, was geteilt wird und dass es auch Spätere sehen.
   await jona.page.goto("/wir");
-  await groups(jona.page).getByRole("link", { name: /Lauftreff/ }).click();
+  await jona.page.getByRole("list", { name: "Einladungen" }).getByRole("link", { name: /Lauftreff/ }).click();
   await expect(jona.page.getByRole("heading", { level: 1, name: "Lauftreff" })).toBeVisible();
   await expect(jona.page.getByText(`${me.name} lädt dich in diese Gruppe ein.`)).toBeVisible();
   await expect(members(jona.page)).toHaveText([new RegExp(me.name)]);

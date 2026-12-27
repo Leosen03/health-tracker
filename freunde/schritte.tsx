@@ -8,6 +8,7 @@ import type { Look } from "../ui/knopf";
 import type { Told } from "./aktionen";
 import { Avatar } from "./bild";
 import styles from "./freunde.module.css";
+import { circleChanged } from "./offen";
 
 type Step<Place> = { place: Place; run: () => Promise<Told> };
 type Note<Place> = { place: Place; tone: "good" | "bad"; text: string } | undefined;
@@ -18,6 +19,7 @@ export function useSteps<Place extends string>() {
   const [note, act, pending] = useActionState(async (_: Note<Place>, { place, run }: Step<Place>): Promise<Note<Place>> => {
     try {
       const result = await run();
+      circleChanged();
       return "error" in result ? { place, tone: "bad", text: result.error } : { place, tone: "good", text: result.said };
     } catch (error) {
       unstable_rethrow(error); // Weiterleitungen zur Anmeldung sind für Next.js auch Fehler.

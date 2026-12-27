@@ -1,23 +1,37 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
+import { RefreshWhenRemembered } from "../../freigaben/auffrischen";
 import { getCircle } from "../../freunde/daten";
-import { GroupList } from "../../freunde/gruppen";
+import { GroupCards, GroupList } from "../../freunde/gruppen";
+import { NEEDS_NAME, Overview } from "../../freunde/uebersicht";
+import { RefreshOnReturn } from "../../heute/aktualisieren";
 import { requirePerson } from "../../konto/sitzung";
 import { List, Page, Row, Section } from "../../ui/bausteine";
 import { areas } from "../../ui/bereiche";
 import { ModuleRows } from "../../ui/modul";
-import { SharedCircles } from "../../ui/zwei-kreise";
 
 export const metadata: Metadata = { title: "Wir – Health Tracker" };
 
 export default async function UsPage() {
   await requirePerson();
-  const { groups, invitations } = await getCircle();
+  const circle = await getCircle();
+  const { profile, friends, incoming, groups, invitations } = circle;
+  // Bis es Freunde oder Gruppen gibt, steht hier gleich die Suche.
+  const alone = friends.length + groups.length + invitations.length === 0;
   return (
-    <Page title="Wir" intro="Zwei Personen, getrennte Daten.">
-      <SharedCircles />
-      <Section title="Gruppen"><GroupList groups={groups} invitations={invitations} /></Section>
-      <Section title="Freunde"><List><Row name="Freunde" detail="Suchen und Anfragen beantworten" badge={{ icon: "person", color: "#5856d6" }} href="/wir/freunde" /></List></Section>
-      <Section title="Zu zweit"><ModuleRows area={areas.find(({ href }) => href === "/wir")!} /></Section>
+    <Page title="Wir" intro={!alone ? undefined : profile ? "Vergleich dich mit Freunden in kleinen Gruppen. Was ihr teilt, legt ihr für jede Gruppe fest." : `Vergleich dich mit Freunden in kleinen Gruppen. ${NEEDS_NAME}`}>
+      <RefreshWhenRemembered version={randomUUID()} />
+      <RefreshOnReturn />
+      {alone ? <Overview circle={circle} /> : (
+        <>
+          {invitations.length > 0 && <Section title="Einladungen"><GroupList label="Einladungen" invitations={invitations} /></Section>}
+          <Section title="Gruppen"><GroupCards groups={groups} /></Section>
+          <Section title="Freunde">
+            <List><Row name="Freunde" detail={friends.length === 0 ? "Noch keine" : friends.length === 1 ? "Du hast einen Freund" : `Du hast ${friends.length} Freunde`} tag={incoming.length === 0 ? undefined : incoming.length === 1 ? "1 Anfrage" : `${incoming.length} Anfragen`} badge={{ icon: "people", color: "#5856d6" }} href="/wir/freunde" /></List>
+          </Section>
+        </>
+      )}
+      <Section title="Kommt noch"><ModuleRows area={areas.find(({ href }) => href === "/wir")!} /></Section>
     </Page>
   );
 }

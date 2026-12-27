@@ -69,3 +69,66 @@
 .days {
   margin: 8px 0 0;
 }
+
+/* Vergleich in der Gruppe: eine Zeile je Person. */
+.name[data-metric="weight"] { --tone: #1b7d92; }
+.name[data-metric="gym"] { --tone: #b03a08; }
+
+@media (prefers-color-scheme: dark) {
+  .name[data-metric="weight"] { --tone: #5cc3d9; }
+  .name[data-metric="gym"] { --tone: #ff9447; }
+}
+
+.people {
+  display: grid;
+  gap: 4px;
+  margin: 8px -8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px;
+  border-radius: var(--radius-control);
+}
+
+/* „Du“ steht auch als Wort da, der Grund hebt die Zeile nur hervor. */
+.people li[data-me] {
+  background: var(--accent-soft);
+}
+
+.who {
+  flex: 1 1 6rem;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.result {
+  display: grid;
+  min-width: 0;
+  text-align: right;
+}
+
+.figure {
+  font-size: min(1.5rem, 9vw);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.figure small {
+  color: var(--label-2);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.result .days {
+  margin: 0;
+}

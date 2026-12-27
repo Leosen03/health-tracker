@@ -1,18 +1,21 @@
--- Stufe 6, Block B: Gruppen (6.10), siehe tasks/plan-freunde-gruppen.md.
+-- Stufe 6, Block B: Gruppen (6.10) und ihr Vergleich (6.12), siehe tasks/plan-freunde-gruppen.md.
 -- Nach 20270113000000_freunde.sql und vor dem Veröffentlichen der App ausführen. Die Datei ergänzt nur, die laufende App stört sie nicht.
 
 -- Auch diese Tabellen sind ganz verschlossen, und für jede Funktion gelten die Regeln aus 20270113000000: Die Person kommt aus current_person(),
 -- jedes Feld der Antwort ist einzeln genannt, und weder Antwort noch Meldung nennt die Kennung eines Kontos.
 -- Gesperrt wird immer in dieser Reihenfolge: Profile, Gruppe, Mitglieder. Sonst warteten zwei Aufrufe gegenseitig aufeinander, und Postgres bräche einen ab.
 -- Was jemand darf, prüfen die Funktionen erst, wenn die Gruppe gesperrt ist. Davor könnte es sich noch ändern.
+-- Gibt es sie beim Sperren nicht, ist Schluss: Entstünde sie gleich danach, liefe der Rest ohne Sperre, und zwei gleichzeitige Einladungen stießen zusammen.
 
 create table public.groups (
   -- Kommt aus der App, damit doppeltes Senden keine zweite Gruppe anlegt.
   id uuid primary key,
   -- Den Namen lesen auch andere. Deshalb steht am Rand nichts, was trim() in der App entfernt, und Steuerzeichen fehlen ganz, auch die für die Schreibrichtung.
+  -- Mindestens ein Zeichen ist zu sehen. Unsichtbar sind außer Leerraum die Zeichen, die Unicode „Default_Ignorable_Code_Point“ nennt, und das leere Braille-Zeichen.
   name text not null check (char_length(name) between 1 and 40
     and name !~ '^[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]|[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]$'
-    and name !~ '[\u0001-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]'),
+    and name !~ '[\u0001-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]'
+    and name ~ '[^ \u00a0\u00ad\u034f\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200d\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0000-\U000e0fff]'),
   -- Das teilen alle Mitglieder. Zum Ändern gibt es weder Funktion noch Recht: Wer beitritt, hat genau dieser Liste zugestimmt.
   -- Der Vergleich erlaubt nur bekannte Messwerte, jeden einmal und in dieser Reihenfolge.
   metrics text[] not null check (cardinality(metrics) > 0 and metrics = array_remove(array[
@@ -52,6 +55,7 @@ create function public.drop_empty_group() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   perform from public.groups where id = old.group_id for update;
+  if not found then return null; end if;
   if not exists (select from public.group_members where group_id = old.group_id and joined_at is not null) then
     delete from public.groups where id = old.group_id;
   end if;
@@ -132,22 +136,25 @@ end;
 $$;
 
 -- Erstellt eine Gruppe, man selbst ist sofort beigetreten. Antwort: created oder no_name (noch kein Profil).
--- Gibt es die Kennung schon und man ist dort Mitglied, war es doppeltes Senden: ebenfalls created, ohne etwas zu ändern.
+-- Gibt es die Kennung schon, man ist dort Mitglied und die Messwerte sind dieselben, war es doppeltes Senden: ebenfalls created, ohne etwas zu ändern.
+-- Mit anderen Messwerten wäre das falsch: Nach einer verlorenen Antwort glaubte sonst jemand, er teile weniger, als die Gruppe sieht.
 create function public.create_group(p_id uuid, p_name text, p_metrics text[]) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
   v_me uuid := public.current_person();
+  -- Sortiert wird nur. Unbekanntes, Doppeltes und Lücken bleiben in der Liste, damit die Tabelle sie ablehnt.
+  v_metrics text[] := array(
+    select m from unnest(p_metrics) m order by array_position(array['steps', 'sleep_minutes', 'resting_hr', 'hrv_sdnn', 'hrv_garmin', 'weight', 'gym'], m)
+  );
 begin
   perform from public.profiles where person_id = v_me for key share;
   if not found then return 'no_name'; end if;
 
-  -- Sortiert wird nur. Unbekanntes, Doppeltes und Lücken bleiben in der Liste, damit die Tabelle sie ablehnt.
-  insert into public.groups (id, name, metrics) values (p_id, p_name, array(
-    select m from unnest(p_metrics) m order by array_position(array['steps', 'sleep_minutes', 'resting_hr', 'hrv_sdnn', 'hrv_garmin', 'weight', 'gym'], m)
-  )) on conflict (id) do nothing;
+  insert into public.groups (id, name, metrics) values (p_id, p_name, v_metrics) on conflict (id) do nothing;
   if found then
     insert into public.group_members (group_id, person_id, slot, joined_at) values (p_id, v_me, 1, now());
-  elsif not exists (select from public.group_members where group_id = p_id and person_id = v_me and joined_at is not null) then
+  elsif not exists (select from public.groups where id = p_id and metrics = v_metrics)
+    or not exists (select from public.group_members where group_id = p_id and person_id = v_me and joined_at is not null) then
     raise exception 'Kennung vergeben' using errcode = 'unique_violation';
   end if;
   return 'created';
@@ -170,6 +177,7 @@ begin
   perform from public.profiles where person_id = v_me for key share;
   select person_id into v_other from public.profiles where id = p_person for key share;
   perform from public.groups where id = p_group for update;
+  if not found then return 'gone'; end if;
   if v_other is null or not exists (select from public.group_members where group_id = p_group and person_id = v_me and joined_at is not null) then return 'gone'; end if;
 
   select joined_at into v_joined from public.group_members where group_id = p_group and person_id = v_other;
@@ -192,6 +200,7 @@ declare
   v_me uuid := public.current_person();
 begin
   perform from public.groups where id = p_group for update;
+  if not found then return p_accept is false; end if;
   if p_accept then
     -- Nicht now(): Das ist der Beginn des Aufrufs. Wer lange auf die Gruppe gewartet hat, stünde sonst vor denen, die schon länger dabei sind.
     update public.group_members set joined_at = clock_timestamp()
@@ -210,6 +219,7 @@ create function public.leave_group(p_group uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform from public.groups where id = p_group for update;
+  if not found then return; end if;
   delete from public.group_members where group_id = p_group and person_id = public.current_person() and joined_at is not null;
 end;
 $$;
@@ -224,6 +234,7 @@ declare
   v_lead boolean;
 begin
   perform from public.groups where id = p_group for update;
+  if not found then return false; end if;
   select (g ->> 'lead')::boolean into v_lead from jsonb_array_elements(public.my_circle() -> 'groups') g where g ->> 'id' = p_group::text;
   if not found then return false; end if;
 
@@ -238,6 +249,7 @@ create function public.rename_group(p_group uuid, p_name text) returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
   perform from public.groups where id = p_group for update;
+  if not found then return false; end if;
   if not exists (select from jsonb_array_elements(public.my_circle() -> 'groups') g where g ->> 'id' = p_group::text and (g ->> 'lead')::boolean) then return false; end if;
   update public.groups set name = p_name where id = p_group;
   return true;
@@ -246,11 +258,57 @@ exception when check_violation or not_null_violation then
 end;
 $$;
 
+-- Vergleich in einer Gruppe (6.12): ein Eintrag je beigetretenem Mitglied, mit der öffentlichen Kennung und nur den Messwerten der Gruppe. Name und Bild liefert my_circle().
+-- Wer nicht beigetreten ist, bekommt null, egal ob es die Gruppe gibt. Heraus kommen nur fertige Ergebnisse, nie Tageswerte, ältere Gewichte, Notizen oder Übungen:
+--   steps, sleep_minutes, resting_hr, hrv_sdnn, hrv_garmin: {days, average}, Tage mit Wert und Schnitt der letzten 30 Tage mit heute. Unter sieben Tagen fehlt der Schnitt: Wer täglich nachsieht, könnte sonst den neuesten Tageswert recht genau zurückrechnen.
+--   weight: {value, day}, die neueste Zahl, oder null. gym: {week, average}, Tage in dieser Woche und im Schnitt der vier vollen davor, oder null, wenn es nie eines gab.
+-- Heute ist für alle das Datum in Berlin, damit derselbe Zeitraum gilt. Künftiges zählt nie.
+-- Was ein Mitglied an der App vorbei speichert, darf hier keinen Fehler auslösen: Er träfe die ganze Gruppe.
+create function public.compare_group(p_group uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_agg(jsonb_build_object('id', p.id) || (
+    select jsonb_object_agg(k.metric, case k.metric
+      when 'weight' then (
+        select jsonb_build_object('value', round(w.weight::numeric, 1), 'day', w.day) from public.weight_entries w
+        where w.person_id = m.person_id and w.day <= t.today order by w.day desc limit 1
+      )
+      when 'gym' then (
+        select case when min(d.day) <= t.today then jsonb_build_object(
+          'week', count(distinct d.day) filter (where d.day between t.monday and t.today),
+          'average', round(count(distinct d.day) filter (where d.day between t.monday - 28 and t.monday - 1) / 4.0, 1)
+        ) end
+        -- Der Tag gilt dort, wo das Training war. Umgerechnet wird nur, was schon war: Ganz späte Zeiten liefen dabei über den Kalender von Postgres hinaus.
+        -- Eigene Pläne zählen erst mit Gewicht, sonst wäre auch einer für zu Hause ein Besuch im Gym. „@?“ übergeht jeden Satz, der keine Zahl als Gewicht hat.
+        from (
+          select (w.started_at at time zone w.time_zone)::date as day from public.workouts w
+          where w.person_id = m.person_id and w.started_at <= now() and (w.program = 'gym' or (w.program = 'eigen' and w.sets @? '$[*].weight ? (@ > 0)'))
+        ) d
+      )
+      else (
+        select jsonb_build_object('days', count(*), 'average', case when count(*) >= 7 then round(avg(d.value) / k.step) * k.step end)
+        -- Eine Quelle je Tag, im selben Rang wie choose() in heute/werte.ts.
+        from (
+          select distinct on (v.day) v.value::numeric as value from public.daily_metrics v
+          where v.person_id = m.person_id and v.metric = k.metric and v.day between t.today - 29 and t.today
+          order by v.day, array_position(array['manual', 'apple', 'garmin'], v.source)
+        ) d
+      )
+    end)
+    from (select metric, case metric when 'steps' then 100 when 'sleep_minutes' then 5 else 1 end as step from unnest(g.metrics) metric) k
+  ) order by m.joined_at, m.slot)
+  from public.groups g
+  join public.group_members me on me.group_id = g.id and me.person_id = public.current_person() and me.joined_at is not null
+  join public.group_members m on m.group_id = g.id and m.joined_at is not null
+  join public.profiles p on p.person_id = m.person_id
+  cross join (select today, date_trunc('week', today::timestamp)::date as monday from (select (now() at time zone 'Europe/Berlin')::date as today) d) t
+  where g.id = p_group;
+$$;
+
 revoke execute on function public.drop_empty_group() from public, anon, authenticated, service_role;
 revoke execute on function public.create_group(uuid, text, text[]), public.invite_to_group(uuid, uuid), public.answer_invite(uuid, boolean, text[]),
-  public.leave_group(uuid), public.remove_member(uuid, uuid), public.rename_group(uuid, text) from public, anon, service_role;
+  public.leave_group(uuid), public.remove_member(uuid, uuid), public.rename_group(uuid, text), public.compare_group(uuid) from public, anon, service_role;
 grant execute on function public.create_group(uuid, text, text[]), public.invite_to_group(uuid, uuid), public.answer_invite(uuid, boolean, text[]),
-  public.leave_group(uuid), public.remove_member(uuid, uuid), public.rename_group(uuid, text) to authenticated;
+  public.leave_group(uuid), public.remove_member(uuid, uuid), public.rename_group(uuid, text), public.compare_group(uuid) to authenticated;
 
 -- Herunterladen ergänzen wie in 20270113000000, ohne Kennungen von Bildern. Löschen braucht nichts Neues: Mit dem Profil verschwinden alle Mitgliedschaften.
 -- Der Block lässt sich gefahrlos wiederholen. Er braucht den aus 20270113000000 und bricht ohne ihn ab.

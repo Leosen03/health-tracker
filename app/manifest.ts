@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Health Tracker",
     short_name: "Tracker",
-    description: "Gesundheitsdaten für zwei",
+    description: "Deine Gesundheitsdaten verständlich erklärt",
     lang: "de",
     start_url: "/",
     scope: "/",

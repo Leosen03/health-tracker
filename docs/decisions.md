@@ -82,6 +82,8 @@
 | Benutzername entfernen nur mit „Alle Daten löschen“ | Ein Name lässt sich ändern, aber nicht allein entfernen. `delete_my_data()` läuft mit den Rechten der Person und kommt nicht an die verschlossene Tabelle, deshalb ruft es `set_username(null)` auf | Vorschlag beim Umsetzen von 6.7, 27.12.2026, Leandro prüft |
 | Leitung einer Gruppe steht in keiner Spalte | Es leitet, wer am längsten dabei ist. So geht die Leitung beim Austritt und beim Löschen aller Daten von selbst über und kann nie auf jemanden zeigen, der weg ist. Der Plan sah eine Spalte vor | bei der Umsetzung von 6.10, 27.12.2026, Leandro prüft |
 | Zusage nennt die gesehenen Messwerte | Beim Beitritt schickt die App mit, welche Messwerte in der Einladung standen. Stimmen sie nicht mit der Gruppe überein, lehnt die Datenbank ab. Sonst ließe sich eine Gruppe mit derselben Kennung und mehr Messwerten neu anlegen, während die alte Einladung noch offen ist | bei der Umsetzung von 6.10, 27.12.2026, Leandro prüft |
+| Vergleich zeigt einen Schnitt erst ab sieben Tagen | Aus weniger Tagen ließe sich der neueste Tageswert recht genau zurückrechnen, wenn man täglich nachsieht: bei drei Tagen der Ruhepuls auf etwa 3,5 Schläge. Bis dahin steht dort nur die Zahl der Tage. Gerundet wird auf 100 Schritte, 5 Minuten Schlaf und ganze Schläge oder Millisekunden | bei der Umsetzung von 6.12, 27.12.2026, Leandro prüft |
+| Eigene Trainingspläne zählen als Gym, sobald ein Satz Gewicht hat | Gespeichert ist bei eigenen Plänen nicht, wo man trainiert. Ohne Gewicht könnte es ein Plan für zu Hause sein, und „Zuhause“ zählt laut Spezifikation nicht | bei der Umsetzung von 6.12, 27.12.2026, Leandro prüft |
 
 ## Weg einer Änderung (0.7)
 

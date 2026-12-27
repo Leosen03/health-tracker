@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { WhenReady } from "../tagebuch/bereit";
 import { Actions, ButtonLink, Card, Empty, Field, Section } from "../ui/bausteine";
 import type { Circle, Group } from "./daten";
@@ -10,8 +10,8 @@ import { People, PersonRow, useSteps } from "./schritte";
 
 const SEATS = 4;
 
-/** Mitglieder, Einladungen, Umbenennen und Austritt. `me` ist die eigene öffentliche Kennung. */
-export function GroupPeople({ group, friends, me }: { group: Group; friends: Circle["friends"]; me: string }) {
+/** Mitglieder, Einladungen, Umbenennen und Austritt. `me` ist die eigene öffentliche Kennung, `children` steht zwischen den Personen und den Einstellungen. */
+export function GroupPeople({ group, friends, me, children }: { group: Group; friends: Circle["friends"]; me: string; children: ReactNode }) {
   const { noteAt, button } = useSteps<"members" | "invite" | "name" | "leave">();
   const [name, setName] = useState(group.name);
   const self = { id: group.id, username: group.name };
@@ -48,6 +48,7 @@ export function GroupPeople({ group, friends, me }: { group: Group; friends: Cir
         </Section>
       )}
       {free === 0 && noteAt("invite")}
+      {children}
       {group.lead && (
         <Section title="Name der Gruppe">
           <div className={styles.stack}>

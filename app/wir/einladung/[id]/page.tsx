@@ -6,6 +6,7 @@ import { getCircle } from "../../../../freunde/daten";
 import { InviteAnswer } from "../../../../freunde/einladung";
 import styles from "../../../../freunde/freunde.module.css";
 import { MetricList } from "../../../../freunde/gruppen";
+import { GroupCircles } from "../../../../freunde/kreise";
 import { People, PersonRow } from "../../../../freunde/schritte";
 import { RefreshOnReturn } from "../../../../heute/aktualisieren";
 import { requirePerson } from "../../../../konto/sitzung";
@@ -17,7 +18,7 @@ const back = { href: "/wir", name: "Wir" };
 
 export default async function InvitationPage({ params }: PageProps<"/wir/einladung/[id]">) {
   await requirePerson();
-  const [{ id }, { groups, invitations }] = await Promise.all([params, getCircle()]);
+  const [{ id }, { profile, groups, invitations }] = await Promise.all([params, getCircle()]);
   if (groups.some((group) => group.id === id)) redirect(`/wir/gruppe/${id}`);
   const invitation = invitations.find((one) => one.id === id);
   if (!invitation) {
@@ -28,6 +29,7 @@ export default async function InvitationPage({ params }: PageProps<"/wir/einladu
     <Page title={name} back={back} intro={by ? `${by} lädt dich in diese Gruppe ein.` : "Du bist in diese Gruppe eingeladen."}>
       <RefreshWhenRemembered version={randomUUID()} />
       <RefreshOnReturn />
+      <div className={styles.sign}><GroupCircles people={[...members, ...(profile ? [{ ...profile, open: true }] : [])]} metrics={metrics} /></div>
       <Section title="Mitglieder" footnote={open > 0 ? `${open === 1 ? "Eine weitere Person ist" : `${open} weitere Personen sind`} eingeladen.` : undefined}>
         <People label="Mitglieder">{members.map((person) => <PersonRow key={person.id} person={person} detail={person.lead ? "Leitet die Gruppe" : undefined} />)}</People>
       </Section>

@@ -1,0 +1,86 @@
+.circles {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+
+.circles svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Wo sich nur manche Kreise überschneiden, mischen sich ihre Farben. */
+.members {
+  isolation: isolate;
+}
+
+.members circle {
+  mix-blend-mode: multiply;
+}
+
+/* Weiß auf Weiß sähe aus wie ein Loch, deshalb bekommt das Gemeinsame im hellen Modus einen Ton. */
+.shared {
+  fill: #e6e5fd;
+}
+
+.open {
+  fill: none;
+  stroke: var(--control-border);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+
+.face,
+.metrics {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+/* Größe und Schrift folgen dem Bild, nicht der eingestellten Schriftgröße. Der Name steht darunter als Text. */
+.face {
+  width: 15.5cqw;
+}
+
+.face > span {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  font-size: 6.4cqw;
+}
+
+/* Wer noch nicht zugesagt hat, hat auch hier keine Farbe. Mit .circles davor gilt das vor der Farbe des Profilbilds. */
+.circles .face[data-open] > span {
+  background-color: transparent;
+  color: var(--label-2);
+}
+
+.metrics,
+.metrics > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+}
+
+.metrics {
+  flex-direction: column;
+}
+
+.metrics > span > span {
+  display: block;
+  width: 5cqw;
+  height: 5cqw;
+}
+
+@media (prefers-color-scheme: dark) {
+  .members circle {
+    mix-blend-mode: screen;
+  }
+
+  .shared {
+    fill: #ffffff;
+  }
+}

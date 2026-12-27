@@ -109,13 +109,20 @@ test("gründen: ohne Namen, ohne Messwert oder mit Unsinn entsteht nichts", asyn
 });
 
 test("App und Datenbank erlauben dieselben Gruppennamen", async () => {
-  const names = ["a", "Lauf & Gym 💪", "💪".repeat(40), "💪".repeat(41), "x".repeat(40), "x".repeat(41), "", " a", "a ", "a\u00a0", "\u2003a", "a\tb", "a\u0085b", "a\u200eb", "a\u061cb", "a\u2066b", "a\u2028b", "a\u200db", "a\ufeff", "\ufeffa", "a  b"];
+  const names = ["a", "Lauf & Gym 💪", "💪".repeat(40), "💪".repeat(41), "x".repeat(40), "x".repeat(41), "", " a", "a ", "a\u00a0", "\u2003a", "a\tb", "a\u0085b", "a\u200eb", "a\u061cb", "a\u2066b", "a\u2028b", "a\u200db", "a\ufeff", "\ufeffa", "a  b",
+    "\u200b", "\u200d", "\u2060", "\u00ad", "\u3164", "\u200b \u3164\u00ad\u2060", "\u200ba\u200b", "\u{1f468}\u200d\u{1f469}"];
   for (const name of names) {
     const inDatabase = await state.db.query("insert into public.groups (id, name, metrics) values ($1, $2, '{steps}')", [randomUUID(), name]).then(() => true, () => false);
     // Was die Datenbank ablehnt, darf die App nicht durchlassen: Sonst gäbe es statt der Erklärung eine Störung.
     if (!inDatabase) expect([name, isGroupName(name)]).toEqual([name, false]);
     else if (name === name.trim()) expect([name, isGroupName(name)]).toEqual([name, true]);
   }
+  // Dasselbe für jedes einzelne Zeichen, das es gibt. Die App fragt Unicode, welche unsichtbar sind, die Datenbank hat eine Liste.
+  const { rows: [rule] } = await state.db.query<{ text: string }>("select pg_get_expr(conbin, conrelid) as text from pg_constraint where conrelid = 'public.groups'::regclass and conname = 'groups_name_check'");
+  const { rows } = await state.db.query<{ code: number }>(`select code from (select code, chr(code) as name from generate_series(1, 1114111) code where code not between 55296 and 57343) one where not ${rule!.text}`);
+  const refused = new Set(rows.map(({ code }) => code));
+  const codes = Array.from({ length: 1_114_111 }, (_, index) => index + 1).filter((code) => code < 0xd800 || code > 0xdfff);
+  expect(codes.filter((code) => isGroupName(String.fromCodePoint(code)) === refused.has(code))).toEqual([]);
 });
 
 test("einladen und beitreten zu genau den gezeigten Messwerten", async () => {

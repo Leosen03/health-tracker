@@ -34,6 +34,8 @@ export async function expectReadable(page: Page, atLeast: number) {
   // Manche Seite füllt sich erst im Browser, etwa der Start eines Trainings.
   await expect.poll(() => texts.count()).toBeGreaterThan(atLeast);
   for (const text of await texts.all()) {
+    // Ein span ganz ohne Text hält nur ein Symbol, dessen Untergrund auch gezeichnet sein kann.
+    if (await text.evaluate((element) => element.tagName === "SPAN" && !element.textContent?.trim())) continue;
     // Mitten in einem Übergang stimmen die Farben noch nicht. Dann wird kurz darauf noch einmal gemessen.
     await expect(async () => {
       const [color, background] = await text.evaluate((element) => {

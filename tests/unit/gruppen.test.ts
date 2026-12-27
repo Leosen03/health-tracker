@@ -61,8 +61,15 @@ describe("erstellen", () => {
   });
 
   test("doppelt gesendet entsteht nur eine Gruppe, und die zweite Sendung ändert nichts", async () => {
-    expect([await create(A), await create(A, "Anders", ["weight"])]).toEqual(["created", "created"]);
-    expect(await groups()).toEqual([{ id: GROUP, name: "Lauftreff", metrics: ["steps"] }]);
+    expect([await create(A, "Lauftreff", ["steps", "weight"]), await create(A, "Anders", ["weight", "steps"])]).toEqual(["created", "created"]);
+    expect(await groups()).toEqual([{ id: GROUP, name: "Lauftreff", metrics: ["steps", "weight"] }]);
+    expect(await seats()).toEqual(["1aaa"]);
+  });
+
+  test("mit anderen Messwerten ist es kein doppeltes Senden: Sonst glaubte jemand nach einer verlorenen Antwort, das Gewicht sei nicht dabei", async () => {
+    await create(A, "Lauftreff", ["steps", "weight"]);
+    for (const other of [["steps"], ["weight"], ["steps", "weight", "gym"]]) await expect(create(A, "Lauftreff", other)).rejects.toMatchObject({ code: "23505", message: "Kennung vergeben", detail: undefined });
+    expect(await groups()).toEqual([{ id: GROUP, name: "Lauftreff", metrics: ["steps", "weight"] }]);
     expect(await seats()).toEqual(["1aaa"]);
   });
 
@@ -75,7 +82,7 @@ describe("erstellen", () => {
   test("nach dem Erstellen lassen sich die Messwerte nicht mehr ändern", async () => {
     await create(A, "Lauftreff", ["steps", "gym"]);
     await rename(A, "Neu");
-    await create(A, "Neu", ["steps", "gym", "weight"]);
+    await expect(create(A, "Neu", ["steps", "gym", "weight"])).rejects.toThrow("Kennung vergeben");
     expect(await groups()).toEqual([{ id: GROUP, name: "Neu", metrics: ["steps", "gym"] }]);
     // Außer dem Erstellen und dem Umbenennen fasst keine Funktion eine Gruppe an. Das Recht an der Tabelle fehlt allen, siehe zugriffsrechte.test.ts.
     const { rows } = await db.query("select proname as name from pg_proc where pronamespace = 'public'::regnamespace and prosrc ~ '(insert into|update) public\\.groups' order by proname");
@@ -84,7 +91,7 @@ describe("erstellen", () => {
 
   test.each([
     ["ein Zeichen", "x"], ["40 Zeichen", "ü".repeat(40)], ["Leerzeichen und Satzzeichen in der Mitte", "Team „Früh & fit“ #1"],
-    ["Emoji aus mehreren Zeichen", "\u{1F468}\u200D\u{1F469}\u200D\u{1F467} Familie"],
+    ["Emoji aus mehreren Zeichen", "\u{1F468}\u200D\u{1F469}\u200D\u{1F467} Familie"], ["nur so ein Emoji", "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}"], ["unsichtbares Zeichen im Wort", "Lauf\u00ADtreff"],
   ])("Name erlaubt: %s", async (_, name) => {
     expect(await create(A, name)).toBe("created");
     await rename(A, "Anders");
@@ -96,6 +103,7 @@ describe("erstellen", () => {
     ["leer", ""], ["keiner", null], ["41 Zeichen", "x".repeat(41)], ["Leerzeichen vorn", " Lauftreff"], ["Leerzeichen hinten", "Lauftreff "], ["nur Leerzeichen", "   "],
     ["geschütztes Leerzeichen hinten", "Lauftreff\u00A0"], ["breites Leerzeichen vorn", "\u3000Lauftreff"], ["Zeilenumbruch", "Lauf\ntreff"], ["Zeilenumbruch am Ende", "Lauftreff\n"],
     ["Tabulator", "Lauf\ttreff"], ["Löschzeichen", "Lauf\u007Ftreff"], ["Zeilentrenner", "Lauf\u2028treff"], ["dreht die Schreibrichtung um", "Lauf\u202Etreff"],
+    ["nur Leerraum ohne Breite", "\u200B"], ["nur Verbinder", "\u200D\u200D"], ["nur Wortverbinder", "\u2060"], ["nur weiches Trennzeichen", "\u00AD"], ["nur Füllzeichen", "\u3164"], ["nur Unsichtbares, gemischt", "\u200B \u3164\u00A0\u2060\u00AD\u200D"],
   ])("Name abgelehnt: %s", async (_, name) => {
     await expect(create(A, name)).rejects.toMatchObject({ code: "23514", message: "Gruppe abgelehnt", detail: undefined });
     await expect(db.query("insert into public.groups (id, name, metrics) values ($1, $2, '{steps}')", [GROUP, name])).rejects.toThrow(/violates (check|not-null) constraint/);
@@ -302,6 +310,7 @@ describe("Ende einer Gruppe", () => {
     expect(await groups()).toMatchObject([{ id: SECOND }]);
     expect((await db.query("select group_id from public.group_members")).rows).toEqual([{ group_id: SECOND }]);
     expect(await answer(C, true)).toBe(false);
+    expect(await answer(C, false)).toBe(true); // Die Einladung ist weg, also so wie gewünscht.
   });
 
   test("wer seine Daten löscht, ist überall draußen, die Gruppe geht ohne diese Person weiter", async () => {
@@ -462,6 +471,16 @@ describe("Sperren", () => {
     return rows.map(({ name }) => name);
   });
 
+  /** Was gesperrt ist, kurz bevor in einer Tabelle etwas gelöscht wird. Danach ist die Zeile weg, deshalb bricht hier ein Trigger ab und nennt die Namen. */
+  const lockedBefore = (table: string, who: string, sql: string, params: unknown[] = []) => db.transaction(async (tx) => {
+    await tx.exec(`create function public.look() returns trigger language plpgsql as $$ begin
+        raise exception 'gesperrt: %', concat_ws(', ', (select string_agg(name, ', ' order by name) from public.groups where xmax <> 0), (select string_agg(username, ', ' order by username) from public.profiles where xmax <> 0));
+      end $$;
+      create trigger look before delete on public.${table} for each statement execute function public.look();`);
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: who })]);
+    await tx.query(`select ${sql}`, params);
+  }).then(() => "nichts gelöscht", ({ message }: Error) => message);
+
   beforeEach(async () => {
     // B leitet, und A hat eingeladen, ist aber selbst nicht mehr dabei.
     await create(A);
@@ -482,19 +501,37 @@ describe("Sperren", () => {
     expect(await locked(who, sql, params)).toEqual(expected);
   });
 
+  test("gibt es die Gruppe beim Sperren nicht, ist Schluss", async () => {
+    // Entsteht sie gleich danach, liefe der Rest ohne Sperre. Zwei gleichzeitige Einladungen scheiterten dann aneinander, und die Meldung von Postgres nennt die Kennung des Kontos.
+    // Dafür braucht es mehrere Verbindungen. Deshalb zählt hier, was im Quelltext direkt auf das Sperren folgt.
+    const { rows } = await db.query(`select proname as name, prosrc ~ 'groups where id = [a-z_.]+ for update;\\s+if not found then return' as stops
+      from pg_proc where pronamespace = 'public'::regnamespace and prosrc ~ 'groups where id = [^;]+ for update' order by proname`);
+    expect(rows).toEqual(["answer_invite", "drop_empty_group", "invite_to_group", "leave_group", "remove_member", "rename_group"].map((name) => ({ name, stops: true })));
+  });
+
+  // Die Reihenfolge ist überall gleich: Profile, Gruppen, Mitglieder. Sonst warten zwei Aufrufe gegenseitig aufeinander.
+  test("invite_to_group sperrt die Profile vor der Gruppe", async () => {
+    // Ohne Gruppe ist beim Sperren Schluss, siehe oben. Was dann gesperrt ist, kam vorher.
+    expect(await locked(E, "public.invite_to_group($1, $2)", [SECOND, idOf(B)])).toEqual(["bbb", "eee"]);
+  });
+
+  test("leave_group sperrt die Gruppe, bevor die Mitgliedschaft verschwindet", async () => {
+    expect(await lockedBefore("group_members", B, "public.leave_group($1)", [GROUP])).toBe("gesperrt: Lauftreff");
+  });
+
+  test("set_username(null) sperrt erst das Profil und dann alle Gruppen nach ihrer Kennung", async () => {
+    // Was zuerst gesperrt wird, ist mit einer Verbindung nicht zu sehen, nur im Quelltext.
+    const { rows } = await db.query("select prosrc ~ 'profiles where person_id = [^;]+ for update;\\s+perform from public.groups where id in \\([^;]+\\) order by id for update;' as sorted from pg_proc where proname = 'set_username'");
+    expect(rows).toEqual([{ sorted: true }]);
+  });
+
   test("create_group sperrt das eigene Profil, damit es bis zum Eintragen da bleibt", async () => {
     // Doppelt gesendet trägt es nichts ein. Beim ersten Mal sperrt auch Postgres selbst, aber erst nach dem Eintragen.
     expect(await locked(B, "public.create_group($1, 'Lauftreff', '{steps}')", [GROUP])).toEqual(["bbb"]);
   });
 
   test("set_username(null) sperrt das eigene Profil schon vor dem Löschen, damit keine Gruppe mehr dazukommt", async () => {
-    // Danach ist die Zeile weg. Deshalb bricht hier ein Trigger kurz davor ab und nennt, was schon gesperrt ist.
-    await expect(db.transaction(async (tx) => {
-      await tx.exec(`create function public.look() returns trigger language plpgsql as $$ begin raise exception 'gesperrt: %', (select string_agg(username, ', ') from public.profiles where xmax <> 0); end $$;
-        create trigger look before delete on public.profiles for each statement execute function public.look();`);
-      await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: A })]);
-      await tx.query("select public.set_username(null)");
-    })).rejects.toThrow("gesperrt: aaa");
+    expect(await lockedBefore("profiles", A, "public.set_username(null)")).toBe("gesperrt: Lauftreff, aaa");
   });
 
   test("der Trigger sperrt die Gruppe auch selbst, wenn eine Mitgliedschaft ohne unsere Funktionen verschwindet", async () => {

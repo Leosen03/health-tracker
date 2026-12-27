@@ -194,7 +194,7 @@ Essen und Trinken schnell erfassen. Läuft gleichzeitig mit Stufe 4.
 
 - [ ] **Stufe 5 bestanden**
 
-## Stufe 6: Zu zweit
+## Stufe 6: Freunde und Gruppen
 
 Teilen, vergleichen und gegeneinander antreten.
 
@@ -236,6 +236,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Stand 27.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft. Offen: Datenbankdatei aus 6.10 in `health-test`, danach der Test auf dem iPhone.
 - [ ] **6.12 · Leandro · Vergleich in der Gruppe.** Schritte, Schlaf, Ruhepuls, HRV, Gewicht und Gym für bis zu vier Personen. *Braucht: 6.10*
   - Prüfen: Nur vereinbarte Messwerte, beim Gewicht nur Zahl und Datum. Fremde, Eingeladene und Ausgetretene sehen nichts.
+  - Stand 27.12.2026: gebaut (`compare_group` in `20270114000000_gruppen.sql`, noch in keinem Projekt ausgeführt) und im nachgestellten iPhone- und PC-Browser geprüft. Einen Schnitt gibt es erst ab sieben Tagen, eigene Trainingspläne zählen mit Gewicht als Gym (`docs/decisions.md`). Die Quellenwahl je Tag steht dadurch an zwei Stellen, in `heute/werte.ts` und in der Datenbank, ein Test hält sie gleich. `contracts/README.md` spricht noch von einer, das ändern wir gemeinsam. Offen: Datenbankdatei in `health-test`, Test auf dem iPhone.
 - [ ] **6.13 · Leandro · „Wir“ und Umstieg.** Neue Seite „Wir“, Symbol für Freunde mit Punkt, alte Freigaben und Texte „für zwei“ entfallen. *Braucht: 6.8, 6.11, 6.12*
   - Prüfen: Ablauf mit zwei bis vier Konten auf iPhone und PC. Ohne Freunde geht alles Übrige wie bisher. Justin prüft die Änderungen in `ui`.
 - [ ] **6.14 · Leandro · Registrierung mit Einladungscode.** Mindestalter und Einwilligung, höchstens 20 Konten. *Braucht: 6.7*
@@ -244,6 +245,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Prüfen: Keine Zeile bleibt übrig. Ein altes Zugriffstoken kann danach nichts mehr speichern.
 - [ ] **6.16 · Leandro · Datenschutz und Grenzen.** Entwürfe für Datenschutzerklärung und Impressum, Speichergrenze je Konto, Bremse für mehrere Nutzer. *Braucht: 6.14, 6.15*
   - Prüfen: Verbrauch je Konto gemessen. Der Text nennt jeden Dienst, der Daten bekommt.
+  - Aus der Prüfung von 6.10: Es gibt noch keine Höchstzahl an Gruppen und offenen Einladungen je Person.
 - [ ] **6.17 · Beide · Freischaltung.** Rechtliche Prüfung, Tarife, Überwachung, Startliste. Danach das erste fremde Konto. *Braucht: 6.2, 6.13, 6.16*
   - Prüfen: Alle Punkte unter „Fertig, wenn“ in `SPEC-freunde-gruppen.md` sind erfüllt.
 

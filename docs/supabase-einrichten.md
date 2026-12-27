@@ -395,11 +395,11 @@ select (select count(*) from pg_class where oid in ('public.profiles'::regclass,
 
 Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt schon die Profile und bricht ab, solange es die Tabelle nicht gibt. Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin Benutzernamen und Bilder. Freundschaften stehen absichtlich nicht darin.
 
-## 26. Gruppen (6.10)
+## 26. Gruppen und Vergleich (6.10, 6.12)
 
-**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 25 und vor dem Veröffentlichen der App, sonst lassen sich Gruppen nicht laden. Ohne Abschnitt 25 bricht sie ab und ändert nichts. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270114000000_gruppen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 25 und vor dem Veröffentlichen der App, sonst lassen sich Gruppen und ihr Vergleich nicht laden. Ohne Abschnitt 25 bricht sie ab und ändert nichts. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270114000000_gruppen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
-Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `9`, `1`, `true`, `true`:
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `10`, `1`, `true`, `true`:
 
 ```sql
 select (select count(*) from pg_class where oid in ('public.groups'::regclass, 'public.group_members'::regclass) and relrowsecurity) as regeln,
@@ -407,7 +407,7 @@ select (select count(*) from pg_class where oid in ('public.groups'::regclass, '
   (select bool_or(has_any_column_privilege(r, t, 'select, insert, update') or has_table_privilege(r, t, 'delete, truncate'))
     from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['public.groups', 'public.group_members']) t) as offen,
   (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""']
-    and proname in ('my_circle', 'set_username', 'picture_of', 'create_group', 'invite_to_group', 'answer_invite', 'leave_group', 'remove_member', 'rename_group')
+    and proname in ('my_circle', 'set_username', 'picture_of', 'create_group', 'invite_to_group', 'answer_invite', 'leave_group', 'remove_member', 'rename_group', 'compare_group')
     and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
   (select count(*) from pg_trigger where tgrelid = 'public.group_members'::regclass and tgname = 'drop_empty_group' and tgenabled = 'O') as aufraeumen,
   pg_get_functiondef('public.export_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.my_circle()%', '%''invitations''%']) as herunterladen,

@@ -260,6 +260,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "answer_friend", ...person },
     { name: "answer_invite", ...person },
     { name: "ask_health_values", ...server },
+    { name: "compare_group", ...person },
     { name: "create_group", ...person },
     { name: "current_person", ...person },
     { name: "delete_my_data", ...person },
@@ -465,7 +466,7 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
       expect(await everything("profiles")).toEqual([{ ...(before[0] as Row), username: "neu" }, before[1]]);
     },
     create_group: async () => {
-      const create = (person: string | null, id: string) => answerOf(person, "public.create_group($1, 'Meine', '{steps}')", [id]);
+      const create = (person: string | null, id: string) => answerOf(person, "public.create_group($1, 'Meine', '{weight}')", [id]); // Dieselben Messwerte wie in der fremden Gruppe.
       const before = await groupOthers();
       expect(await create(null, NEW_GROUP)).toBe("no_name");
       // Mit der Kennung einer fremden Gruppe wird niemand Mitglied, auch nicht als Eingeladener.
@@ -536,6 +537,25 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
       expect(await answerOf(PERSON_A, "public.answer_invite($1, true, '{weight}')", [GROUP])).toBe(true);
       await refused();
       expect(await everything("groups")).toEqual(before);
+    },
+    compare_group: async () => {
+      const compare = (person: string | null, group: string | null = GROUP) => answerOf(person, "public.compare_group($1)", [group]);
+      const nothing = async (person: string | null) => {
+        for (const group of [GROUP, NEW_GROUP, null]) expect(await compare(person, group)).toBeNull();
+      };
+      await groupOthers();
+      expect(await compare(PERSON_B)).toEqual([{ id: idOf(PERSON_B), weight: { value: 80.4, day: "2026-01-15" } }]); // Es gäbe also etwas zu sehen.
+      for (const person of [PERSON_A, PERSON_C, null]) await nothing(person); // fremd, nur eingeladen, ohne Anmeldung
+      await db.query("insert into public.friendships (person_a, person_b, requested_by, accepted_at) values ($1, $2, $1, now())", [PERSON_A, PERSON_B]);
+      await nothing(PERSON_A);
+      await addA(false);
+      await nothing(PERSON_A);
+      // Eine eigene Gruppe, auch zusammen mit B, öffnet nur sich selbst und nur ihre eigenen Messwerte.
+      await db.exec("delete from public.group_members where joined_at is null");
+      await db.query("insert into public.groups (id, name, metrics) values ($1, 'Eigene Gruppe', '{steps}')", [NEW_GROUP]);
+      await db.query("insert into public.group_members (group_id, person_id, slot, joined_at) values ($1, $2, 1, now()), ($1, $3, 2, now())", [NEW_GROUP, PERSON_A, PERSON_B]);
+      expect(await compare(PERSON_A)).toBeNull();
+      expect((await compare(PERSON_A, NEW_GROUP)) as Row[]).toEqual([PERSON_A, PERSON_B].map((person) => ({ id: idOf(person), steps: expect.any(Object) })));
     },
   };
 

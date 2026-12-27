@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { useOpenRequests } from "../freunde/offen";
 import { activeArea, areas } from "./bereiche";
 import styles from "./rahmen.module.css";
 import { Icon, Mark } from "./symbole";
@@ -24,10 +25,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const current = areas.findIndex((area) => area === activeArea(path));
   // Die Markierung wandert sofort beim Antippen, nicht erst mit der Antwort des Servers.
   const [chosen, setChosen] = useState<number>();
+  const signedOut = path === "/anmelden";
+  const [open, setOpen] = useOpenRequests(path, signedOut);
   const [lastPath, setLastPath] = useState(path);
   if (lastPath !== path) {
     setLastPath(path);
     setChosen(undefined);
+    if (signedOut) setOpen(0); // Danach meldet sich vielleicht jemand anderes an.
   }
   const marked = chosen ?? current;
 
@@ -40,7 +44,6 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("pageshow", forget);
   }, []);
 
-  const signedOut = path === "/anmelden";
   return (
     <>
       {!signedOut && (
@@ -53,8 +56,8 @@ export function Shell({ children }: { children: ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  // Bereiche ohne eigene Werte liegen schon bereit und öffnen sofort. „Heute“ soll immer frisch sein.
-                  prefetch={href === "/" ? undefined : true}
+                  // Bereiche ohne eigene Werte liegen schon bereit und öffnen sofort. „Heute“ und die Gruppen unter „Wir“ sollen immer frisch sein.
+                  prefetch={href === "/" || href === "/wir" ? undefined : true}
                   aria-current={index === current ? "page" : undefined}
                   data-marked={index === marked || undefined}
                   onClick={(event) => !(event.metaKey || event.ctrlKey || event.shiftKey) && setChosen(index)}
@@ -63,7 +66,12 @@ export function Shell({ children }: { children: ReactNode }) {
                 </Link>
               ))}
             </nav>
-            <Link className={styles.account} href="/konto" aria-label="Konto" aria-current={path === "/konto" ? "page" : undefined}><Icon name="person" /></Link>
+            <div className={styles.tools}>
+              <Link href="/wir/freunde" aria-label={open === 0 ? "Freunde" : `Freunde, ${open === 1 ? "eine offene Anfrage oder Einladung" : `${open} offene Anfragen oder Einladungen`}`} aria-current={path === "/wir/freunde" ? "page" : undefined}>
+                <Icon name="people" />{open > 0 && <span className={styles.dot} />}
+              </Link>
+              <Link href="/konto" aria-label="Konto" aria-current={path === "/konto" ? "page" : undefined}><Icon name="person" /></Link>
+            </div>
           </header>
         </>
       )}
