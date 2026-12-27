@@ -9,8 +9,8 @@ import { Icon, type IconName } from "./symbole";
  * Knopf, der ein Blatt für eine kurze Aufgabe öffnet. Esc, „Schließen“ und Tippen daneben schließen es.
  * `round` zeigt nur das Symbol, `row` macht eine ganze Zeile zum Knopf. Der Inhalt beginnt bei jedem Öffnen neu.
  */
-export function Sheet({ label, icon, look, round, row, rowClass, title, children }: {
-  label: string; icon?: IconName; look?: "primary" | "secondary" | "plain"; round?: boolean; row?: ReactNode; rowClass?: string; title: string; children: ReactNode;
+export function Sheet({ label, icon, look, round, row, rowClass, late, title, children }: {
+  label: string; icon?: IconName; look?: "primary" | "secondary" | "plain"; round?: boolean; row?: ReactNode; rowClass?: string; /** Schwerer Inhalt entsteht erst beim ersten Öffnen, in Zeilen immer. */ late?: boolean; title: string; children: ReactNode;
 }) {
   const id = useId();
   const opener = useRef<HTMLButtonElement>(null);
@@ -35,7 +35,7 @@ export function Sheet({ label, icon, look, round, row, rowClass, title, children
             <button type="button" className={styles.round} aria-label="Schließen" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
           </div>
           {/* In langen Listen entsteht der Inhalt erst beim ersten Öffnen. */}
-          {(!row || opened > 0) && <Fragment key={opened}>{children}</Fragment>}
+          {(!(row || late) || opened > 0) && <Fragment key={opened}>{children}</Fragment>}
         </div>
       </dialog>
     </>

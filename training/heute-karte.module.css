@@ -1,0 +1,91 @@
+/* „Training heute“ auf der Startseite. Bühne, Figur und Knopf kommen aus training.module.css. */
+
+.today[data-kind="done"] {
+  background-image: radial-gradient(90% 60% at 50% 42%, #17402b 0%, transparent 100%), linear-gradient(#0b1511, #15111f);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+/* px: Sieben Tage müssen auch bei großer Schrift nebeneinander passen. */
+.week span {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  color: #cfc8dd;
+  font-size: min(0.8125rem, 18px);
+  hyphens: none;
+}
+
+.week span[data-now] {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.week i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+
+.week i:not([data-state])::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #5d5275;
+  content: "";
+}
+
+.week i[data-state="geplant"] {
+  border-color: #ff7a35;
+}
+
+.week span[data-now] i[data-state="geplant"] {
+  box-shadow: 0 0 0 3px #15111f, 0 0 0 5px #ffffff;
+}
+
+.week i[data-state="trainiert"] {
+  background-color: #3fc46f;
+  color: #0b1511;
+}
+
+.week svg {
+  width: 18px;
+  height: 18px;
+}
+
+.quiet {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: #8d82a6;
+  text-underline-offset: 4px;
+}
+
+.quiet:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .week i[data-state="trainiert"] {
+    border-color: Highlight;
+  }
+
+  .week i:not([data-state])::before {
+    background-color: CanvasText;
+  }
+}

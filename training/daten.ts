@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { localDay } from "../diagramme/zeitraum";
 import { type Goals, portion } from "../ernaehrung/protokoll";
 import { getGoals, getLog } from "../ernaehrung/protokoll-daten";
@@ -7,6 +8,7 @@ import { getValues } from "../heute/werte";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import type { Nutrients } from "../ernaehrung/naehrwerte";
+import { type Own, readOwn } from "./eigene";
 import type { Workout } from "./eingabe";
 import { type Progress, progressOf } from "./fortschritt";
 import type { Body } from "./kalorien";
@@ -41,8 +43,8 @@ export async function getBody(person: string): Promise<Body | null> {
   }
 }
 
-/** Die letzten 50 Trainings, das neueste zuerst. Bei einer Störung `null`: Trainieren geht auch dann. */
-export async function getWorkouts(): Promise<Workout[] | null> {
+/** Die letzten 50 Trainings, das neueste zuerst. Bei einer Störung `null`: Trainieren geht auch dann. Je Aufruf der Seite nur einmal. */
+export const getWorkouts = cache(async (): Promise<Workout[] | null> => {
   try {
     const supabase = await getAuthClient();
     const { data, error } = await answerInTime(Promise.resolve(
@@ -54,7 +56,7 @@ export async function getWorkouts(): Promise<Workout[] | null> {
     console.error("Trainings nicht lesbar:", (error as { code?: string })?.code ?? "keine Antwort");
     return null;
   }
-}
+});
 
 /** Eigene Pläne, der neueste zuerst. Übungen, die es nicht mehr gibt, fallen weg. */
 export const getPlans = () => orNull("Trainingspläne", async (): Promise<Plan[]> => {
@@ -67,13 +69,21 @@ export const getPlans = () => orNull("Trainingspläne", async (): Promise<Plan[]
   });
 });
 
-export const getTrainingGoals = () => orNull("Trainingsziele", async (): Promise<TrainingGoals | null> => {
+/** Eigene Übungen, die neueste zuerst, auch die aus der Liste genommenen. Je Aufruf der Seite nur einmal. */
+export const getOwnExercises = cache(() => orNull("Eigene Übungen", async (): Promise<Own[]> => {
+  const supabase = await getAuthClient();
+  const { data, error } = await answerInTime(Promise.resolve(supabase.from("training_exercises").select("key, name, hidden").order("created_at", { ascending: false }).order("key")));
+  if (error) throw error;
+  return (data as Own[]).filter(({ key }) => readOwn(key));
+}));
+
+export const getTrainingGoals = cache(() => orNull("Trainingsziele", async (): Promise<TrainingGoals | null> => {
   const supabase = await getAuthClient();
   const { data, error } = await answerInTime(Promise.resolve(supabase.from("training_goals").select("goal, steps, runs, run_minutes")));
   if (error) throw error;
   const row = data[0];
   return row ? { goal: row.goal, steps: row.steps, runs: row.runs, runMinutes: row.run_minutes } : null;
-});
+}));
 
 /** Ein Jahr und etwas Luft. Mehr als 1000 Trainings liest die Datenbank nicht auf einmal. */
 const HISTORY = 372 * 86_400_000;
@@ -91,6 +101,14 @@ export const getProgress = (exercise?: string) => orNull("Verlauf der Übungen",
 /** Ziele der Ernährung. `null` heißt Störung, einzelne leere Werte heißen: kein Ziel. */
 export const getFoodGoals = () => orNull("Ernährungsziele", getGoals);
 
+/** Das Gewicht der letzten 30 Tage. */
+export const getWeights = (person: string) => orNull("Körpergewicht", async (): Promise<DayValue[]> => {
+  const supabase = await getAuthClient();
+  const { data, error } = await answerInTime(Promise.resolve(supabase.from("weight_entries").select("day, weight").eq("person_id", person).gte("day", shiftDay(localDay(new Date(), "Europe/Berlin"), -30)).order("day")));
+  if (error) throw error;
+  return data.map(({ day, weight }) => ({ day, value: weight }));
+});
+
 export type Eaten = { occurredAt: string; timeZone: string; nutrients: Nutrients };
 /** Was die Kacheln neben den Trainings zeigen. Jeder Teil fehlt für sich, wenn er nicht zu laden ist. */
 export type Board = { food: Eaten[] | null; foodGoals: Goals | null; steps: DayValue[] | null; weights: DayValue[] | null };
@@ -100,12 +118,7 @@ export async function getBoard(person: string): Promise<Board> {
     orNull("Tagesprotokoll", async () => (await getLog(today)).filter(({ water }) => !water).map(({ occurredAt, timeZone, nutrients, amount }) => ({ occurredAt, timeZone, nutrients: portion(nutrients, amount) }))),
     getFoodGoals(),
     orNull("Schritte", async () => (await getValues()).steps),
-    orNull("Körpergewicht", async () => {
-      const supabase = await getAuthClient();
-      const { data, error } = await answerInTime(Promise.resolve(supabase.from("weight_entries").select("day, weight").eq("person_id", person).gte("day", shiftDay(today, -30)).order("day")));
-      if (error) throw error;
-      return data.map(({ day, weight }) => ({ day, value: weight }));
-    }),
+    getWeights(person),
   ]);
   return { food, foodGoals, steps, weights };
 }

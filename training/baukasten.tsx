@@ -8,14 +8,16 @@ import { Choices } from "../ui/auswahl";
 import { Sheet } from "../ui/blatt";
 import { Icon } from "../ui/symbole";
 import { deletePlan, savePlan } from "./aktionen";
+import { OwnForm } from "./eigene-formular";
 import { Body as BodyFigure } from "./figur";
 import { useRemembered } from "./gemerkt";
 import { planLoad, topMuscles } from "./last";
 import { type Muscle, muscleKeys, muscles } from "./muskeln";
+import { useCatalog, useNames } from "./namen";
 import { MAX_DAYS, MAX_ITEMS, NAME, type Plan, type PlanDay, addItem, limits, parseDraft, parsePlan } from "./plaene";
 import { PATH, type PlanItem, amountText, minutesOf, partsOf, programs } from "./programme";
 import styles from "./training.module.css";
-import { type Exercise, catalog, equipment, exerciseOf, findExercises } from "./uebungen";
+import { type Exercise, equipment, exerciseOf, findExercises } from "./uebungen";
 
 const time = (seconds: number) => (seconds >= 60 && seconds % 60 === 0 ? `${seconds / 60} Min.` : seconds > 60 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} Min.` : `${seconds} Sek.`);
 const blank = (count: number): PlanDay => ({ name: `Tag ${count}`, items: [] });
@@ -69,8 +71,10 @@ function Picker({ used, onAdd }: { used: string[]; onAdd: (exercise: string) => 
   const [muscle, setMuscle] = useState<Muscle | "">("");
   const [bodyOnly, setBodyOnly] = useState(false);
   const [added, setAdded] = useState<string>();
-  const found = findExercises(catalog, { text, muscles: muscle ? [muscle] : [], bodyOnly });
+  const [making, setMaking] = useState(false);
+  const found = findExercises(useCatalog(), { text, muscles: muscle ? [muscle] : [], bodyOnly });
   const full = used.length >= MAX_ITEMS;
+  if (making) return <OwnForm text={found.length ? "" : text} onCancel={() => setMaking(false)} onDone={(key, name) => { onAdd(key); setAdded(name); setText(""); setMaking(false); }} />;
   return (
     <div className={styles.picker}>
       <div className={styles.filter}>
@@ -82,6 +86,7 @@ function Picker({ used, onAdd }: { used: string[]; onAdd: (exercise: string) => 
         <label className={styles.only}><input type="checkbox" checked={bodyOnly} onChange={(event) => setBodyOnly(event.target.checked)} />Ohne Geräte</label>
       </div>
       <p className={styles.found} role="status">{full ? `Mehr als ${MAX_ITEMS} Übungen passen nicht in ein Training.` : added ? `${added} ist drin.` : found.length === 1 ? "1 Übung" : `${found.length} Übungen`}</p>
+      {!full && <Actions><Button icon="add" onClick={() => setMaking(true)}>Eigene Übung anlegen</Button></Actions>}
       <ul role="list" aria-label="Übungen zum Hinzufügen" className={styles.steps}>
         {found.map(({ key, name, equipment: tool, main }) => {
           const inside = used.includes(key);
@@ -102,6 +107,7 @@ function Picker({ used, onAdd }: { used: string[]; onAdd: (exercise: string) => 
 /** Eigenen Plan bauen oder ändern. Bis zum Speichern liegt der Entwurf auf dem Gerät und übersteht Neuladen. */
 export function PlanForm({ person, plan }: { person: string; plan: Plan | null }) {
   const router = useRouter();
+  const nameOf = useNames();
   const [fresh] = useState((): Plan => plan ?? { id: crypto.randomUUID(), name: "", days: [blank(1)] });
   const [draft, remember] = useRemembered(`entwurf-${plan?.id ?? "neu"}`, person, parseDraft);
   const [shown, setShown] = useState(0);
@@ -119,6 +125,13 @@ export function PlanForm({ person, plan }: { person: string; plan: Plan | null }
   const change = (next: Partial<Plan>) => remember({ ...now, ...next });
   const changeDay = (next: Partial<PlanDay>) => change({ days: now.days.with(at, { ...day, ...next }) });
   const move = (index: number, by: 1 | -1) => day.items[index + by] && changeDay({ items: day.items.with(index, day.items[index + by]!).with(index + by, day.items[index]!) });
+  /** Eine eigene Übung kommt erst nach dem Speichern an. Bis dahin kann sich der Entwurf geändert haben, deshalb zählt der von jetzt. */
+  const add = (exercise: string) => remember((stored) => {
+    const plan = stored ?? fresh;
+    const target = plan.days[at];
+    if (!target || target.items.length >= MAX_ITEMS || target.items.some((item) => item.exercise === exercise)) return stored;
+    return { ...plan, days: plan.days.with(at, { ...target, items: addItem(target.items, exercise) }) };
+  });
   const empty = now.days.every(({ items }) => !items.length);
 
   const save = () => {
@@ -173,7 +186,7 @@ export function PlanForm({ person, plan }: { person: string; plan: Plan | null }
         {day.items.length > 0 && (
           <ol role="list" aria-label="Übungen im Training" className={styles.steps}>
             {day.items.map((item, index) => {
-              const exercise = exerciseOf(item.exercise)!;
+              const exercise = { ...exerciseOf(item.exercise)!, name: nameOf(item.exercise) };
               if (sorting) return (
                 <li key={item.exercise} className={styles.sort}>
                   <span className={styles.stepName}>{exercise.name}</span>
@@ -186,7 +199,7 @@ export function PlanForm({ person, plan }: { person: string; plan: Plan | null }
           </ol>
         )}
         <Actions>
-          <Sheet icon="add" label="Übung hinzufügen" title="Übung hinzufügen"><Picker used={day.items.map(({ exercise }) => exercise)} onAdd={(exercise) => changeDay({ items: addItem(day.items, exercise) })} /></Sheet>
+          <Sheet icon="add" label="Übung hinzufügen" title="Übung hinzufügen"><Picker used={day.items.map(({ exercise }) => exercise)} onAdd={add} /></Sheet>
           {day.items.length > 1 && <Button onClick={() => setSorting(!sorting)}>{sorting ? "Fertig sortiert" : "Reihenfolge ändern"}</Button>}
           {now.days.length > 1 && <Button look="plain" onClick={() => { if (day.items.length && !window.confirm(`„${day.name}“ aus dem Plan nehmen?`)) return; change({ days: now.days.toSpliced(at, 1) }); setShown(Math.max(at - 1, 0)); }}>Training entfernen</Button>}
         </Actions>

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../ui/symbole";
 import { moves } from "./bewegungen";
+import { isOwn } from "./eigene";
+import { Body } from "./figur";
 import { exerciseLoad } from "./last";
 import styles from "./training.module.css";
 import { type Exercise } from "./uebungen";
@@ -16,8 +18,12 @@ const useCalm = () => useSyncExternalStore((update) => {
   return () => query.removeEventListener("change", update);
 }, () => matchMedia(CALM).matches, () => true);
 
-/** Macht die Übung vor, im Video oder mit der Figur. Läuft von selbst, außer jemand möchte weniger Bewegung. */
-export function Demo({ exercise }: { exercise: Exercise }) {
+/** Macht die Übung vor. Zu eigenen gibt es kein Bild, dann leuchten die Muskeln, die arbeiten. */
+export const Demo = ({ exercise }: { exercise: Exercise }) =>
+  isOwn(exercise.key) ? <div className={styles.figure}><Body load={exerciseLoad(exercise)} /></div> : <Shown exercise={exercise} />;
+
+/** Im Video oder mit der Figur. Läuft von selbst, außer jemand möchte weniger Bewegung. */
+function Shown({ exercise }: { exercise: Exercise }) {
   const calm = useCalm();
   const [choice, setChoice] = useState<boolean>();
   const playing = choice ?? !calm;

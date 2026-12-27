@@ -5,7 +5,8 @@ import { ButtonLink, Empty, List, Row } from "../ui/bausteine";
 /** Zeigt, ob der Kurzbefehl arbeitet. Alle Übertragungen stehen unter „Konto“. */
 export async function LastTransfer() {
   const last = (await getOverview()).transfers[0];
-  if (!last && (await getWatch()) === "garmin") {
+  // Ist die Uhr nicht zu laden, reicht der allgemeine Hinweis.
+  if (!last && (await getWatch().catch(() => undefined)) === "garmin") {
     return (
       <Empty icon="sync" title="Garmin ist noch nicht verbunden" action={<ButtonLink look="primary" href="/eintragen">Zu Eintragen</ButtonLink>}>
         Bis dahin kannst du unter „Eintragen“ schon loslegen.

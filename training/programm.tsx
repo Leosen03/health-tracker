@@ -21,6 +21,7 @@ import { Tiles } from "./kacheln";
 import { RunSheet } from "./lauf";
 import { muscleSets, planLoad, topMuscles } from "./last";
 import { type Muscle, muscles } from "./muskeln";
+import { useNames } from "./namen";
 import { type Plan, toProgram } from "./plaene";
 import { PATH, type Part, amountText, dayHref, daysOf, findDay, minutesOf, partsOf, programs, startHref } from "./programme";
 import { useOutbox } from "./senden";
@@ -33,6 +34,7 @@ import { nextSlot, rotationOf, sessionOf, weekPlan, weekdayOf, weekdays } from "
 const number = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
 
 function Steps({ parts, from, numbered, workouts, today }: { parts: Part[]; from: string; numbered?: boolean; workouts?: Workout[]; today?: string }) {
+  const nameOf = useNames();
   const now = new Date(`${today}T23:59:59Z`);
   return (
     <ol role="list" className={styles.steps}>
@@ -43,7 +45,7 @@ function Steps({ parts, from, numbered, workouts, today }: { parts: Part[]; from
           <Link href={`${PATH}/uebungen/${exercise.key}?von=${from}`}>
             {numbered && <span className={styles.number} aria-hidden="true">{index + 1}</span>}
             <span className={styles.stepText}>
-              <span className={styles.stepName}>{exercise.name}</span>
+              <span className={styles.stepName}>{nameOf(exercise.key)}</span>
               <span className={styles.stepAmount}>{amountText(item, exercise)}</span>
               {advice?.change ? <span className={styles.stepAdvice} data-less={advice.change < 0 || undefined}><Icon name={advice.change > 0 ? "up" : "down"} />{adviceText(advice)}</span> : null}
             </span>

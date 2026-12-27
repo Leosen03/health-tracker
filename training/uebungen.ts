@@ -1,3 +1,4 @@
+import { readOwn } from "./eigene";
 import type { Muscle } from "./muskeln";
 
 export const equipment = {
@@ -137,7 +138,8 @@ export const catalog: Exercise[] = [
 ];
 
 const byKey = new Map(catalog.map((exercise) => [exercise.key, exercise]));
-export const exerciseOf = (key: string) => byKey.get(key);
+/** Aus dem Katalog oder selbst angelegt. Den Namen eigener Übungen kennt nur `useNames`. */
+export const exerciseOf = (key: string) => byKey.get(key) ?? readOwn(key);
 
 /** Ohne Groß- und Kleinschreibung, ohne Punkte über Umlauten. */
 const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");

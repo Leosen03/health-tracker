@@ -86,12 +86,12 @@ test("neue Messung: Vergleich, Plus und Minus, und kein Feld ragt über ein ande
   await dialog(page).getByText("Fotos und Umfänge").click();
   for (const width of [320, 393, 1280]) {
     await page.setViewportSize({ width, height: 700 });
-    const outside = await dialog(page).evaluate((sheet) => {
+    // Direkt nach der Änderung ordnet Safari noch neu an, deshalb wird nachgemessen. Ragt ein Feld wirklich heraus, bleibt es dabei.
+    await expect.poll(() => dialog(page).evaluate((sheet) => {
       const edge = sheet.getBoundingClientRect();
       const boxes = [...sheet.querySelectorAll("input:not([type=file]), button, h2")].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
       return boxes.filter((a, i) => a.left < edge.left || a.right > edge.right || boxes.slice(i + 1).some((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length;
-    });
-    expect(outside, `${width} px`).toBe(0);
+    }), { message: `${width} px` }).toBe(0);
   }
   await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
   await expect(dialog(page)).toBeHidden();
