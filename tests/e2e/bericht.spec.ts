@@ -29,18 +29,23 @@ async function device(request: APIRequestContext, email: string) {
   };
 }
 
-/** 20 gewöhnliche Tage und die letzte Nacht mit Phasen, im Winter von 23 bis 6:20 Uhr. */
+/**
+ * 20 gewöhnliche Tage und die letzte Nacht mit Phasen, im Winter von 23 bis 4:50 Uhr. Gibt Einschlafen und Aufwachen zurück.
+ * Läuft der Test nachts, liegt sie früher: Schlaf aus der Zukunft nimmt der Empfang nicht an. Unter sechs Stunden passt sie auch um Mitternacht hinter 18 Uhr.
+ */
 async function sendNight(request: APIRequestContext, key: string) {
   const day = today();
-  const start = Date.parse(`${shiftDay(day, -1)}T22:00:00Z`);
+  const length = 350;
+  const start = Math.min(Date.parse(`${shiftDay(day, -1)}T22:00:00Z`), Math.floor(Date.now() / 60_000 - length) * 60_000);
   const at = (minutes: number) => new Date(start + minutes * 60_000).toISOString();
-  const sleepSegments = ([["core", 0, 120], ["deep", 120, 210], ["awake", 210, 230], ["core", 230, 350], ["rem", 350, 440]] as const).map(([phase, from, to]) => ({ phase, start: at(from), end: at(to) }));
+  const sleepSegments = ([["core", 0, 90], ["deep", 90, 170], ["awake", 170, 190], ["core", 190, 280], ["rem", 280, length]] as const).map(([phase, from, to]) => ({ phase, start: at(from), end: at(to) }));
   const dailyMetrics = Array.from({ length: 21 }, (_, ago) => shiftDay(day, -ago)).flatMap((of) => [
-    { day: of, metric: "sleep_minutes", value: 420 }, { day: of, metric: "resting_hr", value: of === day ? 50 : 55 }, { day: of, metric: "hrv_sdnn", value: 60 },
+    { day: of, metric: "sleep_minutes", value: 330 }, { day: of, metric: "resting_hr", value: of === day ? 50 : 55 }, { day: of, metric: "hrv_sdnn", value: 60 },
     ...(of === day ? [] : [{ day: of, metric: "steps", value: 8123 }]),
   ]);
   const answer = await request.post("/api/ingest", { data: { ...packet, dailyMetrics, sleepSegments }, headers: { authorization: `Bearer ${key}` } });
   expect(answer.status()).toBe(200);
+  return [clock(at(0)), clock(at(length))] as const;
 }
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", minute: "2-digit" }).replace(/^0(\d)/, "$1");
 
@@ -61,16 +66,15 @@ test("ein neues Konto sieht beide Seiten ohne erfundene Werte", async ({ page })
 
 test("Morgenbericht mit Nacht, Erholung und dem, was gestern war", async ({ page, request }) => {
   const email = await signIn(page);
-  await sendNight(request, await createKey(page));
+  const [asleep, awake] = await sendNight(request, await createKey(page));
   const [other, yesterday] = [await device(request, email), shiftDay(today(), -1)];
   await other.habit("Dehnen", yesterday);
   await other.entry(`${yesterday}T12:00:00Z`, { mood: 4, caffeine_mg: 90, note: "Nur für mich" });
   await page.goto("/morgen");
 
-  const [asleep, awake] = [clock(`${yesterday}T22:00:00Z`), clock(`${today()}T05:20:00Z`)];
   await expect(page.getByRole("img", { name: `Nacht von ${asleep} bis ${awake} Uhr` })).toBeVisible();
   await expect(page.getByText("geschlafen, wie sonst")).toBeVisible();
-  await expect(rows(page, "Letzte Nacht")).toHaveText([/Erholung.*Ruhigerer Puls\..*Gut/, /Phasen.*Tief 1:30, REM 1:30, Kern 4:00/]);
+  await expect(rows(page, "Letzte Nacht")).toHaveText([/Erholung.*Ruhigerer Puls\..*Gut/, /Phasen.*Tief 1:20, REM 1:10, Kern 3:00/]);
   await expect(rows(page, "Gestern")).toHaveText([/Schritte.*8\.123/, /Gewohnheiten.*Dehnen.*1 abgehakt/, /Stimmung.*gut/, /Koffein.*90 mg/]);
   await expect(page.getByText("Nur für mich")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Heute abhaken" })).toBeVisible();
