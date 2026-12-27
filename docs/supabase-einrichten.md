@@ -350,7 +350,7 @@ Freigaben stehen absichtlich nicht in der Sicherung. Nach dem Zurückspielen in 
 
 ## 24. Trainingspläne und Trainingsziele (4.1, 4.3)
 
-**Noch in keinem Projekt ausgeführt.** Erst in `health-test`, dann in `health-echt`, jeweils nach den Dateien aus den Abschnitten 21 bis 23 und vor dem Veröffentlichen der App. Vorher mit der bisher eingerichteten Sicherung sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270111000000_trainingsplaene.sql` im SQL Editor ausführen. Die Datei legt zwei leere Tabellen an, erlaubt bei Trainings das dritte Ziel „Halten“ und ergänzt „Herunterladen“ und „Löschen“. Gespeicherte Werte ändert sie nicht.
+**Am 27.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert, nicht noch einmal ausführen.** Nach den Dateien aus den Abschnitten 21 bis 23 und vor dem Veröffentlichen der App. Vorher mit der bisher eingerichteten Sicherung sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270111000000_trainingsplaene.sql` im SQL Editor ausführen. Die Datei legt zwei leere Tabellen an, erlaubt bei Trainings das dritte Ziel „Halten“ und ergänzt „Herunterladen“ und „Löschen“. Gespeicherte Werte ändert sie nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `8`, `true`, `true`, `true`, `false`, `false`:
 
