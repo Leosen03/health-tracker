@@ -161,3 +161,53 @@
 .detail {
   color: var(--label-2);
 }
+
+/* Häkchen: Die ganze Zeile ist antippbar. */
+.form .check {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  min-height: 2.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.form .check input {
+  flex: none;
+  width: 1.5rem;
+  min-height: 0;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.form .hint {
+  margin: -0.875rem 0 1.25rem;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.page .choices {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choices a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.fields {
+  min-width: 0;
+  margin-right: 0;
+  margin-left: 0;
+  padding: 0;
+  border: 0;
+}

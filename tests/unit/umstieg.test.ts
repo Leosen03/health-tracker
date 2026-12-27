@@ -7,11 +7,20 @@ import { createDatabase, queryAs } from "../support/supabase";
 // Gruppen lösen die alten Freigaben ab (6.13). Erfundene Personen und Werte.
 const PERSON_A = "00000000-0000-4000-8000-00000000000a";
 const PERSON_B = "00000000-0000-4000-8000-00000000000b";
+const PERSON_C = "00000000-0000-4000-8000-00000000000c";
+const ENDED = "20270115000000_freigaben_entfallen";
+const ACCESS = "20270116000000_zugang";
 const read = (file: string) => readFileSync(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), "utf8");
 
 let db: PGlite;
 const as = async (person: string, sql: string) => (await queryAs(db, "authenticated", { sub: person, role: "authenticated", aal: "aal1" }, sql)).rows;
 const definitions = async () => (await db.query("select pg_get_functiondef(oid) as text from pg_proc where proname in ('export_my_data', 'delete_my_data') order by proname")).rows;
+/** Der Stand vorher: die alte Datei und was seither zu „Herunterladen“ und „Löschen“ dazukam. Den Zugang mit Einladungscode (6.14) gibt es dann noch nicht. */
+const goBack = async () => {
+  await db.exec("drop table public.invite_codes, public.consents; drop function public.redeem_invite_code(text), public.release_invite_code(text), public.limit_open_invite_codes()");
+  await db.exec(read("20270109000000_freigaben"));
+  for (const file of ["20270110000000_trainings", "20270111000000_trainingsplaene", "20270112000000_eigene_uebungen_startseite", "20270113000000_freunde", "20270114000000_gruppen"]) await db.exec(read(file).slice(read(file).lastIndexOf("do $do$")));
+};
 /** Der Schalter, mit dem die alte Regel fremde Tageswerte zeigte. Umlegen kann ihn jeder. */
 const FOREIGN = "with s as materialized (select set_config('app.shared', 'on', true)) select value from s, public.daily_metrics where person_id <> public.current_person()";
 
@@ -21,22 +30,46 @@ beforeAll(async () => {
 });
 afterAll(() => db.close());
 
-test("bestehende Freigaben enden mit dem Umstieg, und kein Wert geht verloren", async () => {
+// Der Zugang muss da sein, bevor die App online geht, die alten Freigaben entfallen erst danach. Ein neues Projekt führt beide nach dem Datum aus. Das Ergebnis ist dasselbe.
+test.each([["vorher", [ACCESS, ENDED]], ["nachher", [ENDED, ACCESS]]])("bestehende Freigaben enden mit dem Umstieg, und kein Wert geht verloren, der Zugang kommt %s", async (_, files) => {
   const before = await definitions();
-  // Der Stand vorher: die alte Datei und was seither zu „Herunterladen“ und „Löschen“ dazukam.
-  await db.exec(read("20270109000000_freigaben"));
-  for (const file of ["20270110000000_trainings", "20270111000000_trainingsplaene", "20270112000000_eigene_uebungen_startseite", "20270113000000_freunde", "20270114000000_gruppen"]) await db.exec(read(file).slice(read(file).lastIndexOf("do $do$")));
+  await goBack();
+  expect(await definitions()).not.toEqual(before);
   await as(PERSON_A, "insert into public.shares (metric) values ('steps')");
   expect(await as(PERSON_B, FOREIGN)).toEqual([{ value: 1000 }]); // Gegenprobe: Vorher war etwas zu sehen.
 
-  await db.exec(read("20270115000000_freigaben_entfallen"));
+  for (const file of files) await db.exec(read(file));
   expect(await as(PERSON_B, FOREIGN)).toEqual([]);
   await expect(as(PERSON_B, "select public.shared_values('2026-01-01', '2026-01-31')")).rejects.toThrow("does not exist");
   await expect(as(PERSON_A, "select * from public.shares")).rejects.toThrow("does not exist");
   expect((await db.query("select person_id, value from public.daily_metrics order by value")).rows).toEqual([{ person_id: PERSON_A, value: 1000 }, { person_id: PERSON_B, value: 2000 }]);
   expect(await definitions()).toEqual(before);
-  await db.exec(read("20270115000000_freigaben_entfallen")); // Noch einmal schadet nicht.
+  await db.exec(read(ENDED)); // Noch einmal schadet nicht.
   expect(await definitions()).toEqual(before);
+});
+
+test("zwischen beiden Dateien nehmen „Herunterladen“ und „Löschen“ alte Freigaben und neuen Zugang mit", async () => {
+  await goBack();
+  await db.exec(read(ACCESS));
+  for (const person of [PERSON_A, PERSON_C]) {
+    await as(person, "insert into public.shares (metric) values ('steps')");
+    await as(person, "insert into public.consents (version) values ('2027-01-01')");
+    await as(person, `insert into public.invite_codes (code_hash) values ('${person.slice(-1).repeat(64)}')`);
+  }
+  const exported = async (person: string) => ((await as(person, "select public.export_my_data() as data")) as [{ data: Record<string, unknown[]> }])[0].data;
+  expect(await exported(PERSON_C)).toMatchObject({ shares: [{ metric: "steps" }], consents: [{ version: "2027-01-01" }], invite_codes: [{ code_hash: "c".repeat(64) }] });
+  await as(PERSON_C, "select public.delete_my_data()");
+  expect(await exported(PERSON_C)).toMatchObject({ shares: [], consents: [], invite_codes: [] });
+
+  await db.exec(read(ENDED));
+  expect(await exported(PERSON_A)).toMatchObject({ daily_metrics: [{ value: 1000 }], consents: [{ version: "2027-01-01" }], invite_codes: [{ code_hash: "a".repeat(64) }] });
+});
+
+test.each([["export_my_data", "jsonb"], ["delete_my_data", "void"]])("fehlt in %s die Stelle zum Ergänzen, bricht die Datei für den Zugang ab, statt ihn auszulassen", async (name, returns) => {
+  const before = (await definitions()) as { text: string }[];
+  await db.exec(`create or replace function public.${name}() returns ${returns} language sql as 'select null::${returns}'`);
+  await expect(db.exec(read(ACCESS).slice(read(ACCESS).lastIndexOf("do $do$")))).rejects.toThrow(`${name}: Stelle für invite_codes fehlt`);
+  for (const { text } of before) await db.exec(text);
 });
 
 test("„Herunterladen“ und „Löschen“ laufen ohne die alte Tabelle", async () => {

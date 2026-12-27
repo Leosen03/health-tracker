@@ -8,7 +8,7 @@ const HEADERS = { "cache-control": "private, no-store" };
 /** Alle eigenen Daten als Datei. Welche das sind, entscheidet die Datenbank anhand der Anmeldung. */
 export async function GET() {
   try {
-    const { email } = await requirePerson();
+    const { email } = await requirePerson({ withoutConsent: true });
     const supabase = await getAuthClient();
     const { data, error } = await supabase.rpc("export_my_data");
     if (error) throw error;

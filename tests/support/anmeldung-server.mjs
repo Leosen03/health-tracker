@@ -2,6 +2,7 @@
 // Konten entstehen beim ersten Anmelden, das Passwort ist für alle gleich.
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
+import { CONSENT_VERSION } from "../../konto/einwilligung.ts";
 import { createDatabase, restAs, supabaseFetch } from "./supabase.ts";
 
 const PORT = Number(process.argv[2]);
@@ -10,7 +11,7 @@ const PASSWORD = "richtiges-passwort";
 const database = await createDatabase();
 const asServer = supabaseFetch(database, "sb_secret_test");
 
-const users = new Map(); // E-Mail -> { id, email }
+const users = new Map(); // E-Mail -> { id, email, consent }
 const tokens = new Map(); // Zugriffstoken -> { user, id }
 const refreshTokens = new Map(); // Erneuerungstoken -> { user, id }, id ist die Sitzung eines Geräts
 
@@ -20,7 +21,7 @@ function createSession(user, id = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
   // „kurz-…“ bekommt fast abgelaufene Tokens, damit die App sie bei jedem Aufruf erneuern muss.
   const lifetime = user.email.includes("kurz-") ? 5 : 3600;
-  const claims = { sub: user.id, email: user.email, role: "authenticated", aal: "aal1", iat: now, exp: now + lifetime, jti: randomUUID() };
+  const claims = { sub: user.id, email: user.email, role: "authenticated", aal: "aal1", app_metadata: metadata(user), iat: now, exp: now + lifetime, jti: randomUUID() };
   const access_token = `${encode({ alg: "HS256", typ: "JWT" })}.${encode(claims)}.${encode("test")}`;
   const refresh_token = randomUUID();
   tokens.set(access_token, { user, id });
@@ -55,7 +56,8 @@ function searchFoods(query) {
   ] }];
 }
 
-const describe = ({ id, email }) => ({ id, email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" });
+const metadata = ({ consent }) => (consent ? { consent } : {});
+const describe = ({ id, email, consent }) => ({ id, email, aud: "authenticated", role: "authenticated", app_metadata: metadata({ consent }), user_metadata: {}, created_at: "2026-01-01T00:00:00Z" });
 
 const server = createServer(async (request, response) => {
   const chunks = [];
@@ -85,6 +87,20 @@ const server = createServer(async (request, response) => {
     const text = await answer.text();
     return send(answer.status, text ? JSON.parse(text) : undefined);
   }
+  // Verwaltung der Konten, nur mit dem Schlüssel des Servers: anlegen und die Einwilligung vermerken.
+  if (request.headers.apikey === "sb_secret_test" && route === "POST /admin/users") {
+    if (body.email.startsWith("unklar")) return fail(500, "unexpected_failure");
+    if (users.has(body.email)) return fail(422, "email_exists");
+    users.set(body.email, { id: randomUUID(), email: body.email });
+    return send(200, describe(users.get(body.email)));
+  }
+  if (request.headers.apikey === "sb_secret_test" && route.startsWith("PUT /admin/users/")) {
+    const user = [...users.values()].find(({ id }) => id === url.pathname.split("/").at(-1));
+    if (user?.broken) return fail(503, "unexpected_failure");
+    if (!user) return fail(404, "user_not_found");
+    user.consent = body.app_metadata.consent;
+    return send(200, describe(user));
+  }
   if (request.headers.apikey !== "sb_publishable_test") return fail(401, "no_authorization");
 
   if (route === "POST /token") {
@@ -96,7 +112,9 @@ const server = createServer(async (request, response) => {
     if (body.email.startsWith("gesperrt")) return fail(429, "over_request_rate_limit");
     if (body.email.startsWith("stoerung")) return fail(500, "unexpected_failure");
     if (body.password !== PASSWORD) return fail(400, "invalid_credentials");
-    if (!users.has(body.email)) users.set(body.email, { id: randomUUID(), email: body.email });
+    if (body.email.startsWith("unklar")) return fail(400, "invalid_credentials");
+    // Die übrigen Tests haben schon zugestimmt. Nur Konten aus der Registrierung und „neu-…“ fragt die App danach.
+    if (!users.has(body.email)) users.set(body.email, { id: randomUUID(), email: body.email, consent: body.email.startsWith("neu-") ? undefined : CONSENT_VERSION });
     return send(200, createSession(users.get(body.email)));
   }
 

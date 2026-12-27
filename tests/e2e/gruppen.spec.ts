@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Page, expect, test } from "@playwright/test";
 import { befriend, button, found, join, open, other } from "../support/freunde";
-import { expectReadable, problem } from "../support/konto";
+import { agree, expectReadable, problem } from "../support/konto";
 
 const groups = (page: Page) => page.getByRole("list", { name: "Gruppen" });
 const metrics = (page: Page) => page.getByRole("list", { name: "Geteilte Messwerte" }).getByRole("listitem");
@@ -152,6 +152,8 @@ test("ohne Benutzernamen führt der Weg zuerst dorthin", async ({ page }) => {
   await page.getByLabel(/Tippe zur Bestätigung/).fill("löschen");
   await page.getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(page.getByText("Alle deine Daten sind gelöscht.")).toBeVisible();
+  await page.goto("/");
+  await agree(page);
   await page.goto("/wir/gruppe/neu");
   await expect(page.getByRole("heading", { name: "Zuerst ein Benutzername" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Gruppe erstellen" })).toHaveCount(0);

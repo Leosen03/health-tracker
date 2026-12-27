@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { CONSENT_VERSION, isConsentRequired } from "./einwilligung";
 import { answerInTime, createAuthClient } from "./supabase";
 
 export async function getAuthClient() {
@@ -21,12 +22,17 @@ async function getPerson() {
   const supabase = await getAuthClient();
   // getClaims prüft die Echtheit des Tokens, getSession täte das nicht. Bei einer Störung erscheint app/error.tsx.
   const claims = (await answerInTime(supabase.auth.getClaims())).data?.claims;
-  return claims ? { id: claims.sub, email: claims.email ?? "" } : null;
+  return claims ? { id: claims.sub, email: claims.email ?? "", consent: !isConsentRequired() || claims.app_metadata?.consent === CONSENT_VERSION } : null;
 }
 
-/** Für jede Seite mit persönlichen Daten: Ohne Anmeldung geht es zu /anmelden. */
-export async function requirePerson() {
-  return (await getPerson()) ?? redirect("/anmelden");
+/**
+ * Für jede Seite mit persönlichen Daten: Ohne Anmeldung geht es zu /anmelden, ohne aktuelle Einwilligung zu /einwilligung.
+ * Mit `withoutConsent` nur für das, was auch ohne sie gehen muss: zustimmen, Daten herunterladen und löschen.
+ */
+export async function requirePerson({ withoutConsent = false } = {}) {
+  const person = (await getPerson()) ?? redirect("/anmelden");
+  if (!person.consent && !withoutConsent) redirect("/einwilligung");
+  return person;
 }
 
 /** Für die Anmeldeseite: Wer schon angemeldet ist, kommt zu „Heute“. */

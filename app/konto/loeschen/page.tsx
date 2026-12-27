@@ -7,7 +7,7 @@ import { Card, List, Page, Row, Section } from "../../../ui/bausteine";
 export const metadata: Metadata = { title: "Daten löschen – Health Tracker" };
 
 export default async function DeletePage() {
-  const { email } = await requirePerson();
+  const { email } = await requirePerson({ withoutConsent: true });
   return (
     <Page title="Daten löschen" intro={<>Das löscht alles, was hier zum Konto {email} gespeichert ist. Es lässt sich nicht rückgängig machen.</>} back={{ href: "/konto", name: "Konto" }}>
       <Section title="Das wird gelöscht">
@@ -24,6 +24,7 @@ export default async function DeletePage() {
             <li>alle Übertragungen</li>
             <li>deine gewählte Uhr und die Auswahl für „Heute“</li>
             <li>deine Erinnerung und die Geräte dafür</li>
+            <li>deine Einladungscodes und deine Einwilligung, danach fragt die App neu danach</li>
             <li>alle Schlüssel und Lesezugänge, danach kann nichts mehr senden und kein Programm mehr lesen</li>
           </ul>
         </Card>

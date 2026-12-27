@@ -19,6 +19,8 @@ export async function createDatabase() {
     alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
     create schema auth;
     grant usage on schema auth to anon, authenticated, service_role;
+    -- Die Konten. Wie bei Supabase darf sie keine der drei Rollen lesen, auch der Server nicht.
+    create table auth.users (id uuid primary key, email text);
     create function auth.jwt() returns jsonb language sql stable
       return nullif(current_setting('request.jwt.claims', true), '')::jsonb;
     create function auth.uid() returns uuid language sql stable

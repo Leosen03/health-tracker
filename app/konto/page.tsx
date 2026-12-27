@@ -6,6 +6,7 @@ import { requirePerson } from "../../konto/sitzung";
 import { getOverview } from "../../konto/uebersicht";
 import { getWatch } from "../../konto/uhr";
 import { WatchChoice } from "../../konto/uhr-auswahl";
+import { isRegistrationOpen } from "../../konto/zugang";
 import { SignOut } from "../../mitteilungen/abmelden";
 import { getPublicKey, getReminder } from "../../mitteilungen/erinnerung";
 import { ReminderSetting } from "../../mitteilungen/einstellung";
@@ -26,6 +27,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
         <List>
           <Row name={email} detail="Angemeldet" badge={{ icon: "person", color: "#5856d6" }} />
           <Row name="Profil" detail="Benutzername und Bild" badge={{ icon: "pen", color: "#1b7d92" }} href="/konto/profil" />
+          {isRegistrationOpen() && <Row name="Jemanden einladen" detail="Einladungscode für ein neues Konto" badge={{ icon: "plus", color: "#5856d6" }} href="/konto/einladen" />}
         </List>
       </div>
 

@@ -18,6 +18,7 @@ export const TABLES = [
   { name: "weight_entries", order: "person_id,day" },
   { name: "settings", order: "person_id" },
   { name: "reminders", order: "person_id" },
+  { name: "consents", order: "person_id,version" },
   // Haken verweisen auf Gewohnheiten und kommen beim Zurückspielen deshalb danach.
   { name: "habits", order: "id" },
   { name: "habit_checks", order: "person_id,habit_id,day" },
@@ -40,8 +41,9 @@ export const TABLES = [
 /**
  * Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet.
  * Auch Freundschaften schließt und Gruppen gründet jeder neu, sonst machte das Zurückspielen ein Entfernen oder einen Austritt rückgängig.
+ * Einladungscodes erstellt ebenfalls jeder neu, sonst gälte ein inzwischen benutzter oder zurückgezogener danach wieder.
  */
-export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members"];
+export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members", "invite_codes"];
 
 const PAGE = 1000;
 // Aufbau der Datei: Kennung, Salz (16), Startwert (12), Prüfwert (16), verschlüsselter Inhalt.

@@ -25,7 +25,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const current = areas.findIndex((area) => area === activeArea(path));
   // Die Markierung wandert sofort beim Antippen, nicht erst mit der Antwort des Servers.
   const [chosen, setChosen] = useState<number>();
-  const signedOut = path === "/anmelden";
+  // Auch bei der Einwilligung: Bis dahin öffnet sich keine andere Seite.
+  const signedOut = ["/anmelden", "/registrieren", "/einwilligung"].includes(path);
   const [open, setOpen] = useOpenRequests(path, signedOut);
   const [lastPath, setLastPath] = useState(path);
   if (lastPath !== path) {
