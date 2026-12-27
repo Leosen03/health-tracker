@@ -7,7 +7,9 @@ export type Step = { item: number; exercise: string; set: number; sets: number; 
 /** `reps` und `weight` gibt es nur bei Übungen, die nicht nach der Uhr gehen. */
 export type Entry = { step: number; work: number; rest: number; reps?: number; weight?: number };
 /** Zeiten in Millisekunden. `since` ist der Beginn des Abschnitts, Unterbrechungen verschieben ihn. */
-export type Session = { at: number; phase: "work" | "rest" | "done"; since: number; extra: number; started: number; ended?: number; paused?: number; log: Entry[] };
+export type Session = { at: number; phase: "work" | "rest" | "done"; since: number; extra: number; started: number; ended?: number; paused?: number; log: Entry[];
+  /** Empfohlene Gewichte, die heute angenommen wurden, je Übung. */
+  loads?: Record<string, number> };
 
 /** Zeit zum Umbauen, wenn der Plan zwischen zwei Übungen keine Pause nennt, und zum Seitenwechsel. */
 const CHANGE = 15, TURN = 6;
@@ -83,9 +85,15 @@ export const forecast = (items: PlanItem[]): Done[] => items.flatMap((item) => {
   return exercise ? [{ exercise, work: item.sets * workOf(item), rest, planned: rest }] : [];
 });
 
+/** Ein eigener Plan kann auch nur aus Laufen oder Dehnen bestehen. */
+export const hasStrength = (steps: Step[], items: PlanItem[]) => steps.some((step) => isMain(step, items));
 const isMain = (step: Step, items: PlanItem[]) => !exerciseOf(step.exercise)!.group && !items[step.item]!.finish;
-/** Als Training zählt, wer mindestens die Hälfte der Kraftsätze geschafft hat. */
+/** Als Training zählt, wer mindestens die Hälfte der Kraftsätze geschafft hat. Gibt es keine, zählen alle Sätze, die mindestens halb so lang waren wie geplant. */
 export function counts({ log }: Session, steps: Step[], items: PlanItem[]) {
+  if (!hasStrength(steps, items)) {
+    const done = log.filter(({ step, work }) => work * 2 >= (steps[step]!.seconds ?? 0)).length;
+    return { all: steps.length, done, enough: done * 2 >= steps.length };
+  }
   const all = steps.filter((step) => isMain(step, items)).length;
   const done = log.filter(({ step }) => isMain(steps[step]!, items)).length;
   return { all, done, enough: done * 2 >= all };

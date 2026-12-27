@@ -29,7 +29,8 @@ export async function createKey(page: Page) {
 
 /** Genug Kontrast für jeden Text, und bei doppelter Schrift nichts abgeschnitten. */
 export async function expectReadable(page: Page, atLeast: number) {
-  const texts = page.getByRole("main").locator("h1, h2, h3, dt, dd, p, label, input:not([type=hidden], [type=range], [type=radio]), button, a, li, li span");
+  // Schalter und Regler haben selbst keinen Text. Ihre Beschriftung wird mitgemessen.
+  const texts = page.getByRole("main").locator("h1, h2, h3, dt, dd, p, label, input:not([type=hidden], [type=range], [type=radio], [role=switch]), button, a, li, li span");
   // Manche Seite füllt sich erst im Browser, etwa der Start eines Trainings.
   await expect.poll(() => texts.count()).toBeGreaterThan(atLeast);
   for (const text of await texts.all()) {

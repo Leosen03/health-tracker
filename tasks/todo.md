@@ -162,11 +162,13 @@ Trainings planen, erfassen und mit der Erholung verbinden. Läuft gleichzeitig m
 
 - [ ] **4.1 · Justin · Übungen und Pläne.** Übungsliste mit Muskelgruppen, eigene Trainingspläne. *Braucht: 3.4*
   - Stand 26.12.2026: Vorgezogen, der Teil ohne neue Tabellen ist gebaut und automatisch getestet. Zwei fertige Programme mit je vier Tagen, „Gym“ und „Zuhause“ ohne Geräte, gut 100 Übungen und der Körper, auf dem die trainierten Muskeln glühen. Plan in `training/plan-4.1.md`. Dazu kam die Wahl des Ziels (Muskeln aufbauen oder abnehmen), und jede Übung wird im Video oder von einer Figur vorgemacht.
-  - Offen: Test auf dem iPhone. Eigene Übungen und eigene Pläne brauchen drei Tabellen, die Leandro prüft. Sie kommen nach 5.2 und 5.3.
+  - Stand 27.12.2026, Wunsch von Leandro: Eigene Pläne selbst bauen oder nach Ziel vorschlagen lassen (Muskeln aufbauen, abnehmen, halten), dazu Kalorien, Schritte und Läufe. Gebaut und automatisch getestet. Braucht `20270111000000_trainingsplaene.sql` (`docs/supabase-einrichten.md`, Abschnitt 24), die noch in keinem Projekt ausgeführt ist.
+  - Offen: Migration, Test auf dem iPhone, Justin prüft (sein Ordner). Eigene Übungen gibt es noch nicht.
 - [ ] **4.2 · Justin · Training live.** Sätze, Gewichte und Pausentimer. Funktioniert auch ohne Internet. *Braucht: 4.1*
   - Stand 26.12.2026: Vorgezogen, die Uhr für Sätze und Pausen läuft, auch ohne Internet. Am Ende stehen die geschätzten Kalorien, und die Gewohnheit „Training“ hakt sich selbst ab. In der Pause trägt man Gewicht und Wiederholungen ein, vorausgefüllt vom letzten Mal. Das Training wird gespeichert, ohne Internet später von selbst, und steht mit allen Sätzen unter „Letzte Trainings“. Plan in `training/plan-4.2.md`.
   - Die Tabelle steht in `health-test` und `health-echt`. Offen: Test auf dem iPhone, Puls von der Apple Watch.
 - [ ] **4.3 · Justin · Fortschritt.** Bestleistungen, geschätztes Maximum, Volumen pro Muskelgruppe. *Braucht: 4.2*
+  - Stand 27.12.2026, Wunsch von Leandro: Fortschritt je Übung über 90 oder 365 Tage mit geschätztem Maximum, bewegtes Gewicht pro Woche, Empfehlung fürs nächste Gewicht und Kacheln auf der Trainingsseite. Gebaut und automatisch getestet. Offen: Bestleistungen und Volumen pro Muskelgruppe über die Zeit, Test auf dem iPhone, Justin prüft.
 - [ ] **4.4 · Justin · Belastung und Strecken.** Wochenbelastung neben der Erholung, Laufstrecken aus dem Import. *Braucht: 4.3, 2.1*
 
 **Fertig, wenn:** Justin hat zwei Wochen damit trainiert, ohne einen Satz zu verlieren. Leandro hat alles geprüft.

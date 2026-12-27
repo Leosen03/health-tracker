@@ -95,3 +95,11 @@ test.each(programs)("Ziel Abnehmen für $name: gleiche Kraftübungen, kürzere P
     expect(muscleSets(lean)).toEqual(muscleSets(items));
   }
 });
+
+test("ein Plan nur mit Laufen zählt erst ab der halben Zeit", () => {
+  const run: PlanItem[] = [{ exercise: "laufen", sets: 1, from: 1800, to: 1800, rest: 0 }];
+  const after = (seconds: number) => counts(stop(finishSet(begin(0), stepsOf(run), seconds * 1000), seconds * 1000), stepsOf(run), run).enough;
+  expect(counts(stop(begin(0), 0), stepsOf(run), run).enough).toBe(false);
+  expect(after(10)).toBe(false);
+  expect(after(900)).toBe(true);
+});

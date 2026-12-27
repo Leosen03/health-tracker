@@ -54,6 +54,23 @@ test("ein heute geändertes Gewicht gilt für die nächsten Sätze, die Wiederho
   expect(setsOf(run(4, [], { 2: { reps: 7, weight: 40 } }), steps).slice(1)).toEqual(bench([7, 40], [6, 40], [6, 40]));
 });
 
+test("ein angenommenes Gewicht gilt ab dem ersten Satz und beginnt bei der unteren Zahl", () => {
+  const history = [workout({ sets: bench([8, 60], [8, 60], [8, 60]) })];
+  const taken = (edit: Record<number, { reps: number; weight?: number }> = {}) => {
+    let session: Session = { ...begin(0), loads: { bankdruecken: 62.5 } };
+    for (let done = 1; done <= 4; done++) {
+      if (session.phase === "rest") session = nextSet(session, done * 100_000 - 50_000);
+      session = fill(finishSet(session, steps, done * 100_000), steps, items, history);
+      const change = edit[done];
+      if (change) session = enter(session, change);
+    }
+    return setsOf(session, steps).slice(1);
+  };
+  expect(taken()).toEqual(bench([6, 62.5], [6, 62.5], [6, 62.5]));
+  // Zu schwer: Wer danach leichter einträgt, bekommt das leichtere Gewicht vorgeschlagen.
+  expect(taken({ 3: { reps: 8, weight: 57.5 } })).toEqual(bench([6, 62.5], [8, 57.5], [6, 57.5]));
+});
+
 test("die Eingabe gehört zum richtigen Satz, auch nach dem Auslassen", () => {
   const session = run(2, [], { 2: { reps: 7, weight: 40 } });
   const later = fill(finishSet(skipExercise(nextSet(session, 300_000), steps, 310_000), steps, 320_000), steps, items, []);
@@ -69,7 +86,7 @@ test("Zeit für mehr ist es nur, wenn jeder Satz die obere Zahl erreicht hat", (
 });
 
 test("Texte je Satz", () => {
-  expect([{ reps: 8, weight: 62.5 }, { reps: 12 }, { seconds: 45 }].map((set) => setText({ exercise: "x", set: 1, ...set }))).toEqual(["8 × 62,5 kg", "12 Wdh.", "45 Sek."]);
+  expect([{ reps: 8, weight: 62.5 }, { reps: 12 }, { seconds: 45 }, { seconds: 1800 }].map((set) => setText({ exercise: "x", set: 1, ...set }))).toEqual(["8 × 62,5 kg", "12 Wdh.", "45 Sek.", "30 Min."]);
 });
 
 test("Zahlen aus dem Eingabefeld", () => {

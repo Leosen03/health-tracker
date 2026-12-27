@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Choices } from "../ui/auswahl";
 import { Sheet } from "../ui/blatt";
 import { useRemembered } from "./gemerkt";
@@ -7,18 +8,19 @@ import styles from "./training.module.css";
 import { durations, parseDays, parseMinutes, usualDays, weekdays } from "./woche";
 import { type Goal, goals, parseGoal } from "./ziel";
 
-/** Ziel, Trainingstage und Dauer. Liegen auf dem Gerät, bis es Tabellen dafür gibt. */
-export function useSetup(person: string) {
+/** Ziel, Trainingstage und Dauer. Liegen auf dem Gerät. Ist hier noch kein Ziel gewählt, gilt das gespeicherte. */
+export function useSetup(person: string, stored?: Goal | null) {
   const [goal, setGoal] = useRemembered("ziel", person, parseGoal);
   const [days, setDays] = useRemembered("tage", person, parseDays);
   const [minutes, setMinutes] = useRemembered("dauer", person, parseMinutes);
-  return { goal: goal ?? "build", days: days ?? usualDays, minutes: minutes ?? null, setGoal, setDays, setMinutes };
+  return { goal: goal ?? stored ?? "build", days: days ?? usualDays, minutes: minutes ?? null, setGoal, setDays, setMinutes };
 }
 
 const short = (day: number) => weekdays[day]!.slice(0, 2);
 const PLAN = 0;
 
-export function Setup({ goal, days, minutes, setGoal, setDays, setMinutes }: ReturnType<typeof useSetup>) {
+/** Eigene Pläne gelten so, wie sie dastehen. Dann lassen sich hier nur die Tage wählen. */
+export function Setup({ goal, days, minutes, setGoal, setDays, setMinutes, own, children }: ReturnType<typeof useSetup> & { own?: { name: string; count: number }; children?: ReactNode }) {
   const toggle = (day: number) => {
     const next = days.includes(day) ? days.filter((other) => other !== day) : [...days, day].sort();
     // Ein Tag bleibt immer übrig.
@@ -26,13 +28,13 @@ export function Setup({ goal, days, minutes, setGoal, setDays, setMinutes }: Ret
   };
   return (
     <div className={styles.setup}>
-      <p><strong>{goals[goal].name}</strong><span>{days.length === 7 ? "Jeden Tag" : days.map(short).join(", ")}, {minutes ? `${minutes} Minuten` : "volle Länge"}</span></p>
+      <p><strong>{own ? own.name : goals[goal].name}</strong><span>{days.length === 7 ? "Jeden Tag" : days.map(short).join(", ")}{own ? "" : minutes ? `, ${minutes} Minuten` : ", volle Länge"}</span></p>
       <Sheet label="Anpassen" title="Dein Training">
         <div className={styles.setupForm}>
-          <div>
+          {!own && <div>
             <Choices legend="Dein Ziel" name="ziel" options={(Object.keys(goals) as Goal[]).map((key) => ({ value: key, label: goals[key].name }))} chosen={goal} onChoose={setGoal} />
             <p>{goals[goal].about}</p>
-          </div>
+          </div>}
           <fieldset className={styles.pick}>
             <legend>An welchen Tagen?</legend>
             <div>
@@ -40,14 +42,15 @@ export function Setup({ goal, days, minutes, setGoal, setDays, setMinutes }: Ret
                 <label key={name}><input type="checkbox" aria-label={name} checked={days.includes(day)} onChange={() => toggle(day)} />{short(day)}</label>
               ))}
             </div>
-            <p aria-live="polite">{days.length <= 2 ? "Jedes Training ist für den ganzen Körper." : days.length === 4 ? "Zu jedem Tag gehört ein fester Teil des Plans." : "Der Plan läuft reihum weiter, auch in die nächste Woche."}</p>
+            <p aria-live="polite">{own ? (own.count === days.length ? "Zu jedem Tag gehört ein festes Training." : "Deine Trainings laufen reihum weiter, auch in die nächste Woche.") : days.length <= 2 ? "Jedes Training ist für den ganzen Körper." : days.length === 4 ? "Zu jedem Tag gehört ein fester Teil des Plans." : "Der Plan läuft reihum weiter, auch in die nächste Woche."}</p>
           </fieldset>
-          <div className={styles.length}>
+          {!own && <div className={styles.length}>
             <Choices legend="Wie lange?" name="dauer" options={[{ value: PLAN, label: "Volle Länge" }, ...durations.map((value) => ({ value, label: `${value} Min.` }))]} chosen={minutes ?? PLAN} onChoose={(value) => setMinutes(value === PLAN ? null : value)} />
             <p>Kürzer heißt weniger Sätze und Übungen, länger heißt mehr Sätze. Die wichtigsten Übungen bleiben.</p>
-          </div>
+          </div>}
         </div>
       </Sheet>
+      {children}
     </div>
   );
 }
