@@ -371,7 +371,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Pläne un
 
 ## 25. Eigene Übungen und Startseite (4.5, 1.14)
 
-**Noch in keinem Projekt ausgeführt.** Nach der Datei aus Abschnitt 24 und vor dem Veröffentlichen der App. Vorher mit der bisher eingerichteten Sicherung sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270112000000_eigene_uebungen_startseite.sql` im SQL Editor ausführen. Die Datei legt eine leere Tabelle an, ergänzt `settings` um die Spalte `home` und ergänzt „Herunterladen“ und „Löschen“. Die Uhr darf danach leer sein. Gespeicherte Werte ändert sie nicht.
+**Am 27.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert, nicht noch einmal ausführen.** Nach der Datei aus Abschnitt 24 und vor dem Veröffentlichen der App. Vorher mit der bisher eingerichteten Sicherung sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270112000000_eigene_uebungen_startseite.sql` im SQL Editor ausführen. Die Datei legt eine leere Tabelle an, ergänzt `settings` um die Spalte `home` und ergänzt „Herunterladen“ und „Löschen“. Die Uhr darf danach leer sein. Gespeicherte Werte ändert sie nicht.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `4`, `true`, `true`, `true`, `YES`, `false`, `false`:
 

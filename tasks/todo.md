@@ -91,8 +91,8 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Beachten: Neue Hinweise auf den Kurzbefehl fragen vorher `getWatch()`. Mit 1.11 ändern sich die Hinweise für Garmin.
   - Prüfen: Ohne Auswahl ist alles wie vorher. Mit Garmin nennt die App den Kurzbefehl nur noch bei einem aktiven Schlüssel. Werte und Übertragungen bleiben immer sichtbar. Der andere merkt nichts von der Auswahl.
 - [ ] **1.14 · Leandro · Startseite anpassen.** Jeder wählt, was auf „Heute“ steht, und sortiert es. *Braucht: 1.13*
-  - Stand 27.12.2026, Wunsch von Leandro: Gebaut und automatisch getestet. Neu sind die Bausteine „Training heute“, „Gegessen“, „Trainingswoche“ und „Körpergewicht“. Ohne Auswahl bleibt „Heute“ wie bisher. Braucht `20270112000000_eigene_uebungen_startseite.sql` (`docs/supabase-einrichten.md`, Abschnitt 25), die noch in keinem Projekt ausgeführt ist.
-  - Offen: Migration, Test auf dem iPhone, Justin prüft (seine Ordner `heute` und `ui`).
+  - Stand 27.12.2026, Wunsch von Leandro: Gebaut und automatisch getestet. Neu sind die Bausteine „Training heute“, „Gegessen“, „Trainingswoche“ und „Körpergewicht“. Ohne Auswahl bleibt „Heute“ wie bisher. Braucht `20270112000000_eigene_uebungen_startseite.sql` (`docs/supabase-einrichten.md`, Abschnitt 25), am 27.12.2026 in beiden Projekten ausgeführt.
+  - Offen: Test auf dem iPhone, Justin prüft (seine Ordner `heute` und `ui`).
   - Prüfen: Der andere merkt nichts von der Auswahl. Ohne Internet geht nichts verloren. Ist die Auswahl nicht zu laden, wird sie nicht überschrieben.
 
 **Fertig, wenn:** Sieben Tage lang fehlt kein Tag und nichts ist doppelt. Eine Sicherung wurde erfolgreich zurückgespielt. 1.11 beginnt, sobald die Uhr da ist. 1.11 bis 1.13 halten keine Stufe auf.
@@ -176,7 +176,7 @@ Trainings planen, erfassen und mit der Erholung verbinden. Läuft gleichzeitig m
 - [ ] **4.4 · Justin · Belastung und Strecken.** Wochenbelastung neben der Erholung, Laufstrecken aus dem Import. *Braucht: 4.3, 2.1*
 - [ ] **4.5 · Leandro · Eigene Übungen.** Übungen ohne Bild selbst anlegen und wie alle anderen benutzen. *Braucht: 4.1*
   - Stand 27.12.2026, Wunsch von Leandro: Gebaut und automatisch getestet. Anlegen geht in der Übungsliste und im Baukasten. Umbenennen und ausblenden geht auf der Seite der Übung. Braucht dieselbe SQL-Datei wie 1.14.
-  - Offen: Migration, Test auf dem iPhone, Justin prüft (sein Ordner).
+  - Offen: Test auf dem iPhone, Justin prüft (sein Ordner).
 
 **Fertig, wenn:** Justin hat zwei Wochen damit trainiert, ohne einen Satz zu verlieren. Leandro hat alles geprüft.
 
