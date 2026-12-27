@@ -31,6 +31,8 @@ export const TABLES = [
   { name: "shopping_items", order: "id" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
+  // Zuletzt: Ein Name kann inzwischen jemand anderem gehören. Dann bricht das Ergänzen hier ab, und alles andere ist schon zurück.
+  { name: "profiles", order: "person_id" },
 ];
 /**
  * Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet.

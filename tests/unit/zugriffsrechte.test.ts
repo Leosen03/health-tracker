@@ -142,6 +142,18 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
   },
 };
 
+/**
+ * Diese Tabellen sind für angemeldete Personen ganz verschlossen. Lesen und Ändern geht nur über die Funktionen in OWNER_FUNCTIONS.
+ * Neue Tabellen müssen in einer der beiden Listen stehen.
+ */
+const CLOSED: Record<string, { row: (person: string) => Row; change: string }> = {
+  profiles: {
+    row: (person_id) => ({ person_id, id: person_id.replace("4000", "4001"), username: `person_${person_id.slice(-1)}` }),
+    change: "username = 'x_y_z'",
+  },
+};
+const ALL_TABLES = { ...TABLES, ...CLOSED };
+
 let db: PGlite;
 
 beforeAll(async () => {
@@ -158,15 +170,15 @@ function insertSql(table: string, row: Row): [sql: string, params: unknown[]] {
 const everything = async (table: string) => (await db.query(`select * from public.${table} order by person_id`)).rows;
 
 beforeEach(async () => {
-  await db.exec(`truncate ${Object.keys(TABLES).join(", ")}`);
-  for (const [table, { row }] of Object.entries(TABLES)) {
+  await db.exec(`truncate ${Object.keys(ALL_TABLES).join(", ")}`);
+  for (const [table, { row }] of Object.entries(ALL_TABLES)) {
     for (const person of [PERSON_A, PERSON_B]) await db.query(...insertSql(table, row(person)));
   }
 });
 
 test("jede Tabelle ist hier erfasst und hat Zugriffsregeln eingeschaltet", async () => {
   const { rows } = await db.query("select relname as name, relrowsecurity as rules from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') order by relname");
-  expect(rows).toEqual(Object.keys(TABLES).sort().map((name) => ({ name, rules: true })));
+  expect(rows).toEqual(Object.keys(ALL_TABLES).sort().map((name) => ({ name, rules: true })));
 });
 
 test("es gibt keine Sichten, die Zugriffsregeln umgehen könnten", async () => {
@@ -190,6 +202,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     health_values: "DELETE INSERT SELECT",
     ingest_keys: "SELECT",
     nutrition_goals: "INSERT SELECT",
+    profiles: "INSERT SELECT",
     push_devices: "DELETE SELECT",
     read_keys: "SELECT",
     recipe_items: "INSERT SELECT",
@@ -227,11 +240,13 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "export_my_data", ...person },
     { name: "forget_push_devices", ...server },
     { name: "ingest_person", ...server },
+    { name: "my_circle", ...person },
     { name: "my_habits", ...person },
     { name: "read_values", ...server },
     { name: "save_health_values", ...server },
     { name: "save_ingest", ...server },
     { name: "save_recipe", ...person },
+    { name: "set_username", ...person },
     { name: "shared_values", ...person },
     { name: "take_due_reminders", ...server },
   ]);
@@ -295,9 +310,86 @@ test("der Server darf an Erinnerungen nur den Tag vermerken", async () => {
   expect(rows).toEqual([{ columns: "last_day" }]);
 });
 
-test("keine Funktion läuft mit den Rechten ihres Besitzers", async () => {
-  const { rows } = await db.query("select proname from pg_proc where pronamespace = 'public'::regnamespace and prosecdef");
-  expect(rows).toEqual([]);
+describe("Funktionen mit den Rechten ihres Besitzers", () => {
+  const as = (person: string | null, sql: string, params?: unknown[]) => queryAs(db, "authenticated", person ? signedIn(person) : { role: "authenticated" }, sql, params);
+  const circle = async (person: string | null) => (await as(person, "select public.my_circle() as data")).rows[0] as { data: Row };
+
+  /** Nur diese Funktionen dürfen an den Zugriffsregeln vorbei. Zu jeder gehört ein Angriff vom Konto A auf das Konto B und einer ohne Person. */
+  const OWNER_FUNCTIONS: Record<string, () => Promise<void>> = {
+    my_circle: async () => {
+      const { data } = await circle(PERSON_A);
+      expect(data).toEqual({ profile: { id: CLOSED.profiles!.row(PERSON_A).id, username: "person_a", created_at: expect.any(String) } });
+      expect((await circle(null)).data).toEqual({ profile: null });
+    },
+    set_username: async () => {
+      const before = await everything("profiles");
+      await expect(as(PERSON_A, "select public.set_username('person_b')")).rejects.toMatchObject({ code: "23505", message: "Name vergeben", detail: undefined });
+      await expect(as(null, "select public.set_username('neu')")).rejects.toThrow("null value");
+      await as(null, "select public.set_username(null)");
+      expect(await everything("profiles")).toEqual(before);
+      await as(PERSON_A, "select public.set_username('neu')");
+      expect(await everything("profiles")).toEqual([{ ...(before[0] as Row), username: "neu" }, before[1]]);
+    },
+  };
+
+  test("es gibt genau die erlaubten, jede mit festem Suchpfad und nur für Angemeldete", async () => {
+    const { rows } = await db.query(`
+      select pronamespace::regnamespace || '.' || proname as name, proconfig as config, has_function_privilege('authenticated', oid, 'execute') as person,
+        has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
+      from pg_proc where pronamespace not in ('pg_catalog'::regnamespace, 'information_schema'::regnamespace) and prosecdef order by 1`);
+    expect(rows).toEqual(Object.keys(OWNER_FUNCTIONS).sort().map((name) => ({ name: `public.${name}`, config: ['search_path=""'], person: true, anon: false, server: false })));
+  });
+
+  test.each(Object.entries(OWNER_FUNCTIONS))("Angriff auf %s", (_, attack) => attack());
+});
+
+describe.each(Object.entries(CLOSED))("verschlossen: %s", (table, { row, change }) => {
+  test.each([
+    ["ohne Anmeldung", "anon", null],
+    ["mit eigenem Konto", "authenticated", signedIn(PERSON_A)],
+  ] as const)("an den Funktionen vorbei geht nichts, %s", async (_, role, claims) => {
+    const before = await everything(table);
+    for (const sql of [`select * from public.${table}`, `update public.${table} set ${change}`, `delete from public.${table}`, `truncate public.${table}`]) {
+      await expect(queryAs(db, role, claims, sql)).rejects.toThrow("permission denied");
+    }
+    await expect(queryAs(db, role, claims, ...insertSql(table, row(PERSON_A)))).rejects.toThrow("permission denied");
+    expect(await everything(table)).toEqual(before);
+  });
+});
+
+describe("Benutzername", () => {
+  const as = (person: string, name: string | null) => queryAs(db, "authenticated", signedIn(person), "select public.set_username($1)", [name]);
+  const names = async () => (await db.query("select person_id, username from public.profiles order by person_id")).rows;
+
+  test("wählen legt das Profil an, ändern behält die Kennung", async () => {
+    await db.exec("truncate profiles");
+    await as(PERSON_A, "lea_1");
+    const [first] = (await everything("profiles")) as Row[];
+    expect(first).toMatchObject({ person_id: PERSON_A, username: "lea_1" });
+    expect(first!.id).not.toBe(PERSON_A);
+    await as(PERSON_A, "lea_2");
+    expect(await everything("profiles")).toEqual([{ ...first, username: "lea_2" }]);
+  });
+
+  test("ein frei gewordener Name ist wieder zu haben", async () => {
+    await as(PERSON_B, "umbenannt");
+    await as(PERSON_A, "person_b");
+    expect(await names()).toEqual([{ person_id: PERSON_A, username: "person_b" }, { person_id: PERSON_B, username: "umbenannt" }]);
+  });
+
+  test.each([
+    ["zu kurz", "ab"], ["zu lang", "x".repeat(21)], ["leer", ""], ["Großbuchstaben", "Lea"], ["Umlaut", "jörg"], ["Leerzeichen", "lea m"], ["Leerzeichen am Ende", "lea "],
+    ["Zeilenumbruch am Ende", "lea\n"], ["Bindestrich", "lea-m"], ["ähnlicher Buchstabe aus einer anderen Schrift", "lе\u0430123"], ["E-Mail", "lea@example.test"], ["HTML", "<b>lea</b>"],
+  ])("abgelehnt: %s", async (_, wrong) => {
+    const before = await names();
+    await expect(as(PERSON_A, wrong)).rejects.toThrow("violates check constraint");
+    expect(await names()).toEqual(before);
+  });
+
+  test.each(["abc", "x".repeat(20), "___", "123"])("erlaubt: %s", async (name) => {
+    await as(PERSON_A, name);
+    expect(await names()).toContainEqual({ person_id: PERSON_A, username: name });
+  });
 });
 
 test("wer die angemeldete Person ist, darf nur ein angemeldetes Konto abfragen", async () => {
@@ -759,8 +851,8 @@ describe("alle eigenen Daten", () => {
 
   test("Herunterladen enthält jede Tabelle, aber nur eigene Zeilen", async () => {
     const { data } = await exportOf(PERSON_A);
-    expect(Object.keys(data).sort()).toEqual(Object.keys(TABLES).sort());
-    for (const [table, { row }] of Object.entries(TABLES)) {
+    expect(Object.keys(data).sort()).toEqual(Object.keys(ALL_TABLES).sort());
+    for (const [table, { row }] of Object.entries(ALL_TABLES)) {
       const { person_id, ...own } = row(PERSON_A);
       expect(data[table]).toHaveLength(1);
       expect(Object.keys(data[table]![0]!)).toEqual(expect.arrayContaining(Object.keys(own)));
@@ -775,16 +867,16 @@ describe("alle eigenen Daten", () => {
   });
 
   test("Löschen entfernt eigene Zeilen aus jeder Tabelle und lässt die des anderen stehen", async () => {
-    const before = Object.fromEntries(await Promise.all(Object.keys(TABLES).map(async (table) => [table, await everything(table)] as const)));
+    const before = Object.fromEntries(await Promise.all(Object.keys(ALL_TABLES).map(async (table) => [table, await everything(table)] as const)));
     await as(PERSON_A, "select public.delete_my_data()");
-    for (const table of Object.keys(TABLES)) expect(await everything(table)).toEqual((before[table] as Row[]).filter(({ person_id }) => person_id === PERSON_B));
+    for (const table of Object.keys(ALL_TABLES)) expect(await everything(table)).toEqual((before[table] as Row[]).filter(({ person_id }) => person_id === PERSON_B));
   });
 
   test("ohne Person ist der Download leer, und Löschen trifft nichts", async () => {
-    const before = await Promise.all(Object.keys(TABLES).map(everything));
-    expect(Object.values((await exportOf(null)).data)).toEqual(Object.keys(TABLES).map(() => []));
+    const before = await Promise.all(Object.keys(ALL_TABLES).map(everything));
+    expect(Object.values((await exportOf(null)).data)).toEqual(Object.keys(ALL_TABLES).map(() => []));
     await as(null, "select public.delete_my_data()");
-    expect(await Promise.all(Object.keys(TABLES).map(everything))).toEqual(before);
+    expect(await Promise.all(Object.keys(ALL_TABLES).map(everything))).toEqual(before);
   });
 });
 

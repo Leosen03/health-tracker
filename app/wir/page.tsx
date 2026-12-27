@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requirePerson } from "../../konto/sitzung";
-import { Page, Section } from "../../ui/bausteine";
+import { List, Page, Row, Section } from "../../ui/bausteine";
 import { areas } from "../../ui/bereiche";
 import { ModuleRows } from "../../ui/modul";
 import { SharedCircles } from "../../ui/zwei-kreise";
@@ -12,6 +12,7 @@ export default async function UsPage() {
   return (
     <Page title="Wir" intro="Zwei Personen, getrennte Daten.">
       <SharedCircles />
+      <Section title="Freunde"><List><Row name="Freunde" detail="Dein Name für andere in der App" badge={{ icon: "person", color: "#5856d6" }} href="/wir/freunde" /></List></Section>
       <Section title="Zu zweit"><ModuleRows area={areas.find(({ href }) => href === "/wir")!} /></Section>
     </Page>
   );

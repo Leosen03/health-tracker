@@ -22,7 +22,12 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
   const downloadFailed = (await searchParams).download === "fehler";
   return (
     <Page title="Konto">
-      <div className={styles.person}><List><Row name={email} detail="Angemeldet" badge={{ icon: "person", color: "#5856d6" }} /></List></div>
+      <div className={styles.person}>
+        <List>
+          <Row name={email} detail="Angemeldet" badge={{ icon: "person", color: "#5856d6" }} />
+          <Row name="Profil" detail="Dein Benutzername" badge={{ icon: "pen", color: "#1b7d92" }} href="/konto/profil" />
+        </List>
+      </div>
 
       <Section title="Deine Uhr" footnote={`Danach richten sich nur die Hinweise in der App, nicht deine Werte.${watch === "garmin" ? " Verbunden ist Garmin noch nicht." : ""}`}>
         <WatchChoice watch={watch} />

@@ -216,6 +216,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Fund für Justin: In der Übungsliste filtert die Suche nicht, wenn man tippt, bevor die Seite fertig geladen ist (`training/uebungsliste.tsx`). Nicht geändert.
 - [ ] **6.7 · Leandro · Benutzername.** Wählen und ändern unter „Konto“ und „Wir“. *Braucht: 6.6*
   - Prüfen: Doppelte und ungültige Namen werden abgelehnt, auch direkt an der Datenbank. Herunterladen und Löschen umfassen das Profil.
+  - Stand 27.12.2026: gebaut, `/konto/profil` und `/wir/freunde`. Dazu gehört `20270111000000_freunde.sql`, eine Datei für ganz Block A. Sie ist noch in keinem Projekt ausgeführt. Offen: Test auf dem iPhone.
 - [ ] **6.8 · Leandro · Profilbild.** Hochladen, zuschneiden, entfernen. Ohne Bild erscheinen die Anfangsbuchstaben. *Braucht: 6.7*
   - Prüfen: Das Bild liegt verschlüsselt in der Datenbank. Ein Fremder bekommt es nicht. Falsche oder zu große Dateien werden abgelehnt.
 - [ ] **6.9 · Leandro · Freunde.** Suchen mit Vorschlägen, anfragen, annehmen, ablehnen, entfernen. *Braucht: 6.7*
