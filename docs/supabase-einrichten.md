@@ -393,7 +393,7 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen �
 
 ## 26. Freunde (6.7 bis 6.9)
 
-**Noch nirgends ausgeführt.** Nach den Dateien aus den Abschnitten 21 bis 25 und vor dem Veröffentlichen der App, sonst lassen sich „Profil“ und „Freunde“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270113000000_freunde.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**Am 27.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert, nicht noch einmal ausführen.** Nach den Dateien aus den Abschnitten 21 bis 25 und vor dem Veröffentlichen der App, sonst lassen sich „Profil“ und „Freunde“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270113000000_freunde.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `8`, `true`, `true`, `true`, `false`:
 
@@ -419,7 +419,7 @@ Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt s
 
 ## 27. Gruppen und Vergleich (6.10, 6.12)
 
-**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 26 und vor dem Veröffentlichen der App, sonst lassen sich Gruppen und ihr Vergleich nicht laden. Ohne Abschnitt 26 bricht sie ab und ändert nichts. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270114000000_gruppen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**Am 27.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert, nicht noch einmal ausführen.** Nach der Datei aus Abschnitt 26 und vor dem Veröffentlichen der App, sonst lassen sich Gruppen und ihr Vergleich nicht laden. Ohne Abschnitt 26 bricht sie ab und ändert nichts. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270114000000_gruppen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `10`, `1`, `true`, `true`:
 
