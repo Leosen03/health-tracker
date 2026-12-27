@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Page, expect, test } from "@playwright/test";
+import { localDay } from "../../diagramme/zeitraum";
+import { shiftDay } from "../../heute/rechnen";
 import { signIn } from "../support/konto";
 
 const URL = "/trends/gewicht";
@@ -14,7 +16,8 @@ const makePhoto = async (page: Page, color: string) => Buffer.from(await page.ev
 const file = (buffer: Buffer) => ({ name: "foto.jpg", mimeType: "image/jpeg", buffer });
 const dialog = (page: Page) => page.getByRole("dialog", { name: /Messung/ });
 const data = async (page: Page) => (await page.request.get(`${URL}/daten`)).json();
-const day = (back: number) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+/** Der Tag in Berlin, dort steht auch der Browser. */
+const day = (back: number) => shiftDay(localDay(new Date(), "Europe/Berlin"), -back);
 
 /** Fotos und Umfänge sind eingeklappt, damit das tägliche Gewicht schnell geht. */
 async function waist(page: Page, value: string) {
