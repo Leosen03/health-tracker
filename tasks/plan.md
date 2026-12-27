@@ -1,7 +1,7 @@
 # Umsetzungsplan: Health Tracker für zwei
 
 **Status:** Freigegeben von beiden am 22.12.2026. Quelle: [SPEC.md](../SPEC.md). Aufgaben: [todo.md](todo.md).
-**Umbau von Stufe 6:** [Freunde und Gruppen](plan-freunde-gruppen.md), Entwurf vom 27.12.2026.
+**Umbau von Stufe 6:** [Freunde und Gruppen](plan-freunde-gruppen.md), von Leandro freigegeben am 27.12.2026, Justins Freigabe steht aus.
 
 ## Stufen
 

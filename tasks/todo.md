@@ -198,6 +198,10 @@ Teilen, vergleichen und gegeneinander antreten.
 
 **Umbau seit dem 27.12.2026:** Aus „zu zweit“ werden Freunde und Gruppen, siehe [Spezifikation](../SPEC-freunde-gruppen.md) und [Plan](plan-freunde-gruppen.md). 6.6 bis 6.17 ersetzen 6.1 und 6.3, die bis zum Umstieg in 6.13 online bleiben. Reihenfolge: Block A (6.6 bis 6.9), Block B (6.10 bis 6.13, dann 6.2), Block C (6.14 bis 6.17).
 
+**Stand 27.12.2026:** Spezifikation und Plan sind von Leandro freigegeben, gebaut ist noch nichts. Branch: `l/6-freunde-gruppen`, nur lokal. Als Nächstes: 6.6.
+- **Offen:** Justins Freigabe, nötig vor dem Zusammenführen. Alles Weitere steht in der Spezifikation unter „Offen“ und hält Block A und B nicht auf.
+- **Ausgangsstand der Tests:** Auf Leandros PC brechen 14 von 61 Testdateien ab, weil `createDatabase()` länger als 10 Sekunden braucht. `npx vitest run --hookTimeout=120000 --testTimeout=60000` besteht mit allen 1.641 Tests. Browsertests liefen noch nicht.
+
 - [ ] **6.1 · Leandro · Freigaben.** Pro Messwert, anfangs aus, jederzeit zurücknehmbar. *Braucht: 4.4, 5.4*
   - Stand 26.12.2026: vorgezogen und gebaut für Schritte, Schlafdauer, Ruhepuls und HRV. Trainingswerte aus 4.4 kommen später als weitere Messwerte dazu. `20270109000000_freigaben.sql` ist in `health-test` und `health-echt` ausgeführt und kontrolliert (`docs/supabase-einrichten.md`, Abschnitt 23). Unabhängig geprüft am 26.12.2026, kein Datenleck gefunden, alle Funde behoben. Offen: ob und wie das Gewicht freigegeben wird, Justins eigener Angriffstest (6.2), Test auf dem iPhone.
 - [ ] **6.2 · Justin · Angriffstest.** Justin versucht, an nicht freigegebene Testdaten zu kommen. Gilt jetzt für Gruppen. *Braucht: 6.13*

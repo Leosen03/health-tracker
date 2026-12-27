@@ -1,6 +1,6 @@
 # Umsetzungsplan: Freunde und Gruppen
 
-**Status:** Entwurf vom 27.12.2026. Freigabe durch Leandro steht aus, danach Justin.
+**Status:** Von Leandro freigegeben am 27.12.2026. Justins Freigabe steht aus.
 **Quelle:** [SPEC-freunde-gruppen.md](../SPEC-freunde-gruppen.md). **Aufgaben:** [todo.md](todo.md), Stufe 6, Aufgaben 6.6 bis 6.17. Was hier nicht steht, gilt weiter wie in [plan.md](plan.md).
 
 ## Ablauf in drei Blöcken
