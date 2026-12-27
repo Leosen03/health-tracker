@@ -53,7 +53,7 @@ beforeEach(async () => {
   await source.query("update food_log set recipe = 'Porridge', recipe_log = $1", [PERSON_B]);
   await source.query("insert into shopping_items (id, person_id, name, amount, unit, done) values ($1, $2, 'Hafermilch', 125.3, 'ml', true), ($2, $1, 'Äpfel', null, null, false)", [PERSON_A, PERSON_B]);
   await source.query("insert into shares (person_id, metric) values ($1, 'steps')", [PERSON_B]);
-  await source.query("insert into profiles (person_id, username) values ($1, 'person_b')", [PERSON_B]);
+  await source.query("insert into profiles (person_id, username, picture, picture_content) values ($1, 'person_b', $2, 'erfunden')", [PERSON_B, PERSON_A]);
   // Mehr Fotos, als auf einmal gelesen werden.
   await source.query("insert into weight_photos (id, person_id, content) select gen_random_uuid(), $1, 'erfunden' || n from generate_series(1, 25) n", [PERSON_A]);
   await source.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", ["a".repeat(64), PERSON_A]);

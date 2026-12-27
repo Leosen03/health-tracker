@@ -148,7 +148,7 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
  */
 const CLOSED: Record<string, { row: (person: string) => Row; change: string }> = {
   profiles: {
-    row: (person_id) => ({ person_id, id: person_id.replace("4000", "4001"), username: `person_${person_id.slice(-1)}` }),
+    row: (person_id) => ({ person_id, id: person_id.replace("4000", "4001"), username: `person_${person_id.slice(-1)}`, picture: person_id.replace("4000", "4002"), picture_content: `verschlüsselt von ${person_id.slice(-1)}` }),
     change: "username = 'x_y_z'",
   },
 };
@@ -242,10 +242,12 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "ingest_person", ...server },
     { name: "my_circle", ...person },
     { name: "my_habits", ...person },
+    { name: "picture_of", ...person },
     { name: "read_values", ...server },
     { name: "save_health_values", ...server },
     { name: "save_ingest", ...server },
     { name: "save_recipe", ...person },
+    { name: "set_picture", ...person },
     { name: "set_username", ...person },
     { name: "shared_values", ...person },
     { name: "take_due_reminders", ...server },
@@ -318,8 +320,26 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
   const OWNER_FUNCTIONS: Record<string, () => Promise<void>> = {
     my_circle: async () => {
       const { data } = await circle(PERSON_A);
-      expect(data).toEqual({ profile: { id: CLOSED.profiles!.row(PERSON_A).id, username: "person_a", created_at: expect.any(String) } });
+      const { id, picture } = CLOSED.profiles!.row(PERSON_A);
+      expect(data).toEqual({ profile: { id, username: "person_a", picture, created_at: expect.any(String) } });
       expect((await circle(null)).data).toEqual({ profile: null });
+    },
+    picture_of: async () => {
+      const pictureOf = async (person: string | null, owner: string) => (await as(person, "select public.picture_of($1) as content", [CLOSED.profiles!.row(owner).picture])).rows;
+      expect(await pictureOf(PERSON_A, PERSON_A)).toEqual([{ content: "verschlüsselt von a" }]);
+      expect(await pictureOf(PERSON_A, PERSON_B)).toEqual([{ content: null }]);
+      expect(await pictureOf(null, PERSON_B)).toEqual([{ content: null }]);
+    },
+    set_picture: async () => {
+      const set = (person: string | null, picture: unknown, content: string | null) => as(person, "select public.set_picture($1, $2) as saved", [picture, content]);
+      const before = (await everything("profiles")) as Row[];
+      const NEW = "00000000-0000-4000-8000-0000000000ff";
+      await expect(set(PERSON_A, before[1]!.picture, "untergeschoben")).rejects.toThrow("Bild abgelehnt");
+      expect((await set(null, NEW, "neu")).rows).toEqual([{ saved: false }]);
+      expect((await set(null, null, null)).rows).toEqual([{ saved: false }]);
+      expect(await everything("profiles")).toEqual(before);
+      expect((await set(PERSON_A, NEW, "neu")).rows).toEqual([{ saved: true }]);
+      expect(await everything("profiles")).toEqual([{ ...before[0], picture: NEW, picture_content: "neu" }, before[1]]);
     },
     set_username: async () => {
       const before = await everything("profiles");
@@ -357,6 +377,32 @@ describe.each(Object.entries(CLOSED))("verschlossen: %s", (table, { row, change 
   });
 });
 
+describe("Profilbild", () => {
+  const ID = "00000000-0000-4000-8000-0000000000ff";
+  const set = (picture: string | null, content: string | null) => queryAs(db, "authenticated", signedIn(PERSON_A), "select public.set_picture($1, $2) as saved", [picture, content]);
+  const saved = async () => (await db.query("select picture, picture_content from public.profiles where person_id = $1", [PERSON_A])).rows;
+
+  test("entfernen leert Kennung und Inhalt, der Name bleibt", async () => {
+    await set(null, null);
+    expect(await everything("profiles")).toMatchObject([{ username: "person_a", picture: null, picture_content: null }, { username: "person_b", picture_content: "verschlüsselt von b" }]);
+  });
+
+  test("ohne Benutzernamen gibt es kein Bild", async () => {
+    await db.query("delete from public.profiles where person_id = $1", [PERSON_A]);
+    expect((await set(ID, "neu")).rows).toEqual([{ saved: false }]);
+    expect(await saved()).toEqual([]);
+  });
+
+  test.each([["zu groß", ID, "x".repeat(140_001)], ["zu groß mit wenigen Zeichen", ID, "😀".repeat(35_001)], ["Bild einer anderen Person", CLOSED.profiles!.row(PERSON_B).picture as string, "x"], ["Inhalt ohne Kennung", null, "x"], ["Kennung ohne Inhalt", ID, null]])("abgelehnt: %s", async (_, picture, content) => {
+    const before = await saved();
+    // Die eigene Meldung der Datenbank enthielte die ganze Zeile, mit Name und Kennung des Kontos.
+    const error = await set(picture, content).catch((reason) => reason);
+    expect(error.message).toBe("Bild abgelehnt");
+    expect(String(error.detail ?? "")).toBe("");
+    expect(await saved()).toEqual(before);
+  });
+});
+
 describe("Benutzername", () => {
   const as = (person: string, name: string | null) => queryAs(db, "authenticated", signedIn(person), "select public.set_username($1)", [name]);
   const names = async () => (await db.query("select person_id, username from public.profiles order by person_id")).rows;
@@ -382,7 +428,7 @@ describe("Benutzername", () => {
     ["Zeilenumbruch am Ende", "lea\n"], ["Bindestrich", "lea-m"], ["ähnlicher Buchstabe aus einer anderen Schrift", "lе\u0430123"], ["E-Mail", "lea@example.test"], ["HTML", "<b>lea</b>"],
   ])("abgelehnt: %s", async (_, wrong) => {
     const before = await names();
-    await expect(as(PERSON_A, wrong)).rejects.toThrow("violates check constraint");
+    await expect(as(PERSON_A, wrong)).rejects.toMatchObject({ code: "23514", message: "Name abgelehnt", detail: undefined });
     expect(await names()).toEqual(before);
   });
 

@@ -1,7 +1,9 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { saveUsername } from "../../freunde/aktionen";
+import { GET as exportData } from "../../app/konto/export/route";
+import { GET as getPicture } from "../../app/konto/profil/bild/[id]/route";
+import { removePicture, savePicture, saveUsername } from "../../freunde/aktionen";
 import { getCircle } from "../../freunde/daten";
 import { createDatabase, restAs } from "../support/supabase";
 
@@ -38,10 +40,24 @@ const logged: unknown[][] = [];
 const addresses: string[] = [];
 const names = async () => (await state.db.query("select person_id, username from public.profiles order by person_id")).rows;
 
+/** Kein echtes Foto: Der Server prüft nur Größe und Dateianfang. */
+const jpeg = (size: number, start = [0xff, 0xd8, 0xff]) => new Uint8Array(size).fill(0x4c).map((byte, index) => start[index] ?? byte);
+const upload = (bytes: Uint8Array<ArrayBuffer>) => {
+  const form = new FormData();
+  form.set("picture", new Blob([bytes], { type: "image/jpeg" }), "lea.jpg");
+  return savePicture(form);
+};
+const stored = async () => (await state.db.query("select username, picture, picture_content from public.profiles order by username")).rows as { username: string; picture: string | null; picture_content: string | null }[];
+const fetchPicture = (id: string) => getPicture(new Request("http://localhost/"), { params: Promise.resolve({ id }) });
+
 beforeAll(async () => {
+  vi.stubEnv("FOTO_SCHLUESSEL", Buffer.alloc(32, "test").toString("base64"));
   state.db = await createDatabase();
 });
-afterAll(() => state.db.close());
+afterAll(() => {
+  vi.unstubAllEnvs();
+  return state.db.close();
+});
 beforeEach(async () => {
   await state.db.exec("truncate public.profiles");
   state.person = PERSON_A;
@@ -92,4 +108,120 @@ test("bei einer Störung steht da, was zu tun ist", async () => {
 test("ohne Anmeldung führt der Weg zur Anmeldung", async () => {
   state.person = "";
   await expect(saveUsername("lea_1")).rejects.toThrow("NEXT_REDIRECT");
+});
+
+test("ein Bild liegt verschlüsselt in der Datenbank, man selbst bekommt es zurück", async () => {
+  await saveUsername("lea_1");
+  const photo = jpeg(100_000);
+  expect(await upload(photo)).toEqual({ done: true });
+  const [row] = await stored();
+  const bytes = Buffer.from(row!.picture_content!, "base64");
+  expect(bytes.includes(Buffer.from(photo.slice(0, 16)))).toBe(false);
+  expect(bytes.includes(Buffer.alloc(16, 0x4c))).toBe(false);
+  expect((await getCircle()).profile).toMatchObject({ username: "lea_1", picture: row!.picture });
+
+  const answer = await fetchPicture(row!.picture!);
+  expect(answer.status).toBe(200);
+  expect(new Uint8Array(await answer.arrayBuffer())).toEqual(photo);
+  expect(Object.fromEntries(answer.headers)).toMatchObject({ "content-type": "image/jpeg", "cache-control": "private, no-store" });
+});
+
+test("Fremde bekommen das Bild nicht, auch nicht mit der Kennung", async () => {
+  await saveUsername("lea_1");
+  await upload(jpeg(500));
+  const { picture, picture_content } = (await stored())[0]!;
+  state.person = PERSON_B;
+  expect((await fetchPicture(picture!)).status).toBe(404);
+  // Auch der verschlüsselte Text nützt nichts, wenn ihn jemand unter einer eigenen Kennung ablegt.
+  await saveUsername("jona");
+  const OWN = "00000000-0000-4000-8000-0000000000ff";
+  await state.db.query("update public.profiles set picture = $1, picture_content = $2 where person_id = $3", [OWN, picture_content, PERSON_B]);
+  expect((await fetchPicture(OWN)).status).toBe(404);
+});
+
+test("ein neues Bild bekommt eine neue Kennung, die alte gilt nicht mehr", async () => {
+  await saveUsername("lea_1");
+  await upload(jpeg(500));
+  const first = (await stored())[0]!.picture!;
+  await upload(jpeg(600));
+  const second = (await stored())[0]!.picture!;
+  expect(second).not.toBe(first);
+  expect((await fetchPicture(first)).status).toBe(404);
+  expect((await fetchPicture(second)).status).toBe(200);
+  expect(await removePicture()).toEqual({ done: true });
+  expect(await stored()).toEqual([{ username: "lea_1", picture: null, picture_content: null }]);
+  expect((await fetchPicture(second)).status).toBe(404);
+});
+
+test.each([
+  ["zu groß", () => upload(jpeg(100_001))],
+  ["PNG", () => upload(jpeg(500, [0x89, 0x50, 0x4e]))],
+  ["nur das erste Zeichen stimmt", () => upload(jpeg(500, [0xff, 0xfe, 0xff]))],
+  ["nur die ersten beiden Zeichen stimmen", () => upload(jpeg(500, [0xff, 0xd8, 0x00]))],
+  ["HTML mit falschem Namen", () => upload(new TextEncoder().encode("<script>alert(1)</script>"))],
+  ["leer", () => upload(new Uint8Array())],
+  ["Text statt Datei", () => {
+    const form = new FormData();
+    form.set("picture", "lea");
+    return savePicture(form);
+  }],
+  ["gar nichts", () => savePicture(new FormData())],
+  ["kein Formular", () => savePicture(null as unknown as FormData)],
+])("Bild wird abgelehnt: %s", async (_, attempt) => {
+  await saveUsername("lea_1");
+  expect(await attempt()).toEqual({ error: "Dieses Bild lässt sich nicht verwenden. Nimm ein anderes." });
+  expect(await stored()).toEqual([{ username: "lea_1", picture: null, picture_content: null }]);
+});
+
+test("ohne Anmeldung führt der Weg auch beim Bild zur Anmeldung", async () => {
+  state.person = "";
+  await expect(upload(jpeg(500))).rejects.toThrow("NEXT_REDIRECT");
+  await expect(removePicture()).rejects.toThrow("NEXT_REDIRECT");
+});
+
+test.each([["fehlt", ""], ["ist ein anderer", Buffer.alloc(32, "anders").toString("base64")]])("der Schlüssel %s: Seite und Download gehen weiter, das Bild bleibt verschlüsselt", async (_, other) => {
+  await saveUsername("lea_1");
+  await upload(jpeg(500));
+  const { picture, picture_content } = (await stored())[0]!;
+  const key = process.env.FOTO_SCHLUESSEL!;
+  vi.stubEnv("FOTO_SCHLUESSEL", other);
+  try {
+    expect((await fetchPicture(picture!)).status).toBe(404);
+    expect(JSON.parse(await (await exportData()).text()).daten.profiles).toMatchObject([{ username: "lea_1", picture_content, encrypted: true }]);
+    if (!other) {
+      expect(await upload(jpeg(600))).toEqual({ error: "Bilder sind noch nicht eingerichtet. Dein Profil funktioniert auch ohne." });
+      expect(await stored()).toMatchObject([{ picture, picture_content }]);
+      expect(JSON.stringify(logged)).toContain("FOTO_SCHLUESSEL");
+    }
+  } finally {
+    vi.stubEnv("FOTO_SCHLUESSEL", key);
+  }
+});
+
+test("ohne Benutzernamen gibt es kein Bild", async () => {
+  expect(await upload(jpeg(500))).toEqual({ error: "Wähle zuerst einen Benutzernamen." });
+  expect(await stored()).toEqual([]);
+});
+
+test("eine Störung beim Bild wird erklärt und verrät nichts", async () => {
+  await saveUsername("lea_1");
+  await upload(jpeg(500));
+  const { picture } = (await stored())[0]!;
+  state.broken = true;
+  expect(await upload(jpeg(500))).toEqual({ error: FAILED });
+  expect(await removePicture()).toEqual({ error: FAILED });
+  expect((await fetchPicture(picture!)).status).toBe(503);
+  state.broken = false;
+  expect((await fetchPicture("keine-kennung")).status).toBe(404);
+});
+
+test("der Download enthält das eigene Bild lesbar", async () => {
+  await saveUsername("lea_1");
+  const photo = jpeg(500);
+  await upload(photo);
+  const { id, picture, ...rest } = JSON.parse(await (await exportData()).text()).daten.profiles[0];
+  expect(rest).toEqual({ username: "lea_1", created_at: expect.any(String), picture_content: Buffer.from(photo).toString("base64") });
+  expect([id, picture]).toEqual([expect.any(String), (await stored())[0]!.picture]);
+  await removePicture();
+  expect(JSON.parse(await (await exportData()).text()).daten.profiles).toMatchObject([{ username: "lea_1", picture: null, picture_content: null }]);
 });

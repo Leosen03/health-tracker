@@ -202,7 +202,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   push_devices: allFor("Adressen der Geräte, damit ließen sich Mitteilungen schicken", ["id", "endpoint", "created_at"]),
   sync_runs: allFor("nur Technik: wann der Kurzbefehl gesendet hat", ["id", "received_at", "accepted_count", "rejected_count"]),
   health_requests: allFor("nur Technik: wonach der Server den Kurzbefehl gefragt hat", ["metric", "day", "asked_at", "answered_at", "misses"]),
-  profiles: allFor("gehört zu den Freunden und ist kein Messwert", ["id", "username", "created_at"]),
+  profiles: allFor("gehört zu den Freunden und ist kein Messwert", ["id", "username", "created_at", "picture", "picture_content"]),
   weight_photos: allFor("Fotos bleiben draußen, entschieden von Leandro am 26.12.2026", ["id", "created_at", "content"]),
   daily_metrics: { time_zone: "der Tag steht schon fest", updated_at: "nur Technik" },
   sleep_segments: { time_zone: "der Tag des Aufwachens steht schon fest", updated_at: "nur Technik" },

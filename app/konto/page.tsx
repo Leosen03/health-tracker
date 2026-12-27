@@ -25,7 +25,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
       <div className={styles.person}>
         <List>
           <Row name={email} detail="Angemeldet" badge={{ icon: "person", color: "#5856d6" }} />
-          <Row name="Profil" detail="Dein Benutzername" badge={{ icon: "pen", color: "#1b7d92" }} href="/konto/profil" />
+          <Row name="Profil" detail="Benutzername und Bild" badge={{ icon: "pen", color: "#1b7d92" }} href="/konto/profil" />
         </List>
       </div>
 

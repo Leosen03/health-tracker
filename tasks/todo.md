@@ -219,6 +219,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Stand 27.12.2026: gebaut, `/konto/profil` und `/wir/freunde`. Dazu gehört `20270111000000_freunde.sql`, eine Datei für ganz Block A. Sie ist noch in keinem Projekt ausgeführt. Offen: Test auf dem iPhone.
 - [ ] **6.8 · Leandro · Profilbild.** Hochladen, zuschneiden, entfernen. Ohne Bild erscheinen die Anfangsbuchstaben. *Braucht: 6.7*
   - Prüfen: Das Bild liegt verschlüsselt in der Datenbank. Ein Fremder bekommt es nicht. Falsche oder zu große Dateien werden abgelehnt.
+  - Stand 27.12.2026: gebaut, unter `/konto/profil`. Ausgeschnitten wird immer die Mitte, einen Ausschnitt wählen kann man nicht. Verschlüsselt wird mit demselben Schlüssel wie die Fotos im Gewicht-Tracker. Offen: Test auf dem iPhone, auch mit einem Foto aus der Kamera.
 - [ ] **6.9 · Leandro · Freunde.** Suchen mit Vorschlägen, anfragen, annehmen, ablehnen, entfernen. *Braucht: 6.7*
   - Prüfen: Ohne Annahme keine Freundschaft. Die Suche verrät nur Namen. Gleichzeitige Anfragen ergeben eine Freundschaft.
 - [ ] **6.10 · Leandro · Gruppen, Regeln in der Datenbank.** Erstellen, einladen, beitreten, austreten, entfernen, umbenennen. *Braucht: 6.9*
