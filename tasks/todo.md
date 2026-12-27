@@ -233,6 +233,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - Stand 27.12.2026: gebaut in `20270114000000_gruppen.sql`, noch in keinem Projekt ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 26). Gleichzeitige Aufrufe einmalig mit echtem Postgres und mehreren Verbindungen geprüft, ohne Verklemmung. Die festen Tests kennen nur eine Verbindung und prüfen, dass gesperrt wird. Offen: der Doppelversuch in `health-test`.
 - [ ] **6.11 · Leandro · Gruppen in der App.** Gründen, Einladung mit allen geteilten Messwerten, Mitglieder, Austritt. *Braucht: 6.10*
   - Prüfen: Vor „Beitreten und teilen“ stehen Mitglieder, Messwerte und der Hinweis auf spätere Mitglieder. „Freund entfernen“ nennt, dass gemeinsame Gruppen bleiben.
+  - Stand 27.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft. Offen: Datenbankdatei aus 6.10 in `health-test`, danach der Test auf dem iPhone.
 - [ ] **6.12 · Leandro · Vergleich in der Gruppe.** Schritte, Schlaf, Ruhepuls, HRV, Gewicht und Gym für bis zu vier Personen. *Braucht: 6.10*
   - Prüfen: Nur vereinbarte Messwerte, beim Gewicht nur Zahl und Datum. Fremde, Eingeladene und Ausgetretene sehen nichts.
 - [ ] **6.13 · Leandro · „Wir“ und Umstieg.** Neue Seite „Wir“, Symbol für Freunde mit Punkt, alte Freigaben und Texte „für zwei“ entfallen. *Braucht: 6.8, 6.11, 6.12*

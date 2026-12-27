@@ -1,32 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { type Browser, type Page, expect, test } from "@playwright/test";
-import { expectReadable, problem, setBroken, signIn } from "../support/konto";
+import { type Page, expect, test } from "@playwright/test";
+import { button, open, other, region } from "../support/freunde";
+import { expectReadable, problem, setBroken } from "../support/konto";
 
 const PATH = "/wir/freunde";
-const region = (page: Page, name: string) => page.getByRole("region", { name });
 const incoming = (page: Page) => region(page, "Anfragen an dich");
 const finder = (page: Page) => region(page, "Freunde finden");
 const friends = (page: Page) => region(page, "Deine Freunde");
 const outgoing = (page: Page) => region(page, "Von dir angefragt");
-const button = (page: Page, label: string, name: string) => page.getByRole("button", { name: `${label}: ${name}`, exact: true });
 const search = (page: Page, text: string) => finder(page).getByRole("searchbox", { name: "Benutzername" }).fill(text);
 type Friendship = { status: string; username: string };
 const friendships = async (page: Page) => ((await (await page.request.get("/konto/export")).json()).daten.friendships as Friendship[]).map(({ status, username }) => `${status} ${username}`);
-
-/** Meldet an und wählt einen Namen. Namen gibt es nur einmal, und alle Tests teilen sich eine Datenbank. */
-async function open(page: Page, name = `f_${randomUUID().replaceAll("-", "").slice(0, 12)}`) {
-  const email = await signIn(page);
-  await page.goto(PATH);
-  await page.getByRole("textbox", { name: "Benutzername" }).fill(name);
-  await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(friends(page)).toBeVisible();
-  return { name, email };
-}
-
-async function other(browser: Browser, baseURL: string | undefined) {
-  const page = await (await browser.newContext({ baseURL })).newPage();
-  return { page, ...(await open(page)) };
-}
 
 /** Fragt über die Suche an. */
 async function ask(page: Page, name: string) {

@@ -1,6 +1,7 @@
 import "server-only";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
+import type { GroupMetric } from "../freigaben/messwerte";
 
 export type Person = {
   /** Öffentliche Kennung, nicht die des Kontos. */
@@ -21,7 +22,7 @@ export type Group = {
   id: string;
   name: string;
   /** Diese Messwerte teilen alle Mitglieder, immer in derselben Reihenfolge. */
-  metrics: string[];
+  metrics: GroupMetric[];
   /** Leite ich? */
   lead: boolean;
   /** Mich eingeschlossen, die Leitung zuerst. */
@@ -34,7 +35,7 @@ export type Group = {
 export type Invitation = {
   id: string;
   name: string;
-  metrics: string[];
+  metrics: GroupMetric[];
   since: string;
   /** Wer eingeladen hat. Fehlt, wenn diese Person nicht mehr dabei ist. */
   by: string | null;

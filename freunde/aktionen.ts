@@ -96,7 +96,7 @@ export async function searchPeople(text: string): Promise<{ people: Found[] } | 
   }
 }
 
-type Told = { said: string } | { error: string };
+export type Told = { said: string } | { error: string };
 
 const requests: Record<string, Told> = {
   asked: { said: "Deine Anfrage ist gesendet." },
