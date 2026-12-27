@@ -14,7 +14,10 @@ async function person(page: Page, steps: number, pulse: number) {
 }
 async function share(page: Page, name: string, on: boolean) {
   await page.goto("/konto/freigaben");
+  // Verlässt der Test die Seite vor der Antwort, lädt die App sie neu und kommt dem nächsten Aufruf in die Quere.
+  const answer = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/konto/freigaben"));
   await page.getByRole("switch", { name }).click();
+  await (await answer).finished();
   await expect.poll(async () => (await (await page.request.get("/konto/export")).json()).daten.shares.length).toBe(on ? 1 : 0);
 }
 /** Steht der Wert irgendwo im Quelltext, gerundet mit Einheit oder roh? Die Einheit hat ein eigenes Element, deshalb wird ohne Elemente gesucht. */

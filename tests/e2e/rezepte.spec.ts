@@ -70,6 +70,8 @@ test("ohne Rezepte und ohne eigene Produkte: Hinweise, wie es weitergeht", async
   await expect(recipes(page).getByRole("link", { name: "Einkaufsliste" })).toBeVisible();
   await recipes(page).getByRole("link", { name: "Rezept anlegen" }).click();
   await expect(page.getByRole("heading", { name: "Noch keine eigenen Produkte" })).toBeVisible();
+  // Mit der Adresse springt die neue Seite nach oben. Mitten in einem Klick träfe das Loslassen etwas anderes.
+  await expect(page).toHaveURL(`${PATH}/rezept`);
   await page.getByRole("link", { name: "Produkt anlegen" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Produkt anlegen" })).toBeVisible();
 });

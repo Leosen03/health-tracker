@@ -203,7 +203,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await own(page).getByRole("button", { name: /eintragen$/ }).click();
     await own(page).getByLabel("Menge in g").fill("80");
     await own(page).getByRole("button", { name: "Eintragen", exact: true }).click();
+    // Jeder neue Eintrag verschiebt die Seite. Käme er mitten in einem Klick, träfe das Loslassen etwas anderes.
+    await expect(entries(page).getByRole("listitem")).toHaveCount(1);
     await water(page, "500");
+    await expect(entries(page).getByRole("listitem")).toHaveCount(2);
     await day(page).getByRole("link", { name: "Ziele festlegen" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Ziele" })).toBeVisible();
     await expectReadable(page, 8);
