@@ -103,8 +103,8 @@ test("ohne Verbindung sagt die Seite Bescheid und speichert danach", async ({ pa
   await expect(toggle(page, "Gegessen")).toBeChecked();
   await context.setOffline(false);
   await button(page, "Noch einmal speichern").click();
+  await expect.poll(async () => (await own.read("settings?select=home"))[0]?.home).toContain("food");
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
-  expect((await own.read("settings?select=home"))[0].home).toContain("food");
 });
 
 test("ist die Auswahl nicht zu laden, bleibt „Heute“ benutzbar und nichts wird überschrieben", async ({ page, request }) => {

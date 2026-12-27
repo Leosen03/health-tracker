@@ -148,7 +148,7 @@ test("ohne Verbindung geht beim Anlegen nichts verloren, und fremde Übungen ble
   const other = await (await browser.newContext({ baseURL, ...calm })).newPage();
   await signIn(other);
   expect((await other.goto(`${PATH}/uebungen/${key}`))!.status()).toBe(404);
-  await other.goto(`${PATH}/uebungen`);
+  await other.goto(`${PATH}/uebungen`, { waitUntil: "networkidle" });
   await other.getByRole("searchbox").fill("Belt Squat");
   await expect(other.getByRole("status")).toHaveText("0 Übungen");
   await other.context().close();
