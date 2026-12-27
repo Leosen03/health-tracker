@@ -16,11 +16,13 @@ export function lastSets(workouts: Workout[], exercise: string): DoneSet[] {
 export const isReady = (last: DoneSet[], { sets, to }: PlanItem) => last.length >= sets && last.every(({ reps }) => reps !== undefined && reps >= to);
 
 /** Womit der gerade geschaffte Satz vorausgefüllt ist: wie beim letzten Mal, oder wie eben, wenn das Gewicht heute ein anderes ist. */
-function suggest(before: Session["log"], step: Step, steps: Step[], item: PlanItem, last: DoneSet[]) {
+function suggest(before: Session["log"], step: Step, steps: Step[], item: PlanItem, last: DoneSet[], load?: number) {
   const same = last.find(({ set }) => set === step.set) ?? last.at(-1);
+  const previous = before.findLast((entry) => steps[entry.step]!.item === step.item);
+  // Mit einem neuen Gewicht beginnt es wieder bei der unteren Zahl. Danach gilt, was eben eingetragen wurde.
+  if (load !== undefined) return { reps: item.from, weight: previous?.weight ?? load };
   const reps = same?.reps ?? item.from;
   if (!isWeighted(step.exercise)) return { reps };
-  const previous = before.findLast((entry) => steps[entry.step]!.item === step.item);
   const thenWeight = previous && last.find(({ set }) => set === steps[previous.step]!.set)?.weight;
   const weight = previous && previous.weight !== thenWeight ? previous.weight : same?.weight;
   return { reps, ...(weight !== undefined && { weight }) };
@@ -32,7 +34,7 @@ export function fill(session: Session, steps: Step[], items: PlanItem[], workout
   const log: Session["log"] = [];
   for (const entry of session.log) {
     const step = steps[entry.step]!;
-    log.push(step.seconds || entry.reps !== undefined ? entry : { ...entry, ...suggest(log, step, steps, items[step.item]!, lastSets(workouts, step.exercise)) });
+    log.push(step.seconds || entry.reps !== undefined ? entry : { ...entry, ...suggest(log, step, steps, items[step.item]!, lastSets(workouts, step.exercise), session.loads?.[step.exercise]) });
   }
   return { ...session, log };
 }
@@ -50,4 +52,4 @@ export const setsOf = (session: Session, steps: Step[]): DoneSet[] => session.lo
 
 export const kilos = (weight: number) => `${weight.toLocaleString("de-DE")} kg`;
 /** „8 × 60 kg“, „12 Wdh.“ oder „45 Sek.“ */
-export const setText = ({ reps, weight, seconds }: DoneSet) => (seconds !== undefined ? `${seconds} Sek.` : weight !== undefined ? `${reps} × ${kilos(weight)}` : `${reps} Wdh.`);
+export const setText = ({ reps, weight, seconds }: DoneSet) => (seconds !== undefined ? seconds >= 120 && seconds % 60 === 0 ? `${seconds / 60} Min.` : `${seconds} Sek.` : weight !== undefined ? `${reps} × ${kilos(weight)}` : `${reps} Wdh.`);

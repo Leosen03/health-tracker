@@ -77,6 +77,9 @@ const crawl = (step: number, lift: number): Pose => ({
 });
 const walk = (step: number, lift: number): Pose => ({ hip: [0, 92 + Math.abs(lift), 0], lean: 3, feet: [[step, 8 + (lift > 0 ? 10 : 0), 9], [-step, 8 + (lift < 0 ? 10 : 0), -9]], hands: both([3, 87, 27]) });
 const kneeUp: Pose = { hip: [0, 97, 0], lean: 3, feet: [[0, 10, 10], [34, 52, -10]], hands: [[30, 118, 20], [-20, 108, -24]], elbow: BACK };
+/** Laufen: abdrücken, dann aufsetzen. */
+const push: Pose = { hip: [0, 96, 0], lean: 9, feet: [[32, 44, 8], [-40, 18, -8]], hands: [[2, 112, 22], [34, 122, -18]], elbow: BACK };
+const land: Pose = { hip: [0, 91, 0], lean: 7, feet: [[16, 8, 7], [-34, 48, -8]], hands: [[14, 112, 22], [18, 114, -20]], elbow: BACK };
 const climb: Pose = { ...top, feet: [[-130, 14, 9], [-62, 24, -9]], knee: [1, -0.7, 0] };
 const twistSit: Pose = { ...sit(-32, both([54, 20, 9]), [0, 0, 0]), hands: [[20, 34, 30], [18, 32, 20]], twist: 34 };
 const bike: Pose = { hip: [0, 12, 0], lean: -66, twist: -26, feet: [[86, 26, 9], [34, 46, -9]], hands: both([-62, 40, 15]), elbow: [0.2, 0.2, 1], knee: UP, toe: [1, 0.2, 0] };
@@ -127,6 +130,7 @@ export const moves: Record<string, Move> = {
   "wadenheben-frei": { view: 25, pace: 1, poses: [standHips, p(2, 106, 0, [0, 19, 11], [8, 111, 21], { elbow: WIDE })] },
   "wadenheben-einbeinig": { view: 25, pace: 1, poses: [{ ...standHips, feet: [[0, 8, 6], [-32, 48, -11]] }, { ...p(2, 106, 0, [0, 19, 6], [8, 111, 21], { elbow: WIDE }), feet: [[0, 19, 6], [-30, 59, -11]] }] },
   "hampelmann": { view: 80, pace: 0.24, flow: true, poses: [p(0, 95, 0, [0, 8, 8], [2, 89, 28]), p(0, 100, 0, [0, 16, 26], [2, 150, 74]), p(0, 90, 0, [0, 8, 42], [2, 191, 26], { elbow: WIDE }), p(0, 100, 0, [0, 16, 26], [2, 150, 74])] },
+  "laufen": { view: 12, pace: 0.17, flow: true, poses: [push, land, swapped(push), swapped(land)] },
   "knieheben": { view: 25, pace: 0.4, poses: [kneeUp, swapped(kneeUp)] },
   "armkreisen": { view: 35, pace: 0.5, flow: true, poses: [[54, 142], [2, 196], [-50, 146], [2, 89]].map(([x, y]) => p(0, 95, 0, [0, 8, 11], [x!, y!, 30])) },
   "hueftkreisen": { view: 58, pace: 0.6, flow: true, poses: [[36, 58, -9], [22, 58, -48], [-18, 44, -30], [4, 40, -11]].map((foot) => ({ ...standHips, feet: [[0, 8, 6], foot as Vec], knee: [1, 0.2, 0.5] })) },

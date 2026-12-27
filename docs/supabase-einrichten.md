@@ -348,6 +348,27 @@ select (select relrowsecurity from pg_class where oid = 'public.shares'::regclas
 
 Freigaben stehen absichtlich nicht in der Sicherung. Nach dem Zurückspielen in ein leeres Projekt ist alles aus, und jeder schaltet neu ein.
 
+## 24. Trainingspläne und Trainingsziele (4.1, 4.3)
+
+**Noch in keinem Projekt ausgeführt.** Erst in `health-test`, dann in `health-echt`, jeweils nach den Dateien aus den Abschnitten 21 bis 23 und vor dem Veröffentlichen der App. Vorher mit der bisher eingerichteten Sicherung sichern (`docs/sicherung.md`). Den ganzen Inhalt von `supabase/migrations/20270111000000_trainingsplaene.sql` im SQL Editor ausführen. Die Datei legt zwei leere Tabellen an, erlaubt bei Trainings das dritte Ziel „Halten“ und ergänzt „Herunterladen“ und „Löschen“. Gespeicherte Werte ändert sie nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `8`, `true`, `true`, `true`, `false`, `false`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.training_plans'::regclass, 'public.training_goals'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('training_plans', 'training_goals')) as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.workouts%' and pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.training_plans%public.training_goals%public.nutrition_goals%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.workouts%' and pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.training_plans%public.training_goals%public.nutrition_goals%' as loeschen,
+  (select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.workouts'::regclass and conname = 'workouts_goal_check') like '%keep%' as halten,
+  has_table_privilege('anon', 'public.training_plans', 'select') or has_table_privilege('anon', 'public.training_goals', 'select') as ohne_anmeldung,
+  has_column_privilege('authenticated', 'public.training_plans', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.training_plans', 'person_id', 'update')
+    or has_column_privilege('authenticated', 'public.training_goals', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.training_goals', 'person_id', 'update') as person;
+```
+
+Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die Pläne und Ziele. Die neue Fassung bricht ab, solange es die Tabellen nicht gibt.
+
+**Wird eine ältere Datei, die „Herunterladen“ oder „Löschen“ neu anlegt, später noch einmal ausgeführt,** danach den letzten Block dieser Datei ab `do $do$` wiederholen.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.
