@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Health Tracker",
-  description: "Gesundheitsdaten für zwei",
+  description: "Deine Gesundheitsdaten verständlich erklärt",
   // Auf dem Home-Bildschirm „Tracker“, damit man die App nicht mit Apple Health verwechselt.
   appleWebApp: { capable: true, title: "Tracker", statusBarStyle: "default" },
   formatDetection: { telephone: false, date: false, address: false, email: false },

@@ -22,7 +22,12 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
   const downloadFailed = (await searchParams).download === "fehler";
   return (
     <Page title="Konto">
-      <div className={styles.person}><List><Row name={email} detail="Angemeldet" badge={{ icon: "person", color: "#5856d6" }} /></List></div>
+      <div className={styles.person}>
+        <List>
+          <Row name={email} detail="Angemeldet" badge={{ icon: "person", color: "#5856d6" }} />
+          <Row name="Profil" detail="Benutzername und Bild" badge={{ icon: "pen", color: "#1b7d92" }} href="/konto/profil" />
+        </List>
+      </div>
 
       <Section title="Deine Uhr" footnote={`Danach richten sich nur die Hinweise in der App, nicht deine Werte.${watch === "garmin" ? " Verbunden ist Garmin noch nicht." : ""}`}>
         <WatchChoice watch={watch} />
@@ -49,7 +54,6 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
             {downloadFailed && <Notice tone="bad">Das Herunterladen hat nicht geklappt. Versuch es später noch einmal.</Notice>}
             <List>
               <Row name="Zum Tagebuch" badge={{ icon: "book", color: "#b84f14" }} href="/tagebuch" />
-              <Row name="Freigaben" detail="Was das andere Konto sehen darf" badge={{ icon: "person", color: "#5856d6" }} href="/konto/freigaben" />
               <Row name="Daten herunterladen" detail="Alles, was hier über dich gespeichert ist, als Datei" badge={{ icon: "down", color: "#1a7f44" }} href="/konto/export" standalone />
               <Row name="Alle Daten löschen" detail="Mit Rückfrage, dein Konto bleibt" badge={{ icon: "close", color: "#b3001b" }} href="/konto/loeschen" />
             </List>

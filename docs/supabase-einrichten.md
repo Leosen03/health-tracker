@@ -346,7 +346,7 @@ select (select relrowsecurity from pg_class where oid = 'public.shares'::regclas
   (select count(*) from public.shares) as freigaben;
 ```
 
-Freigaben stehen absichtlich nicht in der Sicherung. Nach dem Zurückspielen in ein leeres Projekt ist alles aus, und jeder schaltet neu ein.
+Freigaben stehen absichtlich nicht in der Sicherung. Die Datei aus Abschnitt 28 entfernt sie wieder, an ihre Stelle treten Gruppen.
 
 ## 24. Trainingspläne und Trainingsziele (4.1, 4.3)
 
@@ -391,6 +391,58 @@ Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin die eigenen �
 
 **Wird eine ältere Datei, die „Herunterladen“ oder „Löschen“ neu anlegt, später noch einmal ausgeführt,** danach den letzten Block dieser Datei ab `do $do$` wiederholen.
 
+## 26. Freunde (6.7 bis 6.9)
+
+**Am 27.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert, nicht noch einmal ausführen.** Nach den Dateien aus den Abschnitten 21 bis 25 und vor dem Veröffentlichen der App, sonst lassen sich „Profil“ und „Freunde“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270113000000_freunde.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `8`, `true`, `true`, `true`, `false`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.profiles'::regclass, 'public.friendships'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('profiles', 'friendships')) as anzahl,
+  (select bool_or(has_any_column_privilege(r, t, 'select, insert, update') or has_table_privilege(r, t, 'delete, truncate'))
+    from unnest(array['anon', 'authenticated']) r, unnest(array['public.profiles', 'public.friendships']) t) as offen,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""']
+    and proname in ('my_circle', 'set_username', 'set_picture', 'picture_of', 'search_people', 'request_friend', 'answer_friend', 'remove_friend')
+    and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.my_circle()%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.set_username(null)%' as loeschen,
+  has_table_privilege('service_role', 'public.profiles', 'select') and has_table_privilege('service_role', 'public.profiles', 'insert') as sicherung,
+  has_table_privilege('service_role', 'public.friendships', 'select') as freundschaften;
+```
+
+`offen` muss `false` sein: Angemeldete kommen nur über die acht Funktionen an diese Tabellen.
+
+**In einem neuen Projekt kommen zuletzt diese Datei und danach die aus den Abschnitten 27 und 28.** In 27 steht auch, was zu tun ist, wenn eine ältere Datei später noch einmal gelaufen ist.
+
+Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt schon die Profile und bricht ab, solange es die Tabelle nicht gibt. Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin Benutzernamen und Bilder. Freundschaften stehen absichtlich nicht darin.
+
+## 27. Gruppen und Vergleich (6.10, 6.12)
+
+**Am 27.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert, nicht noch einmal ausführen.** Nach der Datei aus Abschnitt 26 und vor dem Veröffentlichen der App, sonst lassen sich Gruppen und ihr Vergleich nicht laden. Ohne Abschnitt 26 bricht sie ab und ändert nichts. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270114000000_gruppen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `10`, `1`, `true`, `true`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.groups'::regclass, 'public.group_members'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('groups', 'group_members')) as anzahl,
+  (select bool_or(has_any_column_privilege(r, t, 'select, insert, update') or has_table_privilege(r, t, 'delete, truncate'))
+    from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['public.groups', 'public.group_members']) t) as offen,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""']
+    and proname in ('my_circle', 'set_username', 'picture_of', 'create_group', 'invite_to_group', 'answer_invite', 'leave_group', 'remove_member', 'rename_group', 'compare_group')
+    and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
+  (select count(*) from pg_trigger where tgrelid = 'public.group_members'::regclass and tgname = 'drop_empty_group' and tgenabled = 'O') as aufraeumen,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.training_exercises%', '%public.my_circle()%', '%''invitations''%']) as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.training_exercises%', '%public.set_username(null)%'])
+    and pg_get_functiondef('public.set_username(text)'::regprocedure) like '%public.groups%' as loeschen;
+```
+
+`offen` muss `false` sein: An diese Tabellen kommt man nur über die Funktionen, auch der Server hat keine Rechte.
+
+**In einem neuen Projekt kommt danach nur noch die Datei aus Abschnitt 28.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, eigene Übungen, Profil, Freunde und Gruppen. Ist das doch passiert, die letzten Blöcke ab `do $do$` aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql`, `20270112000000_eigene_uebungen_startseite.sql`, `20270113000000_freunde.sql` und `20270114000000_gruppen.sql` in dieser Reihenfolge noch einmal ausführen. Lief die aus Abschnitt 28 schon einmal, sie zum Schluss ganz wiederholen. Alle lassen sich gefahrlos wiederholen.
+
+An der Sicherung ändert sich nichts. Gruppen stehen absichtlich nicht darin, sonst machte das Zurückspielen einen Austritt rückgängig.
+
 ## Nach Stufe 0
 
 **Erledigt am 25.12.2026 in `health-echt`.** Justins Schlüssel, die Werte und die Übertragungen aus Stufe 0 gehören jetzt zu Justins Konto. Sie wurden übernommen und nicht gelöscht.
@@ -402,3 +454,19 @@ Kontrolle, jede Zeile muss die richtige E-Mail zeigen:
 `select left(k.key_hash, 8) as schluessel, k.revoked_at, u.email from public.ingest_keys k left join auth.users u on u.id = k.person_id;`
 
 Neue Schlüssel entstehen auf der Seite „Konto“ und gehören dort von Anfang an zum richtigen Konto.
+
+## 28. Alte Freigaben entfernen (6.13)
+
+**Noch nirgends ausgeführt. Erst ausführen, wenn die neue App mit den Gruppen online ist und läuft.** Die alte App braucht Tabelle und Funktion noch, auch zum Zurückgehen auf den vorigen Stand. Die neue App kommt mit und ohne diese Datei zurecht. Bis dahin gelten eingeschaltete alte Freigaben in der Datenbank weiter, auch wenn sie in der App nicht mehr zu sehen sind. Deshalb nicht lange warten, und auf jeden Fall vor dem dritten Konto.
+
+Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270115000000_freigaben_entfallen.sql` im SQL Editor ausführen. Supabase warnt dabei vor dem Löschen. Gelöscht werden die Tabelle `shares` mit den alten Schaltern, die Funktion `shared_values` und eine Zugriffsregel. Gesundheitswerte ändert die Datei nicht.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `2`, `true`, `true`:
+
+```sql
+select to_regclass('public.shares') is null as tabelle,
+  to_regprocedure('public.shared_values(date, date)') is null as funktion,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'daily_metrics') as tageswerte,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) not like '%shares%' and pg_get_functiondef('public.export_my_data()'::regprocedure) like '%''invitations''%' as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) not like '%shares%' and pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.set_username(null)%' as loeschen;
+```

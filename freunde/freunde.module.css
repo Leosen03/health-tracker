@@ -1,0 +1,176 @@
+.avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background-color: #5856d6;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.avatar[data-tone="1"] { background-color: #1b7d92; }
+.avatar[data-tone="2"] { background-color: #b84f14; }
+.avatar[data-tone="3"] { background-color: #a046b8; }
+.avatar[data-tone="4"] { background-color: #1a7f44; }
+
+.avatar > span {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+}
+
+.avatar[data-large] {
+  width: 6rem;
+  height: 6rem;
+  font-size: 2.125rem;
+}
+
+.picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+}
+
+/* Hebt den Abstand der Knopfzeile nach oben auf, sonst säße sie unter der Mitte des Bildes. */
+.picture > div {
+  flex: 1 1 12rem;
+  margin: -14px 0 0;
+}
+
+.first {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.first:empty {
+  display: none;
+}
+
+.stack {
+  position: relative;
+  display: grid;
+  gap: 12px;
+}
+
+.stack > * {
+  min-width: 0;
+}
+
+.person {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px var(--space);
+  color: var(--label);
+  text-decoration: none;
+}
+
+.person > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  color: var(--control-border);
+}
+
+li + li > .person::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(var(--space) + 2.75rem + 14px);
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
+/* Passen die Knöpfe nicht daneben, stehen sie unter dem Namen, nicht unter dem Bild. */
+.beside {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+}
+
+/* Der Name darf umbrechen, aber erst, wenn die Knöpfe schon darunter stehen. */
+.name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  display: block;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.note:focus {
+  outline: none;
+}
+
+/* Bleibt für Screenreader immer da, ohne Text aber ohne eigenen Abstand. */
+.searching:empty {
+  position: absolute;
+}
+
+.searching {
+  padding: 0 4px;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  height: 100%;
+  padding: 20px var(--space) var(--space);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--label);
+  text-decoration: none;
+}
+
+.group:active {
+  background: var(--fill);
+}
+
+@media (hover: hover) {
+  .group:hover {
+    background: color-mix(in srgb, var(--fill) 45%, var(--surface));
+  }
+}
+
+.sign {
+  margin-top: 24px;
+}

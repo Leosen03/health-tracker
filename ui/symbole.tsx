@@ -7,6 +7,7 @@ const icons = {
   flask: <><path d="M9 3h6M10.2 3v6.3L4.9 18a2 2 0 0 0 1.7 3h10.8a2 2 0 0 0 1.7-3l-5.3-8.7V3" /><path d="M7.4 14.4h9.2" /></>,
   circles: <><circle cx="8.6" cy="12" r="6" /><circle cx="15.4" cy="12" r="6" /></>,
   person: <><circle cx="12" cy="8" r="4.2" /><path d="M4.2 20.6c.8-3.9 3.9-6.1 7.8-6.1s7 2.2 7.8 6.1" /></>,
+  people: <><circle cx="9" cy="8.4" r="3.8" /><path d="M2.4 19.8c.7-3.500 3.300-5.400 6.600-5.400s5.900 1.900 6.600 5.400M15.400 4.900a3.800 3.800 0 0 1 0 7M17.800 14.900c2 .7 3.300 2.400 3.800 4.900" /></>,
   // Module
   moon: <path d="M20.2 14.4A8.4 8.4 0 0 1 9.6 3.8a8.6 8.6 0 1 0 10.6 10.6z" />,
   heart: <path d="M12 20.4S3.8 15.7 3.8 9.7A4.5 4.5 0 0 1 12 7.2a4.5 4.5 0 0 1 8.2 2.5c0 6-8.2 10.7-8.2 10.7z" />,
@@ -69,7 +70,7 @@ export function Icon({ name, className }: { name: IconName; className?: string }
   );
 }
 
-/** Zwei Kreise mit gemeinsamer Mitte: ein Tracker für zwei. */
+/** Zwei Kreise mit gemeinsamer Mitte: Jeder hat seine Werte, gemeinsam ist nur, was man teilt. */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 88 56" aria-hidden="true">

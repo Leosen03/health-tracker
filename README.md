@@ -3,7 +3,7 @@
   <img src="docs/bilder/titel-hell.webp" width="100%" alt="Health Tracker. Zwei Uhren, eine App. Drei Ansichten der App mit erfundenen Werten. Links der Schlaf: ein voller Mond, 8:10 Stunden, darunter die Phasen der Nacht als Säulen. In der Mitte „Heute“: oben der Rückblick mit der Sonne auf ihrem Bogen, darunter zeigt eine leuchtende grüne Form die Erholung „Gut“. Rechts das Tagebuch mit leuchtenden Tropfen in fünf Farben.">
 </picture>
 
-Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und vergleicht dich nur mit dir selbst. Wir bauen sie für genau zwei Personen: Justin mit Apple Watch und Leandro mit Garmin. Zusätzliche Kosten: 0&nbsp;€.
+Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und vergleicht dich zuerst nur mit dir selbst. Wer möchte, gründet mit Freunden eine kleine Gruppe. Wir bauen sie zu zweit: Justin mit Apple Watch und Leandro mit Garmin. Zusätzliche Kosten: 0&nbsp;€.
 
 **[Roadmap](#roadmap)** · **[Module](#module)** · **[Aufgaben](tasks/todo.md)** · **[Spezifikation](SPEC.md)** · **[Entscheidungen](docs/decisions.md)**
 
@@ -39,7 +39,7 @@ Alle Werte in den Bildern sind erfunden.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/roadmap-dunkel.svg">
-  <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen in drei Blöcken. Fertig: 0 Techniktest. Wird gerade gemacht: 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 4 Training, 5 Ernährung, 6 Zu zweit. Kommt noch: 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der genaue Stand steht in tasks/todo.md.">
+  <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen in drei Blöcken. Fertig: 0 Techniktest. Wird gerade gemacht: 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 4 Training, 5 Ernährung, 6 Freunde und Gruppen. Kommt noch: 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der genaue Stand steht in tasks/todo.md.">
 </picture>
 
 ### Das ist fertig
@@ -49,7 +49,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 ### Daran arbeiten wir
 
 - **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
-- **Zu zweit:** Freigaben und Vergleich sind gebaut und haben einen ersten Angriffstest bestanden. Justins eigener Versuch, an nicht freigegebene Testdaten zu kommen, steht noch aus.
+- **Freunde und Gruppen:** Benutzername, Freunde, Gruppen mit bis zu vier Personen und der Vergleich darin sind gebaut, aber noch nicht online. Vorher versucht Justin, an nicht geteilte Testdaten zu kommen.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
 - **Sieben Tage Probebetrieb:** Danach ist das Fundament abgenommen.
 - **Garmin:** Wartet auf die Uhr.
@@ -59,18 +59,18 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 | Stufe | Was dazukommt |
 |---|---|
 | 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, eigene Pläne und Übungen, Bestleistungen, Laufstrecken |
-| 6&nbsp;·&nbsp;Zu zweit | Challenges, Pläne und Rezepte teilen |
+| 6&nbsp;·&nbsp;Freunde und Gruppen | Challenges, Pläne und Rezepte teilen |
 | 7&nbsp;·&nbsp;Coach | Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
 | 8&nbsp;·&nbsp;Labor und Akte | Zusammenhänge, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Jahresrückblick, Abzeichen, Widgets für das iPhone |
 
-Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles gebaut, es fehlt die Abnahme. Alle [62 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
+Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles gebaut, es fehlt die Abnahme. Alle [74 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
 
 ## Module
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/module-dunkel.svg">
-  <img src="docs/bilder/module-hell.svg" width="100%" alt="Zwölf Module. Justin: Heute, Schlaf, Archiv, Gewohnheiten, Training, Labor. Leandro: Herz und Körper, Tagebuch, Ernährung, Gesundheitsakte. Beide: Zu zweit, Coach. Heute, Schlaf, Herz und Körper, Archiv, Tagebuch und Gewohnheiten laufen schon.">
+  <img src="docs/bilder/module-hell.svg" width="100%" alt="Zwölf Module. Justin: Heute, Schlaf, Archiv, Gewohnheiten, Training, Labor. Leandro: Herz und Körper, Tagebuch, Ernährung, Gesundheitsakte. Beide: Gruppen, Coach. Heute, Schlaf, Herz und Körper, Archiv, Tagebuch und Gewohnheiten laufen schon.">
 </picture>
 
 ## Weg der Daten
@@ -80,7 +80,7 @@ Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles geba
   <img src="docs/bilder/daten-hell.svg" width="100%" alt="Weg der Daten: Bei der Apple Watch sendet das iPhone die Werte selbst, Garmin folgt mit der Uhr. Beides landet in einer Datenbank in der EU, in der jeder nur die eigenen Daten sieht. Die Web-App zeigt sie auf iPhone und PC.">
 </picture>
 
-Freigaben sind anfangs aus und gelten einzeln pro Messwert. Die App stellt keine Diagnosen und ersetzt keinen Arzt.
+Andere sehen nur, was eine Gruppe vereinbart hat, der du selbst beigetreten bist. Tageswerte, Notizen und Fotos sieht dort niemand. Die App stellt keine Diagnosen und ersetzt keinen Arzt.
 
 ## Lokal starten
 
@@ -99,7 +99,7 @@ npm run dev
 |---|---|
 | [SPEC.md](SPEC.md) | Was wir bauen und woran „fertig“ zu erkennen ist |
 | [tasks/plan.md](tasks/plan.md) | Architektur, Bedrohungsanalyse, Risiken |
-| [tasks/todo.md](tasks/todo.md) | Alle 62 Aufgaben zum Abhaken |
+| [tasks/todo.md](tasks/todo.md) | Alle 74 Aufgaben zum Abhaken |
 | [contracts/](contracts/README.md) | Gemeinsames Datenformat |
 | [docs/decisions.md](docs/decisions.md) | Entscheidungen mit Begründung, auch Abweichungen von Justins Vorschlag |
 | [docs/offene-fragen.md](docs/offene-fragen.md) | Offene und geklärte Fragen |

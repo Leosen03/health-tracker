@@ -10,7 +10,8 @@ async function drink(page: Page, mg: string) {
   await page.goto("/tagebuch");
   await page.getByLabel("Koffein in mg").fill(mg);
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
-  await expect(page.getByText("Gespeichert.")).toBeVisible();
+  // Ist der Schlaf nicht lesbar, wartet die Seite danach bis zu vier Sekunden auf ihn.
+  await expect(page.getByText("Gespeichert.")).toBeVisible({ timeout: 12_000 });
 }
 
 /** Erfundene Nächte, jede beginnt um 22:30 Uhr in UTC. */

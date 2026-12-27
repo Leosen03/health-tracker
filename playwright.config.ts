@@ -11,6 +11,8 @@ export default defineConfig({
   reporter: "list",
   // Läuft ein Service Worker, kann Playwright in WebKit keine Anfragen mehr abfangen. Geprüft wird er in homebildschirm.spec.ts.
   use: { baseURL: `http://localhost:${port}`, serviceWorkers: "block" },
+  // Nur gegen Hänger: Manche Tests prüfen mehrere Seiten nacheinander und brauchen auf langsamen Rechnern über 30 Sekunden. Einzelne Erwartungen warten weiter nur 5.
+  timeout: 60_000,
   projects: [
     { name: "iphone", use: { ...devices["iPhone 15"] } },
     { name: "pc", use: { ...devices["Desktop Chrome"] } },

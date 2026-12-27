@@ -1,0 +1,84 @@
+.circles {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+
+.circles svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Wo sich nur manche Kreise überschneiden, wird es heller, wie im Zeichen der App. */
+.members {
+  isolation: isolate;
+}
+
+.members circle {
+  mix-blend-mode: screen;
+}
+
+.shared {
+  fill: #ffffff;
+}
+
+/* Ist erst eine Person dabei, grenzt die Mitte an die helle Karte und sähe weiß aus wie ein Loch. */
+.shared[data-alone] {
+  fill: #e6e5fd;
+}
+
+.open {
+  fill: none;
+  stroke: var(--control-border);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+
+.face,
+.metrics {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+/* Größe und Schrift folgen dem Bild, nicht der eingestellten Schriftgröße. Der Name steht darunter als Text. */
+.face {
+  width: 15.5cqw;
+}
+
+.face > span {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  font-size: 6.4cqw;
+}
+
+/* Die Buchstaben stehen direkt auf dem Kreis. Mit .circles davor gilt das vor der Farbe des Profilbilds. */
+.circles .face > span {
+  background-color: var(--circle);
+}
+
+.circles .face[data-open] > span {
+  background-color: transparent;
+  color: var(--label-2);
+}
+
+.metrics,
+.metrics > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+}
+
+.metrics {
+  flex-direction: column;
+}
+
+.metrics > span > span {
+  display: block;
+  width: 5cqw;
+  height: 5cqw;
+}

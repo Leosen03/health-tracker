@@ -34,12 +34,14 @@ export const TABLES = [
   { name: "shopping_items", order: "id" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
   { name: "weight_photos", order: "id", page: 10 },
+  // Zuletzt, und beim Zurückspielen einzeln: Ein Name kann inzwischen jemand anderem gehören. Dann fehlt nur dieses eine Profil.
+  { name: "profiles", order: "person_id", alone: true },
 ];
 /**
  * Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet.
- * Auch Freigaben schaltet jeder neu ein, sonst machte das Zurückspielen eine Rücknahme rückgängig.
+ * Auch Freundschaften schließt und Gruppen gründet jeder neu, sonst machte das Zurückspielen ein Entfernen oder einen Austritt rückgängig.
  */
-export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "shares"];
+export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members"];
 
 const PAGE = 1000;
 // Aufbau der Datei: Kennung, Salz (16), Startwert (12), Prüfwert (16), verschlüsselter Inhalt.
@@ -55,7 +57,7 @@ async function call({ url, key }, path, init) {
     signal: AbortSignal.timeout(30_000),
   });
   // Den Text der Antwort nicht weitergeben, er kann Werte enthalten.
-  if (!response.ok) throw new Error(`Supabase antwortet auf ${path.split("?")[0]} mit ${response.status}`);
+  if (!response.ok) throw new Error(`Supabase antwortet auf ${path.split("?")[0]} mit ${response.status}`, { cause: response.status });
   return response;
 }
 
@@ -167,12 +169,18 @@ export async function restore(access, file, { addMissing = false } = {}) {
   if (!addMissing) {
     for (const { name } of TABLES) if (await countRows(access, name)) throw new Error(`Das Ziel ${access.url} enthält schon Daten (${name}). Kommen sie von einem abgebrochenen Versuch, mit -Ergaenzen fortsetzen.`);
   }
-  for (const { name, page = PAGE } of TABLES) {
+  for (const { name, page = PAGE, alone } of TABLES) {
     const rows = tables[name] ?? [];
-    for (let start = 0; start < rows.length; start += page) {
+    const step = alone ? 1 : page;
+    let refused = 0;
+    for (let start = 0; start < rows.length; start += step) {
       // Vorhandene Zeilen bleiben, wie sie sind.
-      await call(access, `/rest/v1/${name}`, { method: "POST", headers: { prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(rows.slice(start, start + page)) });
+      await call(access, `/rest/v1/${name}`, { method: "POST", headers: { prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(rows.slice(start, start + step)) }).catch((error) => {
+        if (!alone || error.cause !== 409) throw error;
+        refused++;
+      });
     }
+    if (refused) throw new Error(`${name}: ${refused} nicht zurückgespielt. Der Benutzername gehört inzwischen jemand anderem, oder das Konto fehlt im Ziel. Alles andere ist zurück.`);
     const total = await countRows(access, name);
     if (addMissing ? total < rows.length : total !== rows.length) throw new Error(`${name}: ${total} Zeilen im Ziel, ${rows.length} in der Sicherung`);
   }

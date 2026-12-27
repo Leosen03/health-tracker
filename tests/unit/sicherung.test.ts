@@ -28,7 +28,7 @@ afterAll(() => Promise.all([source.close(), target.close()]));
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), "sicherung-"));
-  for (const db of [source, target]) await db.exec("truncate shares, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, shopping_items, reminders, push_devices, health_values, health_requests");
+  for (const db of [source, target]) await db.exec("truncate group_members, groups, friendships, profiles, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, shopping_items, reminders, push_devices, health_values, health_requests");
   // Mehr Zeilen, als Supabase auf einmal liefert.
   await source.query("insert into daily_metrics (person_id, day, metric, source, value, time_zone) select $1, date '2020-01-01' + n, 'weight', 'manual', 70.1 + n / 7.0, 'Europe/Berlin' from generate_series(0, 1200) n", [PERSON_A]);
   await source.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, '2026-03-28T23:30:00.123456Z', '2026-03-29T01:30:00Z', 'deep', 'apple', 'Europe/Berlin')", [PERSON_B]);
@@ -55,7 +55,7 @@ beforeEach(async () => {
   await source.query("insert into recipe_items (recipe_id, person_id, id, position, name, amount, unit, kcal, sugars, carbohydrates) values ($1, $2, $1, 0, 'Hafermilch', 250.5, 'ml', 46.5, 3.25, 6.5), ($1, $2, $2, 1, 'Haferflocken', 80, 'g', null, null, null)", [PERSON_A, PERSON_B]);
   await source.query("update food_log set recipe = 'Porridge', recipe_log = $1", [PERSON_B]);
   await source.query("insert into shopping_items (id, person_id, name, amount, unit, done) values ($1, $2, 'Hafermilch', 125.3, 'ml', true), ($2, $1, 'Äpfel', null, null, false)", [PERSON_A, PERSON_B]);
-  await source.query("insert into shares (person_id, metric) values ($1, 'steps')", [PERSON_B]);
+  await source.query("insert into profiles (person_id, username, picture, picture_content) values ($1, 'person_b', $2, 'erfunden')", [PERSON_B, PERSON_A]);
   // Mehr Fotos, als auf einmal gelesen werden.
   await source.query("insert into weight_photos (id, person_id, content) select gen_random_uuid(), $1, 'erfunden' || n from generate_series(1, 25) n", [PERSON_A]);
   await source.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", ["a".repeat(64), PERSON_A]);
@@ -87,7 +87,7 @@ test("jede Tabelle wird nach ihrem Hauptschlüssel gelesen, sonst wäre die Reih
 
 test("sichern und in ein leeres Projekt zurückspielen ergibt genau dieselben Daten", async () => {
   const { file, counts } = await backUp(SOURCE, folder);
-  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, health_values: 1, health_requests: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, reminders: 1, habits: 1, habit_checks: 2, foods: 1, food_log: 1, workouts: 1, training_plans: 1, training_goals: 1, training_exercises: 1, nutrition_goals: 1, recipes: 1, recipe_items: 2, shopping_items: 2, weight_photos: 25 });
+  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, health_values: 1, health_requests: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, reminders: 1, habits: 1, habit_checks: 2, foods: 1, food_log: 1, workouts: 1, training_plans: 1, training_goals: 1, training_exercises: 1, nutrition_goals: 1, recipes: 1, recipe_items: 2, shopping_items: 2, weight_photos: 25, profiles: 1 });
   const result = await restore(TARGET, file);
   expect(result).toMatchObject({ source: SOURCE.url, counts });
   expect(await content(target)).toEqual(await content(source));
@@ -123,15 +123,39 @@ test("entsteht während der Sicherung ein Rezept, lässt sich die Datei trotzdem
   expect((await restore(TARGET, file)).counts).toMatchObject({ recipes: 1, recipe_items: 2, shopping_items: 2 });
 });
 
-test("Freigaben bleiben draußen: Zurückspielen darf keine Rücknahme rückgängig machen", async () => {
+test("Freundschaften bleiben draußen: Zurückspielen darf keine wiederherstellen, die jemand beendet hat", async () => {
+  await source.query("insert into profiles (person_id, username) values ($1, 'person_a')", [PERSON_A]);
+  await source.query("insert into friendships (person_a, person_b, requested_by) values ($1, $2, $1)", [PERSON_A, PERSON_B]);
   const { file } = await backUp(SOURCE, folder);
   await restore(TARGET, file);
-  expect((await target.query("select * from shares")).rows).toEqual([]);
+  expect((await target.query("select * from friendships")).rows).toEqual([]);
+});
+
+test("Gruppen bleiben draußen: Zurückspielen darf niemanden in eine Gruppe zurückholen, die er verlassen hat", async () => {
+  await source.query("insert into groups (id, name, metrics) values ($1, 'Lauftreff', '{steps}')", [PERSON_A]);
+  await source.query("insert into group_members (group_id, person_id, slot, joined_at) values ($1, $2, 1, now())", [PERSON_A, PERSON_B]);
+  const { file } = await backUp(SOURCE, folder);
+  await restore(TARGET, file);
+  expect((await target.query("select id from groups union all select group_id from group_members")).rows).toEqual([]);
 });
 
 test("enthält zu jedem Konto nur Kennung und E-Mail, damit sich Daten wieder zuordnen lassen", async () => {
   const { file } = await backUp(SOURCE, folder);
   expect((await restore(TARGET, file)).accounts).toEqual([{ id: PERSON_A, email: "a@example.test" }, { id: PERSON_B, email: "b@example.test" }]);
+});
+
+test("gehört ein Name inzwischen jemand anderem, kommt trotzdem alles außer diesem Profil zurück", async () => {
+  await source.query("insert into profiles (person_id, username) values ($1, 'person_a')", [PERSON_A]);
+  const { file } = await backUp(SOURCE, folder);
+  await target.query("insert into profiles (person_id, username) values ($1, 'person_b')", [PERSON_A]);
+  await expect(restore(TARGET, file, { addMissing: true })).rejects.toThrow("profiles: 1 nicht zurückgespielt");
+  expect((await target.query("select count(*)::int as n from weight_photos")).rows).toEqual([{ n: 25 }]);
+  expect((await target.query("select person_id, username from profiles")).rows).toEqual([{ person_id: PERSON_A, username: "person_b" }]);
+  // Ein fremder Name hält nur dieses Profil auf, nicht die übrigen.
+  const OTHER = "00000000-0000-4000-8000-0000000000aa";
+  await target.query("update profiles set person_id = $1", [OTHER]);
+  await expect(restore(TARGET, file, { addMissing: true })).rejects.toThrow("profiles: 1 nicht zurückgespielt");
+  expect((await target.query("select person_id, username from profiles order by username")).rows).toEqual([{ person_id: PERSON_A, username: "person_a" }, { person_id: OTHER, username: "person_b" }]);
 });
 
 test("die Datei verrät nichts ohne Passwort", async () => {

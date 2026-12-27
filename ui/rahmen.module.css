@@ -99,7 +99,7 @@
 }
 
 .nav a:focus-visible,
-.account:focus-visible,
+.tools a:focus-visible,
 .brand:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -2px;
@@ -123,11 +123,18 @@
   display: none;
 }
 
-.account {
+/* Freunde und Konto */
+.tools {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 8px);
   right: calc(env(safe-area-inset-right) + 16px);
   z-index: 5;
+  display: flex;
+  gap: 8px;
+}
+
+.tools a {
+  position: relative;
   display: grid;
   place-items: center;
   width: 44px;
@@ -137,13 +144,25 @@
   color: var(--accent-text);
 }
 
-.account svg {
+.tools svg {
   width: 24px;
   height: 24px;
 }
 
-.account[aria-current] {
+.tools a[aria-current] {
   background: var(--accent-soft);
+}
+
+/* Etwas wartet auf eine Antwort. Wie viel, sagt der Name des Links. */
+.dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--bad);
 }
 
 .offline:empty {
@@ -155,7 +174,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: calc(env(safe-area-inset-top) + 10px) 76px 10px var(--gutter);
+  padding: calc(env(safe-area-inset-top) + 10px) 128px 10px var(--gutter);
   background: var(--low-soft);
   color: var(--low);
   font-size: 0.9375rem;
@@ -230,7 +249,7 @@
     width: 38px;
   }
 
-  .account {
+  .tools {
     position: static;
   }
 
@@ -259,6 +278,10 @@
   .nav a[aria-current] {
     outline: 2px solid Highlight;
     outline-offset: -4px;
+  }
+
+  .dot {
+    background: Highlight;
   }
 }
 

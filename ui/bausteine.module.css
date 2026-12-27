@@ -16,12 +16,12 @@
   margin: 0;
 }
 
-/* Rechts bleibt der Platz für das Konto frei. */
+/* Rechts bleibt der Platz für Freunde und Konto frei. */
 .toolbar {
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding-right: 56px;
+  padding-right: 108px;
 }
 
 .toolbar p {

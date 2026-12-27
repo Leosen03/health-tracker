@@ -8,12 +8,15 @@
 .name[data-metric="resting_hr"] { --tone: #d7263d; }
 .name[data-metric="hrv_sdnn"], .name[data-metric="hrv_garmin"] { --tone: #a046b8; }
 .name[data-metric="steps"] { --tone: #b84f14; }
+.name[data-metric="weight"] { --tone: #1b7d92; }
+.name[data-metric="gym"] { --tone: #b03a08; }
 
 @media (prefers-color-scheme: dark) {
   .name[data-metric="sleep_minutes"] { --tone: #8f8dff; }
   .name[data-metric="resting_hr"] { --tone: #ff6476; }
   .name[data-metric="hrv_sdnn"], .name[data-metric="hrv_garmin"] { --tone: #d07be8; }
-  .name[data-metric="steps"] { --tone: #ff9447; }
+  .name[data-metric="steps"], .name[data-metric="gym"] { --tone: #ff9447; }
+  .name[data-metric="weight"] { --tone: #5cc3d9; }
 }
 
 .stack .name {
@@ -32,40 +35,66 @@
   height: 1.3125rem;
 }
 
-.pair {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 10px 0 0;
-}
-
-.pair > div {
-  flex: 1 1 8rem;
-  min-width: 0;
-}
-
-.pair dt,
 .days {
   color: var(--label-2);
   font-size: 0.9375rem;
 }
 
-.pair dd {
-  margin: 0;
-  font-size: min(2.125rem, 12vw);
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.12;
-  letter-spacing: -0.04em;
+/* Eine Zeile je Person. */
+.people {
+  display: grid;
+  gap: 4px;
+  margin: 8px -8px 0;
+  padding: 0;
+  list-style: none;
 }
 
-.pair small {
+.people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px;
+  border-radius: var(--radius-control);
+}
+
+/* „Du“ steht auch als Wort da, der Grund hebt die Zeile nur hervor. */
+.people li[data-me] {
+  background: var(--accent-soft);
+}
+
+.who {
+  flex: 1 1 6rem;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Passt es nicht neben den Namen, steht es darunter und bleibt rechts. */
+.result {
+  display: grid;
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+}
+
+.figure {
+  font-size: min(1.5rem, 9vw);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.missing {
   color: var(--label-2);
-  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.figure small {
+  color: var(--label-2);
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.days {
-  margin: 8px 0 0;
-}

@@ -483,7 +483,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.setViewportSize({ width: 320, height: 568 });
       await open(page, path);
       // Alle Zeilen sehen gleich aus, ein paar genügen.
-      if (name === "Liste") await page.getByRole("searchbox").fill("liegestütze");
+      if (name === "Liste") {
+        // Was vor dem Ende des Ladens getippt wird, filtert noch nicht. Dann wären Hunderte Texte zu messen.
+        const [search, other] = [page.getByRole("searchbox"), page.getByRole("link", { name: /Bankdrücken/ })];
+        await expect(async () => {
+          await search.fill("");
+          await search.fill("liegestütze");
+          await expect(other).toHaveCount(0, { timeout: 500 });
+        }).toPass();
+      }
       if (name === "Läuft") {
         await button(page, "Los").click();
         await button(page, "Früher fertig").click();
