@@ -200,7 +200,6 @@ Teilen, vergleichen und gegeneinander antreten.
 
 **Stand 27.12.2026:** Spezifikation und Plan sind von Leandro freigegeben, gebaut ist noch nichts. Branch: `l/6-freunde-gruppen`, nur lokal. Als Nächstes: 6.6.
 - **Offen:** Justins Freigabe, nötig vor dem Zusammenführen. Alles Weitere steht in der Spezifikation unter „Offen“ und hält Block A und B nicht auf.
-- **Ausgangsstand der Tests:** Auf Leandros PC brechen 14 von 61 Testdateien ab, weil `createDatabase()` länger als 10 Sekunden braucht. `npx vitest run --hookTimeout=120000 --testTimeout=60000` besteht mit allen 1.641 Tests. Browsertests liefen noch nicht.
 
 - [ ] **6.1 · Leandro · Freigaben.** Pro Messwert, anfangs aus, jederzeit zurücknehmbar. *Braucht: 4.4, 5.4*
   - Stand 26.12.2026: vorgezogen und gebaut für Schritte, Schlafdauer, Ruhepuls und HRV. Trainingswerte aus 4.4 kommen später als weitere Messwerte dazu. `20270109000000_freigaben.sql` ist in `health-test` und `health-echt` ausgeführt und kontrolliert (`docs/supabase-einrichten.md`, Abschnitt 23). Unabhängig geprüft am 26.12.2026, kein Datenleck gefunden, alle Funde behoben. Offen: ob und wie das Gewicht freigegeben wird, Justins eigener Angriffstest (6.2), Test auf dem iPhone.
@@ -211,8 +210,10 @@ Teilen, vergleichen und gegeneinander antreten.
   - Stand 26.12.2026: vorgezogen und gebaut, zeigt den Schnitt gemeinsamer Tage der letzten 30 Tage. Unabhängig geprüft, kein Datenleck gefunden, Funde behoben. Die Kachel in `ui/bereiche.ts` (Justin) führt zur Seite. Offen: Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **6.4 · Justin · Challenges.** Bestenliste und gemeinsame Ziele. *Braucht: 6.2*
 - [ ] **6.5 · Justin · Pläne und Rezepte teilen.** Kopie für den anderen, das Original bleibt unverändert. *Braucht: 6.2*
-- [ ] **6.6 · Leandro · Tests auf langsamen Rechnern.** Die Testdatenbank entsteht schneller, kein Test bricht mehr wegen der Zeit ab. *Braucht: –*
+- [x] **6.6 · Leandro · Tests auf langsamen Rechnern.** Die Testdatenbank entsteht schneller, kein Test bricht mehr wegen der Zeit ab. *Braucht: –*
   - Prüfen: `npm test` ist auf Leandros PC grün, ohne zusätzliche Angaben.
+  - Stand 27.12.2026: Die 20 Datenbankdateien laufen nur noch einmal, jede Testdatei bekommt eine fertige Kopie (`tests/support/vorlage.ts`). Der Abbruch von 14 Testdateien ließ sich mit künstlicher Last nachstellen, danach blieb `npm test` unter derselben Last zweimal hintereinander grün. Die Zeitgrenzen greifen jetzt nur noch bei Hängern. Drei Browsertests waren aus anderen Gründen rot und sind behoben: Einer scheiterte jeden Sonntag am Datum, einer tippte, bevor die Seite fertig war, einer ließ der App kaum mehr Zeit, als sie bei einer Störung absichtlich wartet.
+  - Fund für Justin: In der Übungsliste filtert die Suche nicht, wenn man tippt, bevor die Seite fertig geladen ist (`training/uebungsliste.tsx`). Nicht geändert.
 - [ ] **6.7 · Leandro · Benutzername.** Wählen und ändern unter „Konto“ und „Wir“. *Braucht: 6.6*
   - Prüfen: Doppelte und ungültige Namen werden abgelehnt, auch direkt an der Datenbank. Herunterladen und Löschen umfassen das Profil.
 - [ ] **6.8 · Leandro · Profilbild.** Hochladen, zuschneiden, entfernen. Ohne Bild erscheinen die Anfangsbuchstaben. *Braucht: 6.7*

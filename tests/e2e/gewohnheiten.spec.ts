@@ -343,7 +343,9 @@ test("Knöpfe sind groß genug zum Tippen, auch auf dem kleinsten Bildschirm", a
 test("die Ringe sind gezeichnet und stehen mit „Bewegung reduzieren“ still", async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, request, { name: "Dehnen", goal: 7, days: run(20) });
-  const rings = page.getByRole("img", { name: "Dehnen, die letzten zwölf Wochen: 2 mit erreichtem Ziel" }).or(page.getByRole("img", { name: "Dehnen, die letzten zwölf Wochen: 3 mit erreichtem Ziel" }));
+  // 20 Tage füllen immer zwei Wochen. Ohne den Haken von heute bleibt sonntags unten nur eine.
+  const rings = page.getByRole("img", { name: /^Dehnen, die letzten zwölf Wochen: \d mit erreichtem Ziel$/ });
+  await expect(rings).toHaveAccessibleName(/: 2 mit/);
   const picture = () => rings.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
   const painted = () => rings.evaluate((canvas: HTMLCanvasElement) => canvas.width > 0 && canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 200));
   await expect.poll(painted).toBe(true);

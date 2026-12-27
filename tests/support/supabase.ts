@@ -3,10 +3,14 @@ import { PGlite } from "@electric-sql/pglite";
 
 const migrations = new URL("../../supabase/migrations/", import.meta.url);
 
-/** Echtes Postgres im Arbeitsspeicher, mit denselben Rollen und Vorgaben wie bei Supabase. */
+// Die Data API liefert ein Datum als Text „2026-12-22“, nicht als Zeitpunkt, und `numeric` als Zahl. 1082 und 1700 sind ihre Kennungen in Postgres.
+const parsers = { 1082: (day: string) => day, 1700: Number };
+
+/** Echtes Postgres im Arbeitsspeicher, mit denselben Rollen und Vorgaben wie bei Supabase. In Einzeltests eine Kopie aus vorlage.ts. */
 export async function createDatabase() {
-  // Die Data API liefert ein Datum als Text „2026-12-22“, nicht als Zeitpunkt, und `numeric` als Zahl. 1082 und 1700 sind ihre Kennungen in Postgres.
-  const db = new PGlite({ parsers: { 1082: (day) => day, 1700: Number } });
+  const template = process.env.TESTDATENBANK;
+  if (template) return PGlite.create({ parsers, loadDataDir: new Blob([readFileSync(template)]) });
+  const db = new PGlite({ parsers });
   await db.exec(`
     create role anon;
     create role authenticated;
