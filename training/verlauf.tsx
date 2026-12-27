@@ -6,6 +6,7 @@ import { send } from "../gewohnheiten/haken";
 import { Actions, Button, Card, List, Notice, Row, Section } from "../ui/bausteine";
 import { deleteWorkout } from "./aktionen";
 import type { DoneSet, Workout } from "./eingabe";
+import { useNames } from "./namen";
 import { PATH } from "./programme";
 import { setText } from "./saetze";
 import type { Outbox } from "./senden";
@@ -46,6 +47,7 @@ export function History({ outbox: { waiting, drop }, workouts }: { outbox: Outbo
 
 /** Ein gespeichertes Training mit jedem Satz. */
 export function WorkoutView({ workout }: { workout: Workout }) {
+  const nameOf = useNames();
   const router = useRouter();
   const [problem, setProblem] = useState<string>();
   const [pending, start] = useTransition();
@@ -63,7 +65,7 @@ export function WorkoutView({ workout }: { workout: Workout }) {
       <Section title={dayText(workout)} footnote={workout.kcal === null ? undefined : "Kalorien geschätzt."}><Card><p>{facts(workout)}</p></Card></Section>
       <Section title="Sätze">
         <List label="Sätze">
-          {groups.map(([key, sets]) => <Row key={key} name={exerciseOf(key)?.name ?? key} detail={sets.map((set) => `${setText(set)}${set.side ? ` ${set.side}` : ""}`).join("\n")} />)}
+          {groups.map(([key, sets]) => <Row key={key} name={nameOf(key)} detail={sets.map((set) => `${setText(set)}${set.side ? ` ${set.side}` : ""}`).join("\n")} />)}
         </List>
       </Section>
       {problem && !pending && <Notice tone="bad">{problem}</Notice>}

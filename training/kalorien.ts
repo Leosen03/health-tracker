@@ -16,6 +16,8 @@ export function metOf({ key, group, equipment, main, support }: Exercise) {
   if (special[key]) return special[key];
   if (group === "stretch") return 2.3;
   if (group === "warmup") return 2.8;
+  // Ein anderes Ausdauergerät, wie der Crosstrainer bei mittlerem Tempo.
+  if (group === "cardio") return 5;
   if (equipment === "body") return 3.8;
   // Freie Übungen mit vielen Muskeln strengen mehr an als ein einzelnes Gelenk an der Maschine.
   return (equipment === "barbell" || equipment === "frame") && main.length + support.length >= 3 ? 6 : 3.5;

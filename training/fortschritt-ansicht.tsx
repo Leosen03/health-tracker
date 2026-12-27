@@ -11,13 +11,13 @@ import { useSetup } from "./einstellungen";
 import type { Workout } from "./eingabe";
 import { type Point, type Progress, cutOff, measureOf, seriesOf, since, trendOf, volumeOf } from "./fortschritt";
 import { Spark, Tile, TrendWord, pointText } from "./kacheln";
+import { useNames } from "./namen";
 import { type Plan, toProgram } from "./plaene";
 import { PATH, daysOf, findDay, programs } from "./programme";
 import { adviceFor, adviceText } from "./steigerung";
 import { targetOf } from "./tafel";
 import tiles from "./tafel.module.css";
 import styles from "./training.module.css";
-import { exerciseOf } from "./uebungen";
 import { sessionOf } from "./woche";
 import type { Goal } from "./ziel";
 
@@ -58,6 +58,7 @@ const needs = (count: number) => (count === 1 ? "Noch 1 Training bis zum Trend."
 /** Alle benutzten Übungen über 90 oder 365 Tage. */
 export function ProgressView({ progress, today: first }: { progress: Progress[] | null; today: string }) {
   const today = useToday(first);
+  const nameOf = useNames();
   const [span, setSpan] = useState(90);
   if (!progress) return <Notice tone="bad">{LOST}</Notice>;
   if (!progress.length) return <Empty icon="chart" title="Noch kein Verlauf">Trag beim Training Gewicht und Wiederholungen ein. Ab dem ersten Training erscheint hier jede Übung, ab dem vierten auch, ob du stärker wirst.</Empty>;
@@ -78,7 +79,7 @@ export function ProgressView({ progress, today: first }: { progress: Progress[] 
             <div className={tiles.board}>
               <ul role="list" aria-label="Übungen" className={tiles.tiles}>
                 {shown.map(({ exercise, points, series, trend }) => (
-                  <Tile key={exercise} wide name={exerciseOf(exercise)!.name} when={`${points.length} ${points.length === 1 ? "Training" : "Trainings"}`} href={`${PATH}/uebungen/${exercise}`}>
+                  <Tile key={exercise} wide name={nameOf(exercise)} when={`${points.length} ${points.length === 1 ? "Training" : "Trainings"}`} href={`${PATH}/uebungen/${exercise}`}>
                     <span className={`${tiles.foot} ${tiles.split} ${tiles.yellow}`}>
                       <span><span className={tiles.big}>{pointText(exercise, points.at(-1)!)}</span><br />{trend ? <TrendWord trend={trend} /> : <span className={tiles.small}>{series.length ? needs(4 - series.length) : "Noch kein Gewicht eingetragen."}</span>}</span>
                       {series.length > 0 && <Spark values={series.map(({ value }) => value)} at={series.map(({ day }) => at(day).getTime())} />}

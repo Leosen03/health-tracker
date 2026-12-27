@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, nutrition_goals, recipes, recipe_items, shopping_items, health_values, settings, reminders, push_devices, health_requests");
+  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, shopping_items, health_values, settings, reminders, push_devices, health_requests");
   await db.query("insert into read_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", [hash(SENDING_KEY), PERSON_A]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
@@ -214,6 +214,8 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   workouts: allFor("neu mit 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "started_at", "time_zone", "seconds", "name", "program", "goal", "kcal", "sets", "created_at"]),
   training_plans: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "name", "days", "created_at"]),
   training_goals: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["goal", "steps", "runs", "run_minutes"]),
+  training_exercises: allFor("neu mit 4.5, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["key", "name", "hidden", "created_at"]),
+  settings: { home: "nur Einstellung, was auf der Startseite steht" },
   shares: { metric: "nur Einstellung, was der andere sehen darf", created_at: "nur Technik" },
   reminders: { last_day: "nur Technik: wann zuletzt erinnert wurde" },
 };

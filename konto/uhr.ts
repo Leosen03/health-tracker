@@ -8,5 +8,6 @@ export async function getWatch(): Promise<Watch | undefined> {
   const supabase = await getAuthClient();
   const { data, error } = await answerInTime(Promise.resolve(supabase.from("settings").select("watch")));
   if (error) throw new Error(`Uhr nicht lesbar: ${error.code}`);
-  return data![0]?.watch as Watch | undefined;
+  // Die Zeile gibt es auch ohne Uhr, wenn nur die Startseite angepasst ist.
+  return (data![0]?.watch as Watch | null | undefined) ?? undefined;
 }

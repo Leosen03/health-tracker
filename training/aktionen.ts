@@ -6,6 +6,7 @@ import { getAuthClient, requirePerson } from "../konto/sitzung";
 import { parseGoals } from "../ernaehrung/protokoll";
 import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
+import { MAX_OWN, isOwn, parseOwn } from "./eigene";
 import { parseWorkout } from "./eingabe";
 import { MAX_PLANS, type Plan, parsePlan } from "./plaene";
 import { parseTrainingGoals } from "./tagesziele";
@@ -102,6 +103,54 @@ export async function deletePlan(id: unknown): Promise<{ error: string } | { don
   }
   refresh();
   return { done: true };
+}
+
+/** Legt eine eigene Übung an. Zweimal senden ergibt dieselbe Übung. */
+export async function addExercise(draft: unknown): Promise<{ error: string } | { done: true }> {
+  try {
+    await requirePerson();
+    const parsed = parseOwn(draft);
+    if ("error" in parsed) return parsed;
+    const supabase = await getAuthClient();
+    const all = await answerInTime(Promise.resolve(supabase.from("training_exercises").select("key").limit(MAX_OWN)));
+    if (all.error) return explain("Eigene Übung", all.error);
+    if (!all.data.some(({ key }) => key === parsed.key)) {
+      if (all.data.length >= MAX_OWN) return { error: `Mehr als ${MAX_OWN} eigene Übungen gehen nicht.` };
+      const { error } = await answerInTime(Promise.resolve(supabase.from("training_exercises").insert(parsed)));
+      // Ein zweites Senden war schneller.
+      if (error && error.code !== DUPLICATE) return explain("Eigene Übung", error);
+    }
+  } catch (error) {
+    return explain("Eigene Übung", error);
+  }
+  refresh();
+  return { done: true };
+}
+
+/** Ändert Namen oder Sichtbarkeit. Der Schlüssel bleibt, deshalb stimmen Pläne und alte Trainings weiter. */
+async function changeExercise(key: unknown, values: { name: string } | { hidden: true }): Promise<{ error: string } | { done: true }> {
+  try {
+    await requirePerson();
+    if (typeof key !== "string" || !isOwn(key)) return { error: "Diese Übung gibt es nicht mehr." };
+    const supabase = await getAuthClient();
+    const { data, error } = await answerInTime(Promise.resolve(supabase.from("training_exercises").update(values).eq("key", key).select("key")));
+    if (error) return explain("Eigene Übung", error);
+    if (!data.length) return { error: "Diese Übung gibt es nicht mehr." };
+  } catch (error) {
+    return explain("Eigene Übung", error);
+  }
+  refresh();
+  return { done: true };
+}
+
+export async function renameExercise(draft: unknown) {
+  const parsed = parseOwn(draft);
+  return "error" in parsed ? parsed : changeExercise(parsed.key, { name: parsed.name });
+}
+
+/** Nimmt die Übung aus der Liste. Pläne und alte Trainings behalten sie. */
+export async function hideExercise(key: unknown) {
+  return changeExercise(key, { hidden: true });
 }
 
 /** Eine Zeile je Person: ändern, und gibt es noch keine, anlegen. */

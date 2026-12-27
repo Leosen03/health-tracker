@@ -1,0 +1,145 @@
+/* „Gegessen“ auf der Startseite, im selben Glas wie der Tag in der Ernährung. Hell und dunkel gleich. */
+
+.card {
+  --soft: #bfdde4;
+  --protein: #ff5c78;
+  --fat: #ffd433;
+  --carbs: #ff8a1a;
+  --water: #46b8de;
+  --fill: rgba(255, 255, 255, 0.2);
+  display: grid;
+  justify-items: center;
+  margin-top: 20px;
+  padding: 18px 16px 20px;
+  border-radius: var(--radius);
+  background-color: #0a2a36;
+  background-image: linear-gradient(#10414f, #0a2a36 58%, #071f29);
+  color: #ffffff;
+  text-align: center;
+}
+
+.card h2 {
+  font-size: min(1.125rem, 38px);
+  font-weight: 700;
+}
+
+.energy {
+  position: relative;
+  width: min(208px, 100%);
+  margin-top: 14px;
+}
+
+.energy svg {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: #1d5566;
+  stroke-width: 7;
+}
+
+.energy circle + circle {
+  stroke: #ff8a1a;
+  stroke-linecap: round;
+}
+
+.energy p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* px: Die Zahl muss in den Ring passen, auch bei großer Schrift. */
+.energy strong {
+  font-size: 50px;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.energy small {
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.left {
+  padding-top: 12px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.left strong {
+  color: #ffffff;
+}
+
+.totals {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  width: 100%;
+  text-align: start;
+}
+
+/* In der Ernährung steht das Wasser breit auf hellem Grund, hier ist es ein Wert unter vieren. */
+.totals [data-look="water"] {
+  flex-flow: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.totals [data-look="water"] > span:first-child {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.go {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 22px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #0a2a36;
+  font-size: min(1.125rem, 38px);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.25s var(--ease);
+}
+
+.go:active {
+  transform: scale(0.97);
+}
+
+.quiet {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 16px;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.go:focus-visible,
+.quiet:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .energy circle + circle {
+    stroke: Highlight;
+  }
+}

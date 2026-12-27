@@ -5,8 +5,8 @@ import { Button, type Look } from "./knopf";
 import { Icon, type IconName } from "./symbole";
 
 /** Kopf und Rand jeder Seite. `back` macht daraus eine Unterseite, `eyebrow` steht klein über dem Titel. */
-export function Page({ title, eyebrow, intro, back, badge, children }: {
-  title: string; eyebrow?: string; intro?: ReactNode; back?: { href: string; name: string }; badge?: { icon: IconName; color: string }; children: ReactNode;
+export function Page({ title, eyebrow, intro, back, badge, action, children }: {
+  title: string; eyebrow?: string; intro?: ReactNode; back?: { href: string; name: string }; badge?: { icon: IconName; color: string }; /** Steht rechts neben dem Titel. */ action?: ReactNode; children: ReactNode;
 }) {
   return (
     <main className={styles.page}>
@@ -15,7 +15,7 @@ export function Page({ title, eyebrow, intro, back, badge, children }: {
         {eyebrow && <p>{eyebrow}</p>}
       </div>
       {badge && <Badge {...badge} large />}
-      <h1 className={styles.title}>{title}</h1>
+      {action ? <div className={styles.titleRow}><h1 className={styles.title}>{title}</h1>{action}</div> : <h1 className={styles.title}>{title}</h1>}
       {intro && <p className={styles.intro}>{intro}</p>}
       {children}
     </main>
@@ -169,11 +169,12 @@ export function Field({ label, hint, error, ...input }: ComponentProps<"input"> 
 }
 
 /** Schalter als Zeile einer Liste. Er wirkt sofort, ohne „Speichern“. */
-export function SwitchRow({ name, detail, ...input }: Omit<ComponentProps<"input">, "type" | "role"> & { name: string; detail?: string }) {
+export function SwitchRow({ name, detail, badge, ...input }: Omit<ComponentProps<"input">, "type" | "role"> & Pick<Entry, "name" | "detail" | "badge">) {
   const id = useId();
   return (
     <li>
       <label className={styles.row}>
+        {badge && <Badge {...badge} />}
         <span className={styles.rowText}><span><span className={styles.rowName} id={`${id}n`}>{name}</span>{detail && <span className={styles.rowDetail} id={`${id}d`}>{detail}</span>}</span></span>
         <input {...input} type="checkbox" role="switch" className={styles.switch} aria-labelledby={`${id}n`} aria-describedby={detail && `${id}d`} />
       </label>

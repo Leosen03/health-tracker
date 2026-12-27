@@ -22,7 +22,7 @@ function describe(state: State, used: number): { word: string; detail: string; l
 }
 
 /** Die Erholung als Form, mit dem Grund darunter. `null` heißt: Es gibt noch gar keine Werte. */
-export function Recovery({ judged, today }: { judged: Judged | null; today: string }) {
+export function Recovery({ judged, today, wash }: { judged: Judged | null; today: string; /** Färbt den Kopf der Seite. Nur sinnvoll, wenn die Erholung oben steht. */ wash: boolean }) {
   const state: State = judged?.recovery ?? { state: "collecting", days: 0 };
   const isRated = state.state === "rated";
   const pulls = rated.map((name) => (judged && isRated ? pullOf(name, judged[name]) : 0));
@@ -33,7 +33,7 @@ export function Recovery({ judged, today }: { judged: Judged | null; today: stri
 
   return (
     <section className={styles.recovery} aria-labelledby="erholung" data-look={look}>
-      <div className={styles.wash} aria-hidden="true" />
+      {wash && <div className={styles.wash} aria-hidden="true" />}
       <div className={styles.stage}>
         <div className={styles.core} style={{ "--shift": `${shift}px` } as React.CSSProperties}>
           <Form look={look} sleep={sleep} pulse={pulse} hrv={hrv} bpm={judged?.pulse.value ?? null} shift={shift} still={look === "open"} small={state.state === "collecting"} />

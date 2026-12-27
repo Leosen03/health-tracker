@@ -1,12 +1,15 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Button, Empty, List, Row } from "../ui/bausteine";
+import { Actions, Button, Empty, List, Row } from "../ui/bausteine";
+import { AddOwn } from "./eigene-formular";
+import { isOwn } from "./eigene";
 import { Body } from "./figur";
 import { type Load, type Muscle, muscleKeys, muscles } from "./muskeln";
+import { useCatalog } from "./namen";
 import { PATH } from "./programme";
 import styles from "./training.module.css";
-import { catalog, equipment, findExercises } from "./uebungen";
+import { equipment, findExercises } from "./uebungen";
 
 /** Alle Übungen. Ein Muskel lässt sich am Körper antippen oder darunter ankreuzen. */
 export function ExerciseList() {
@@ -15,7 +18,7 @@ export function ExerciseList() {
   const [bodyOnly, setBodyOnly] = useState(false);
   const chips = useRef<HTMLFieldSetElement>(null);
   const load = useMemo<Load>(() => Object.fromEntries(chosen.map((muscle) => [muscle, 1])), [chosen]);
-  const found = findExercises(catalog, { text, muscles: chosen, bodyOnly });
+  const found = findExercises(useCatalog(), { text, muscles: chosen, bodyOnly });
 
   const toggle = (muscle: Muscle) => setChosen((now) => (now.includes(muscle) ? now.filter((one) => one !== muscle) : [...now, muscle]));
   const pick = (muscle: Muscle) => {
@@ -45,9 +48,10 @@ export function ExerciseList() {
         <input type="search" aria-label="Übung suchen" placeholder="Übung suchen" autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} />
         <label className={styles.only}><input type="checkbox" checked={bodyOnly} onChange={(event) => setBodyOnly(event.target.checked)} />Ohne Geräte</label>
       </div>
+      <Actions><AddOwn /></Actions>
       <p className={styles.found} role="status">{found.length === 1 ? "1 Übung" : `${found.length} Übungen`}</p>
       {found.length > 0
-        ? <List label="Übungen">{found.map(({ key, name, equipment: tool, main }) => <Row key={key} name={name} detail={`${equipment[tool]}, ${main.map((muscle) => muscles[muscle]).join(", ")}`} href={`${PATH}/uebungen/${key}`} />)}</List>
+        ? <List label="Übungen">{found.map(({ key, name, equipment: tool, main }) => <Row key={key} name={name} tag={isOwn(key) ? "Eigene" : undefined} detail={`${equipment[tool]}, ${main.map((muscle) => muscles[muscle]).join(", ")}`} href={`${PATH}/uebungen/${key}`} />)}</List>
         : <Empty icon="dumbbell" title="Nichts gefunden" action={<Button onClick={reset}>Filter zurücksetzen</Button>}>Zu dieser Auswahl gibt es keine Übung.</Empty>}
     </>
   );

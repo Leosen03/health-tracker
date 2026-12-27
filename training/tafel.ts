@@ -11,7 +11,8 @@ export const RUN = "lauf";
 const RUNNING = "laufen";
 
 export type Counted = Pick<Workout, "startedAt" | "timeZone" | "program" | "sets">;
-const dayOf = ({ startedAt, timeZone }: Counted) => localDay(new Date(startedAt), timeZone);
+/** Der Kalendertag am Ort des Trainings. */
+export const dayOf = ({ startedAt, timeZone }: Counted) => localDay(new Date(startedAt), timeZone);
 
 /** Die letzten 30 Tage, der älteste zuerst, und ob an jedem trainiert wurde. */
 export function monthOf(workouts: Counted[], today: string) {
