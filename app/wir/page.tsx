@@ -12,7 +12,7 @@ export default async function UsPage() {
   return (
     <Page title="Wir" intro="Zwei Personen, getrennte Daten.">
       <SharedCircles />
-      <Section title="Freunde"><List><Row name="Freunde" detail="Dein Name für andere in der App" badge={{ icon: "person", color: "#5856d6" }} href="/wir/freunde" /></List></Section>
+      <Section title="Freunde"><List><Row name="Freunde" detail="Suchen und Anfragen beantworten" badge={{ icon: "person", color: "#5856d6" }} href="/wir/freunde" /></List></Section>
       <Section title="Zu zweit"><ModuleRows area={areas.find(({ href }) => href === "/wir")!} /></Section>
     </Page>
   );

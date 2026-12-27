@@ -28,7 +28,7 @@ afterAll(() => Promise.all([source.close(), target.close()]));
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), "sicherung-"));
-  for (const db of [source, target]) await db.exec("truncate profiles, shares, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, nutrition_goals, recipes, recipe_items, shopping_items, reminders, push_devices, health_values, health_requests");
+  for (const db of [source, target]) await db.exec("truncate friendships, profiles, shares, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, nutrition_goals, recipes, recipe_items, shopping_items, reminders, push_devices, health_values, health_requests");
   // Mehr Zeilen, als Supabase auf einmal liefert.
   await source.query("insert into daily_metrics (person_id, day, metric, source, value, time_zone) select $1, date '2020-01-01' + n, 'weight', 'manual', 70.1 + n / 7.0, 'Europe/Berlin' from generate_series(0, 1200) n", [PERSON_A]);
   await source.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, '2026-03-28T23:30:00.123456Z', '2026-03-29T01:30:00Z', 'deep', 'apple', 'Europe/Berlin')", [PERSON_B]);
@@ -127,6 +127,14 @@ test("Freigaben bleiben draußen: Zurückspielen darf keine Rücknahme rückgän
   expect((await target.query("select * from shares")).rows).toEqual([]);
 });
 
+test("Freundschaften bleiben draußen: Zurückspielen darf keine wiederherstellen, die jemand beendet hat", async () => {
+  await source.query("insert into profiles (person_id, username) values ($1, 'person_a')", [PERSON_A]);
+  await source.query("insert into friendships (person_a, person_b, requested_by) values ($1, $2, $1)", [PERSON_A, PERSON_B]);
+  const { file } = await backUp(SOURCE, folder);
+  await restore(TARGET, file);
+  expect((await target.query("select * from friendships")).rows).toEqual([]);
+});
+
 test("enthält zu jedem Konto nur Kennung und E-Mail, damit sich Daten wieder zuordnen lassen", async () => {
   const { file } = await backUp(SOURCE, folder);
   expect((await restore(TARGET, file)).accounts).toEqual([{ id: PERSON_A, email: "a@example.test" }, { id: PERSON_B, email: "b@example.test" }]);
@@ -136,9 +144,14 @@ test("gehört ein Name inzwischen jemand anderem, kommt trotzdem alles außer di
   await source.query("insert into profiles (person_id, username) values ($1, 'person_a')", [PERSON_A]);
   const { file } = await backUp(SOURCE, folder);
   await target.query("insert into profiles (person_id, username) values ($1, 'person_b')", [PERSON_A]);
-  await expect(restore(TARGET, file, { addMissing: true })).rejects.toThrow("profiles: 1 Zeilen im Ziel");
+  await expect(restore(TARGET, file, { addMissing: true })).rejects.toThrow("profiles: 1 nicht zurückgespielt");
   expect((await target.query("select count(*)::int as n from weight_photos")).rows).toEqual([{ n: 25 }]);
   expect((await target.query("select person_id, username from profiles")).rows).toEqual([{ person_id: PERSON_A, username: "person_b" }]);
+  // Ein fremder Name hält nur dieses Profil auf, nicht die übrigen.
+  const OTHER = "00000000-0000-4000-8000-0000000000aa";
+  await target.query("update profiles set person_id = $1", [OTHER]);
+  await expect(restore(TARGET, file, { addMissing: true })).rejects.toThrow("profiles: 1 nicht zurückgespielt");
+  expect((await target.query("select person_id, username from profiles order by username")).rows).toEqual([{ person_id: PERSON_A, username: "person_a" }, { person_id: OTHER, username: "person_b" }]);
 });
 
 test("die Datei verrät nichts ohne Passwort", async () => {

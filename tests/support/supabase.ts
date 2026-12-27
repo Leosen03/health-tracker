@@ -99,7 +99,9 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
       await tx.exec("set local role service_role");
       if (init.method === "POST") {
         if (!headers.get("prefer")?.includes("resolution=ignore-duplicates")) throw new Error("Würde vorhandene Zeilen überschreiben");
-        await tx.query(`insert into public.${table} select * from jsonb_populate_recordset(null::public.${table}, $1::jsonb) on conflict do nothing`, [init.body]);
+        // Wie bei Supabase zählt nur der Hauptschlüssel als „schon da“. Alles andere Doppelte ist ein Fehler.
+        const { rows: [key] } = await tx.query<{ columns: string }>("select string_agg(quote_ident(a.attname), ', ') as columns from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey) where i.indrelid = $1::regclass and i.indisprimary", [`public.${table}`]);
+        await tx.query(`insert into public.${table} select * from jsonb_populate_recordset(null::public.${table}, $1::jsonb) on conflict (${key!.columns}) do nothing`, [init.body]);
         return new Response(null, { status: 201 });
       }
       const [limit, offset] = [Math.min(Number(searchParams.get("limit") ?? 1000), 1000), Number(searchParams.get("offset") ?? 0)];
@@ -108,6 +110,9 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
       const total = (await tx.query<{ n: number }>(`select count(*)::int as n from public.${table}`)).rows[0]!.n;
       const range = rows.length ? `${offset}-${offset + rows.length - 1}` : "*";
       return Response.json(rows.map(({ row }) => row), { headers: { "content-range": `${range}/${total}` } });
+    }).catch((error) => {
+      if (error.code !== "23505") throw error;
+      return Response.json({ code: error.code }, { status: 409 });
     });
   };
 }

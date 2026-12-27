@@ -6,7 +6,7 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6, 1.1, 1.2 und 1.13 sind seit dem 25.12.2026 ebenfalls erledigt. Gebaut, aber noch nicht abgenommen sind 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3, 5.4, 6.1 und 6.3. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 1.11, sobald die Uhr da ist. 6.1 und 6.3 sind vorgezogen und gebaut, Justin holt den eigenen Angriffstest (6.2) nach.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6, 1.1, 1.2 und 1.13 sind seit dem 25.12.2026 ebenfalls erledigt, 6.6 seit dem 27.12.2026. Gebaut, aber noch nicht abgenommen sind 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3, 5.4, 6.1, 6.3, 6.7, 6.8 und 6.9. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 1.11, sobald die Uhr da ist. 6.1 und 6.3 sind vorgezogen und gebaut, Justin holt den eigenen Angriffstest (6.2) nach.
 
 ## Stufe 0: Techniktest
 
@@ -198,7 +198,10 @@ Teilen, vergleichen und gegeneinander antreten.
 
 **Umbau seit dem 27.12.2026:** Aus „zu zweit“ werden Freunde und Gruppen, siehe [Spezifikation](../SPEC-freunde-gruppen.md) und [Plan](plan-freunde-gruppen.md). 6.6 bis 6.17 ersetzen 6.1 und 6.3, die bis zum Umstieg in 6.13 online bleiben. Reihenfolge: Block A (6.6 bis 6.9), Block B (6.10 bis 6.13, dann 6.2), Block C (6.14 bis 6.17).
 
-**Stand 27.12.2026:** Spezifikation und Plan sind von Leandro freigegeben, gebaut ist noch nichts. Branch: `l/6-freunde-gruppen`, nur lokal. Als Nächstes: 6.6.
+**Stand 27.12.2026:** Block A ist gebaut und unabhängig geprüft, siehe 6.6 bis 6.9. Der Stand liegt nur lokal auf dem Branch `claude/upbeat-almeida-00133d`, er setzt auf `l/6-freunde-gruppen` auf. Nichts ist hochgeladen, `20270111000000_freunde.sql` ist noch in keinem Projekt ausgeführt (Anleitung: `docs/supabase-einrichten.md`, Abschnitt 24). Als Nächstes: Block B ab 6.10, in einer neuen Sitzung.
+- **Für Block B wichtig:** Solange `20270111000000_freunde.sql` nirgends ausgeführt ist, darf man sie noch ändern. Danach braucht jede Änderung eine neue Datei. Jede neue Funktion mit Besitzerrechten kommt mit einem Angriff in `OWNER_FUNCTIONS` (`tests/unit/zugriffsrechte.test.ts`), jede neue Tabelle in die Listen dort, in `lesezugang.test.ts` und in `supabase/sicherung.mjs`. `my_circle()` und `picture_of()` bekommen Gruppen und Einladungen dazu.
+- **Vor dem Onlinegehen in `health-test` ausprobieren:** zwei SQL-Fenster gleichzeitig, einmal zwei gegenläufige Anfragen, einmal Anfrage gegen „Alle Daten löschen“. Die Testdatenbank kennt nur eine Verbindung, dort ist das nur nachgestellt.
+- **Browsertests nie neben anderen Tests laufen lassen.** Der Rechner ist dann überlastet, und es fallen Tests aus, die nichts mit der Änderung zu tun haben.
 - **Offen:** Justins Freigabe, nötig vor dem Zusammenführen. Alles Weitere steht in der Spezifikation unter „Offen“ und hält Block A und B nicht auf.
 
 - [ ] **6.1 · Leandro · Freigaben.** Pro Messwert, anfangs aus, jederzeit zurücknehmbar. *Braucht: 4.4, 5.4*
@@ -222,10 +225,11 @@ Teilen, vergleichen und gegeneinander antreten.
   - Stand 27.12.2026: gebaut, unter `/konto/profil`. Ausgeschnitten wird immer die Mitte, einen Ausschnitt wählen kann man nicht. Verschlüsselt wird mit demselben Schlüssel wie die Fotos im Gewicht-Tracker. Offen: Test auf dem iPhone, auch mit einem Foto aus der Kamera.
 - [ ] **6.9 · Leandro · Freunde.** Suchen mit Vorschlägen, anfragen, annehmen, ablehnen, entfernen. *Braucht: 6.7*
   - Prüfen: Ohne Annahme keine Freundschaft. Die Suche verrät nur Namen. Gleichzeitige Anfragen ergeben eine Freundschaft.
+  - Stand 27.12.2026: gebaut, unter `/wir/freunde`. Höchstens 20 offene eigene Anfragen. Freundschaft allein zeigt keine Gesundheitswerte. Offen: Test auf dem iPhone mit zwei Konten.
 - [ ] **6.10 · Leandro · Gruppen, Regeln in der Datenbank.** Erstellen, einladen, beitreten, austreten, entfernen, umbenennen. *Braucht: 6.9*
   - Prüfen: Fünfte Person unmöglich. Messwerte lassen sich nicht ändern. Einladen geht nur bei Freunden. Leitung geht beim Austritt über.
 - [ ] **6.11 · Leandro · Gruppen in der App.** Gründen, Einladung mit allen geteilten Messwerten, Mitglieder, Austritt. *Braucht: 6.10*
-  - Prüfen: Vor „Beitreten und teilen“ stehen Mitglieder, Messwerte und der Hinweis auf spätere Mitglieder.
+  - Prüfen: Vor „Beitreten und teilen“ stehen Mitglieder, Messwerte und der Hinweis auf spätere Mitglieder. „Freund entfernen“ nennt, dass gemeinsame Gruppen bleiben.
 - [ ] **6.12 · Leandro · Vergleich in der Gruppe.** Schritte, Schlaf, Ruhepuls, HRV, Gewicht und Gym für bis zu vier Personen. *Braucht: 6.10*
   - Prüfen: Nur vereinbarte Messwerte, beim Gewicht nur Zahl und Datum. Fremde, Eingeladene und Ausgetretene sehen nichts.
 - [ ] **6.13 · Leandro · „Wir“ und Umstieg.** Neue Seite „Wir“, Symbol für Freunde mit Punkt, alte Freigaben und Texte „für zwei“ entfallen. *Braucht: 6.8, 6.11, 6.12*

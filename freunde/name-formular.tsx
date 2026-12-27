@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useLayoutEffect, useRef, useState } from "react";
 import { WhenReady } from "../tagebuch/bereit";
 import { Actions, Button, Card, Field, Notice } from "../ui/bausteine";
 import { saveUsername } from "./aktionen";
@@ -26,7 +26,8 @@ export function NameForm({ name, once }: { name?: string; once?: boolean }) {
   const note = useRef<HTMLDivElement>(null);
   const gone = Boolean(once && name && state);
   // Das Formular verschwindet. Ohne neuen Platz ginge der Tastaturfokus verloren.
-  useEffect(() => {
+  // Noch vor dem Anzeigen, sonst nähme der Hinweis dem Suchfeld darunter den Fokus wieder weg.
+  useLayoutEffect(() => {
     if (gone) note.current?.focus();
   }, [gone]);
 

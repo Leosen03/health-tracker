@@ -5,6 +5,7 @@ import { createDatabase, queryAs } from "../support/supabase";
 // Erfundene Personen und Werte, nur für diese Tests.
 const PERSON_A = "00000000-0000-4000-8000-00000000000a";
 const PERSON_B = "00000000-0000-4000-8000-00000000000b";
+const PERSON_C = "00000000-0000-4000-8000-00000000000c";
 const signedIn = (sub: string) => ({ sub, role: "authenticated", aal: "aal1" });
 
 type Row = Record<string, unknown>;
@@ -153,6 +154,8 @@ const CLOSED: Record<string, { row: (person: string) => Row; change: string }> =
   },
 };
 const ALL_TABLES = { ...TABLES, ...CLOSED };
+/** Auch verschlossen. Eine Zeile gehört hier immer zwei Personen, deshalb legt sie jeder Test selbst an. */
+const FRIENDSHIPS = { row: (person_a: string) => ({ person_a, person_b: PERSON_B, requested_by: person_a }), change: "accepted_at = now()" };
 
 let db: PGlite;
 
@@ -167,10 +170,10 @@ function insertSql(table: string, row: Row): [sql: string, params: unknown[]] {
   return [`insert into public.${table} (${Object.keys(row).join(", ")}) values (${places.join(", ")})`, Object.values(row)];
 }
 
-const everything = async (table: string) => (await db.query(`select * from public.${table} order by person_id`)).rows;
+const everything = async (table: string) => (await db.query(`select * from public.${table} order by ${table === "friendships" ? "person_a, person_b" : "person_id"}`)).rows;
 
 beforeEach(async () => {
-  await db.exec(`truncate ${Object.keys(ALL_TABLES).join(", ")}`);
+  await db.exec(`truncate friendships, ${Object.keys(ALL_TABLES).join(", ")}`);
   for (const [table, { row }] of Object.entries(ALL_TABLES)) {
     for (const person of [PERSON_A, PERSON_B]) await db.query(...insertSql(table, row(person)));
   }
@@ -178,7 +181,7 @@ beforeEach(async () => {
 
 test("jede Tabelle ist hier erfasst und hat Zugriffsregeln eingeschaltet", async () => {
   const { rows } = await db.query("select relname as name, relrowsecurity as rules from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') order by relname");
-  expect(rows).toEqual(Object.keys(ALL_TABLES).sort().map((name) => ({ name, rules: true })));
+  expect(rows).toEqual([...Object.keys(ALL_TABLES), "friendships"].sort().map((name) => ({ name, rules: true })));
 });
 
 test("es gibt keine Sichten, die Zugriffsregeln umgehen könnten", async () => {
@@ -234,6 +237,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
   const person = { anon: false, person: true, server: false };
   const server = { anon: false, person: false, server: true };
   expect(rows).toEqual([
+    { name: "answer_friend", ...person },
     { name: "ask_health_values", ...server },
     { name: "current_person", ...person },
     { name: "delete_my_data", ...person },
@@ -244,9 +248,12 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "my_habits", ...person },
     { name: "picture_of", ...person },
     { name: "read_values", ...server },
+    { name: "remove_friend", ...person },
+    { name: "request_friend", ...person },
     { name: "save_health_values", ...server },
     { name: "save_ingest", ...server },
     { name: "save_recipe", ...person },
+    { name: "search_people", ...person },
     { name: "set_picture", ...person },
     { name: "set_username", ...person },
     { name: "shared_values", ...person },
@@ -315,20 +322,77 @@ test("der Server darf an Erinnerungen nur den Tag vermerken", async () => {
 describe("Funktionen mit den Rechten ihres Besitzers", () => {
   const as = (person: string | null, sql: string, params?: unknown[]) => queryAs(db, "authenticated", person ? signedIn(person) : { role: "authenticated" }, sql, params);
   const circle = async (person: string | null) => (await as(person, "select public.my_circle() as data")).rows[0] as { data: Row };
+  const idOf = (person: string) => CLOSED.profiles!.row(person).id;
+  /** B hat eine offene Anfrage an eine dritte Person. Davon darf A nichts merken und nichts daran ändern. */
+  const befriendOthers = async () => {
+    await db.query(...insertSql("profiles", CLOSED.profiles!.row(PERSON_C)));
+    await db.query("insert into public.friendships (person_a, person_b, requested_by) values ($1, $2, $1)", [PERSON_B, PERSON_C]);
+  };
 
   /** Nur diese Funktionen dürfen an den Zugriffsregeln vorbei. Zu jeder gehört ein Angriff vom Konto A auf das Konto B und einer ohne Person. */
   const OWNER_FUNCTIONS: Record<string, () => Promise<void>> = {
     my_circle: async () => {
       const { data } = await circle(PERSON_A);
       const { id, picture } = CLOSED.profiles!.row(PERSON_A);
-      expect(data).toEqual({ profile: { id, username: "person_a", picture, created_at: expect.any(String) } });
-      expect((await circle(null)).data).toEqual({ profile: null });
+      await befriendOthers();
+      const nobody = { friends: [], incoming: [], outgoing: [] };
+      expect(data).toEqual({ profile: { id, username: "person_a", picture, created_at: expect.any(String) }, ...nobody });
+      expect((await circle(PERSON_A)).data).toEqual(data);
+      expect((await circle(null)).data).toEqual({ profile: null, ...nobody });
     },
     picture_of: async () => {
       const pictureOf = async (person: string | null, owner: string) => (await as(person, "select public.picture_of($1) as content", [CLOSED.profiles!.row(owner).picture])).rows;
       expect(await pictureOf(PERSON_A, PERSON_A)).toEqual([{ content: "verschlüsselt von a" }]);
       expect(await pictureOf(PERSON_A, PERSON_B)).toEqual([{ content: null }]);
       expect(await pictureOf(null, PERSON_B)).toEqual([{ content: null }]);
+      await befriendOthers();
+      expect(await pictureOf(PERSON_A, PERSON_B)).toEqual([{ content: null }]);
+      expect(await pictureOf(PERSON_A, PERSON_C)).toEqual([{ content: null }]);
+      // Eine eigene Freundschaft öffnet nur dieses eine Bild, nicht auch das von Freunden der Freunde.
+      await db.query("insert into public.friendships (person_a, person_b, requested_by, accepted_at) values ($1, $2, $1, now())", [PERSON_A, PERSON_C]);
+      expect(await pictureOf(PERSON_A, PERSON_C)).toEqual([{ content: CLOSED.profiles!.row(PERSON_C).picture_content }]);
+      expect(await pictureOf(PERSON_A, PERSON_B)).toEqual([{ content: null }]);
+    },
+    search_people: async () => {
+      const search = async (person: string | null, text: string | null) => ((await as(person, "select public.search_people($1) as data", [text])).rows[0] as { data: Row[] }).data;
+      // Nur öffentliche Kennung und Name. Kennung des Kontos, Bild und wer mit wem befreundet ist, bleiben verborgen.
+      await befriendOthers();
+      expect(await search(PERSON_A, "per")).toEqual([{ id: idOf(PERSON_B), username: "person_b" }, { id: idOf(PERSON_C), username: "person_c" }]);
+      expect(await search(null, "per")).toEqual([]);
+      for (const sly of ["pe", "", "%%%", "___", "per%", "person.", "(per)", "PER", null, " per"]) expect(await search(PERSON_A, sly)).toEqual([]);
+    },
+    request_friend: async () => {
+      const ask = async (person: string | null, id: unknown) => ((await as(person, "select public.request_friend($1) as answer", [id])).rows[0] as { answer: string }).answer;
+      await befriendOthers();
+      const before = await everything("friendships");
+      expect(await ask(null, idOf(PERSON_B))).toBe("no_name");
+      expect(await ask(PERSON_A, idOf(PERSON_A))).toBe("gone");
+      expect(await ask(PERSON_A, PERSON_B)).toBe("gone"); // Die Kennung des Kontos gilt hier nicht.
+      expect(await ask(PERSON_A, null)).toBe("gone");
+      expect(await everything("friendships")).toEqual(before);
+      // Fragen allein macht keine Freundschaft, auch nicht mehrmals.
+      expect([await ask(PERSON_A, idOf(PERSON_B)), await ask(PERSON_A, idOf(PERSON_B))]).toEqual(["asked", "asked"]);
+      expect(await everything("friendships")).toEqual([expect.objectContaining({ person_a: PERSON_A, person_b: PERSON_B, requested_by: PERSON_A, accepted_at: null }), ...before]);
+    },
+    answer_friend: async () => {
+      const answer = async (person: string | null, id: unknown, accept: boolean) => ((await as(person, "select public.answer_friend($1, $2) as done", [id, accept])).rows[0] as { done: boolean }).done;
+      await befriendOthers();
+      const others = await everything("friendships");
+      for (const accept of [true, false]) {
+        for (const [person, other] of [[PERSON_A, PERSON_B], [PERSON_A, PERSON_C], [null, PERSON_B]] as const) await answer(person, idOf(other), accept);
+        expect(await everything("friendships")).toEqual(others);
+      }
+      // Die eigene Anfrage kann man nicht selbst annehmen und nicht als Empfänger ablehnen.
+      await as(PERSON_A, "select public.request_friend($1)", [idOf(PERSON_B)]);
+      const before = await everything("friendships");
+      expect([await answer(PERSON_A, idOf(PERSON_B), true), await answer(PERSON_A, idOf(PERSON_B), false)]).toEqual([false, false]);
+      expect(await everything("friendships")).toEqual(before);
+    },
+    remove_friend: async () => {
+      await befriendOthers();
+      const before = await everything("friendships");
+      for (const [person, other] of [[PERSON_A, PERSON_B], [PERSON_A, PERSON_C], [null, PERSON_C]] as const) await as(person, "select public.remove_friend($1)", [idOf(other)]);
+      expect(await everything("friendships")).toEqual(before);
     },
     set_picture: async () => {
       const set = (person: string | null, picture: unknown, content: string | null) => as(person, "select public.set_picture($1, $2) as saved", [picture, content]);
@@ -363,7 +427,7 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
   test.each(Object.entries(OWNER_FUNCTIONS))("Angriff auf %s", (_, attack) => attack());
 });
 
-describe.each(Object.entries(CLOSED))("verschlossen: %s", (table, { row, change }) => {
+describe.each(Object.entries({ ...CLOSED, friendships: FRIENDSHIPS }))("verschlossen: %s", (table, { row, change }) => {
   test.each([
     ["ohne Anmeldung", "anon", null],
     ["mit eigenem Konto", "authenticated", signedIn(PERSON_A)],
@@ -374,6 +438,175 @@ describe.each(Object.entries(CLOSED))("verschlossen: %s", (table, { row, change 
     }
     await expect(queryAs(db, role, claims, ...insertSql(table, row(PERSON_A)))).rejects.toThrow("permission denied");
     expect(await everything(table)).toEqual(before);
+  });
+});
+
+describe("Freundschaften", () => {
+  const idOf = (person: string) => CLOSED.profiles!.row(person).id;
+  const call = async (person: string, sql: string, params: unknown[]) => ((await queryAs(db, "authenticated", signedIn(person), `select ${sql} as answer`, params)).rows[0] as { answer: unknown }).answer;
+  const ask = (person: string, other: string) => call(person, "public.request_friend($1)", [idOf(other)]);
+  const answer = (person: string, other: string, accept: boolean) => call(person, "public.answer_friend($1, $2)", [idOf(other), accept]);
+  const remove = (person: string, other: string) => call(person, "public.remove_friend($1)", [idOf(other)]);
+  const picture = (person: string, other: string) => call(person, "public.picture_of($1)", [CLOSED.profiles!.row(other).picture]);
+  /** Namen je Liste, so wie die Person sie sieht. */
+  const seen = async (person: string) => {
+    const { friends, incoming, outgoing } = (await call(person, "public.my_circle()", [])) as Record<string, Row[]>;
+    return { friends: friends!.map(({ username }) => username), incoming: incoming!.map(({ username }) => username), outgoing: outgoing!.map(({ username }) => username) };
+  };
+  const nobody = { friends: [], incoming: [], outgoing: [] };
+
+  test("fragen, annehmen, entfernen: beide sehen jeweils dasselbe", async () => {
+    expect(await ask(PERSON_A, PERSON_B)).toBe("asked");
+    expect(await seen(PERSON_A)).toEqual({ ...nobody, outgoing: ["person_b"] });
+    expect(await seen(PERSON_B)).toEqual({ ...nobody, incoming: ["person_a"] });
+    expect(await answer(PERSON_B, PERSON_A, true)).toBe(true);
+    expect(await seen(PERSON_A)).toEqual({ ...nobody, friends: ["person_b"] });
+    expect(await seen(PERSON_B)).toEqual({ ...nobody, friends: ["person_a"] });
+    await remove(PERSON_A, PERSON_B);
+    for (const person of [PERSON_A, PERSON_B]) expect(await seen(person)).toEqual(nobody);
+  });
+
+  test("ablehnen und zurückziehen lässt nichts übrig, danach darf man wieder fragen", async () => {
+    await ask(PERSON_B, PERSON_A);
+    expect(await answer(PERSON_A, PERSON_B, false)).toBe(true);
+    expect(await everything("friendships")).toEqual([]);
+    expect(await ask(PERSON_B, PERSON_A)).toBe("asked");
+    await remove(PERSON_B, PERSON_A);
+    expect(await everything("friendships")).toEqual([]);
+    expect(await answer(PERSON_A, PERSON_B, true)).toBe(false);
+    expect(await everything("friendships")).toEqual([]);
+  });
+
+  test("fragen beide einander, ist das eine Freundschaft und nicht zwei Anfragen", async () => {
+    expect([await ask(PERSON_A, PERSON_B), await ask(PERSON_B, PERSON_A), await ask(PERSON_A, PERSON_B)]).toEqual(["asked", "friends", "friends"]);
+    expect(await everything("friendships")).toHaveLength(1);
+    expect(await seen(PERSON_A)).toEqual({ ...nobody, friends: ["person_b"] });
+  });
+
+  test("dasselbe Paar passt nur einmal in die Tabelle, egal wer zuerst steht", async () => {
+    const insert = (a: string, b: string, by: string) => db.query("insert into public.friendships (person_a, person_b, requested_by) values ($1, $2, $3)", [a, b, by]);
+    await insert(PERSON_A, PERSON_B, PERSON_B);
+    await expect(insert(PERSON_A, PERSON_B, PERSON_A)).rejects.toThrow("duplicate key");
+    for (const [a, b] of [[PERSON_B, PERSON_A], [PERSON_A, PERSON_A]] as const) await expect(insert(a, b, PERSON_A)).rejects.toThrow("violates check constraint");
+    await db.exec("truncate friendships");
+    await expect(insert(PERSON_A, PERSON_B, PERSON_C)).rejects.toThrow("violates check constraint");
+    await expect(insert(PERSON_A, PERSON_C, PERSON_A)).rejects.toThrow("violates foreign key constraint");
+  });
+
+  test("doppelt angenommen bleibt angenommen, ein spätes Ablehnen löst keine Freundschaft", async () => {
+    await ask(PERSON_A, PERSON_B);
+    expect([await answer(PERSON_B, PERSON_A, true), await answer(PERSON_B, PERSON_A, true)]).toEqual([true, true]);
+    expect(await answer(PERSON_B, PERSON_A, false)).toBe(false);
+    expect(await seen(PERSON_B)).toEqual({ ...nobody, friends: ["person_a"] });
+  });
+
+  test("doppelt abgelehnt ist kein Fehler", async () => {
+    await ask(PERSON_A, PERSON_B);
+    expect([await answer(PERSON_B, PERSON_A, false), await answer(PERSON_B, PERSON_A, false)]).toEqual([true, true]);
+  });
+
+  test("„Entfernen“ lehnt nicht nebenbei eine neue Anfrage der anderen Person ab", async () => {
+    await ask(PERSON_B, PERSON_A);
+    await remove(PERSON_A, PERSON_B);
+    expect(await seen(PERSON_A)).toEqual({ ...nobody, incoming: ["person_b"] });
+  });
+
+  test("das Bild sehen beide bei offener Anfrage und als Freunde, danach nicht mehr", async () => {
+    const both = async () => [await picture(PERSON_A, PERSON_B), await picture(PERSON_B, PERSON_A)];
+    expect(await both()).toEqual([null, null]);
+    await ask(PERSON_A, PERSON_B);
+    expect(await both()).toEqual(["verschlüsselt von b", "verschlüsselt von a"]);
+    await answer(PERSON_B, PERSON_A, true);
+    expect(await both()).toEqual(["verschlüsselt von b", "verschlüsselt von a"]);
+    await remove(PERSON_B, PERSON_A);
+    expect(await both()).toEqual([null, null]);
+  });
+
+  test("als Freund sieht man Name, Kennung und Bild, aber weder Konto noch Gesundheitswerte", async () => {
+    await ask(PERSON_A, PERSON_B);
+    await answer(PERSON_B, PERSON_A, true);
+    const { friends } = (await call(PERSON_A, "public.my_circle()", [])) as { friends: Row[] };
+    const { id, username, picture: image } = CLOSED.profiles!.row(PERSON_B);
+    expect(friends).toEqual([{ id, username, picture: image, since: expect.any(String) }]);
+    expect(await call(PERSON_A, "public.shared_values('2026-01-01', '2026-01-31')", [])).toEqual([]);
+    for (const table of Object.keys(TABLES)) {
+      expect((await queryAs(db, "authenticated", signedIn(PERSON_A), `select person_id from public.${table} where person_id <> $1`, [PERSON_A])).rows).toEqual([]);
+    }
+  });
+
+  test("höchstens 20 offene eigene Anfragen, Zusagen und fremde Anfragen zählen nicht", async () => {
+    const people = Array.from({ length: 22 }, (_, index) => `00000000-0000-4000-8000-0000000001${String(index).padStart(2, "0")}`);
+    for (const [index, person] of people.entries()) await db.query("insert into public.profiles (person_id, id, username) values ($1, $2, $3)", [person, idOf(person), `viele_${index}`]);
+    for (const person of people.slice(0, 20)) expect(await ask(PERSON_A, person)).toBe("asked");
+    expect(await ask(PERSON_A, people[20]!)).toBe("full");
+    expect(await ask(PERSON_A, people[0]!)).toBe("asked"); // schon gefragt
+    expect(await ask(PERSON_B, PERSON_A)).toBe("asked");
+    expect(await ask(PERSON_A, PERSON_B)).toBe("friends"); // Eine Zusage geht immer.
+    expect(await ask(PERSON_A, people[20]!)).toBe("full");
+    await answer(people[0]!, PERSON_A, true);
+    expect(await ask(PERSON_A, people[20]!)).toBe("asked");
+    expect(await ask(PERSON_A, people[21]!)).toBe("full");
+  });
+
+  /** Läuft genau zwischen Prüfen und Eintragen einer Anfrage, wie eine zweite Verbindung im ungünstigsten Moment. */
+  const meanwhile = async (sql: string, attempt: () => Promise<void>) => {
+    await db.exec(`create function public.meanwhile() returns trigger language plpgsql security definer as $$ begin ${sql}; return new; end $$;
+      create trigger meanwhile before insert on public.friendships for each row execute function public.meanwhile();`);
+    try {
+      await attempt();
+    } finally {
+      await db.exec("drop function public.meanwhile() cascade");
+    }
+  };
+
+  test("löscht die andere Person im selben Moment ihre Daten, bleibt die Kennung ihres Kontos geheim", async () => {
+    await meanwhile(`delete from public.profiles where person_id = '${PERSON_B}'`, async () => {
+      expect(await ask(PERSON_A, PERSON_B)).toBe("gone");
+    });
+    expect(await everything("friendships")).toEqual([]);
+  });
+
+  test("auch mit einer im selben Moment zurückgezogenen Anfrage bleibt es bei 20", async () => {
+    const people = Array.from({ length: 20 }, (_, index) => `00000000-0000-4000-8000-0000000003${String(index).padStart(2, "0")}`);
+    for (const [index, person] of people.entries()) await db.query("insert into public.profiles (person_id, id, username) values ($1, $2, $3)", [person, idOf(person), `viele_${index}`]);
+    for (const person of people) await ask(PERSON_A, person);
+    await ask(PERSON_B, PERSON_A);
+    await meanwhile(`delete from public.friendships where person_a = '${PERSON_A}' and person_b = '${PERSON_B}'`, async () => {
+      expect(await ask(PERSON_A, PERSON_B)).toBe("full");
+    });
+    expect(await everything("friendships")).toHaveLength(20);
+  });
+
+  test("ohne Benutzernamen kann man nicht fragen", async () => {
+    await db.query("delete from public.profiles where person_id = $1", [PERSON_A]);
+    expect(await ask(PERSON_A, PERSON_B)).toBe("no_name");
+    expect(await everything("friendships")).toEqual([]);
+  });
+
+  test("die Suche zeigt höchstens fünf Namen, die so beginnen, ein genauer Treffer steht oben", async () => {
+    for (const [index, name] of ["zoe_9", "zoe", "zoe1", "zoex", "zoe_a", "azoe", "zoey"].entries()) {
+      await db.query("insert into public.profiles (person_id, username) values ($1, $2)", [`00000000-0000-4000-8000-00000000020${index}`, name]);
+    }
+    const search = async (text: string) => ((await call(PERSON_A, "public.search_people($1)", [text])) as Row[]).map(({ username }) => username);
+    expect(await search("zoe")).toEqual(["zoe", "zoe1", "zoe_9", "zoe_a", "zoex"]);
+    expect(await search("zoe_")).toEqual(["zoe_9", "zoe_a"]); // Der Unterstrich steht für sich selbst, nicht für ein beliebiges Zeichen.
+    expect(await search("zoe".padEnd(21, "x"))).toEqual([]);
+  });
+
+  test("Herunterladen nennt Freunde und Anfragen, Löschen beendet sie auf beiden Seiten", async () => {
+    await db.query(...insertSql("profiles", CLOSED.profiles!.row(PERSON_C)));
+    await ask(PERSON_A, PERSON_B);
+    await answer(PERSON_B, PERSON_A, true);
+    await ask(PERSON_C, PERSON_A);
+    await ask(PERSON_C, PERSON_B);
+    const { friendships } = (await call(PERSON_A, "public.export_my_data()", [])) as { friendships: Row[] };
+    expect(friendships).toEqual([
+      { status: "friends", id: idOf(PERSON_B), username: "person_b", since: expect.any(String) },
+      { status: "incoming", id: idOf(PERSON_C), username: "person_c", since: expect.any(String) },
+    ]);
+    await call(PERSON_A, "public.delete_my_data()", []);
+    expect(await seen(PERSON_B)).toEqual({ ...nobody, incoming: ["person_c"] });
+    expect(await everything("friendships")).toHaveLength(1);
   });
 });
 
@@ -408,7 +641,7 @@ describe("Benutzername", () => {
   const names = async () => (await db.query("select person_id, username from public.profiles order by person_id")).rows;
 
   test("wählen legt das Profil an, ändern behält die Kennung", async () => {
-    await db.exec("truncate profiles");
+    await db.exec("truncate profiles, friendships");
     await as(PERSON_A, "lea_1");
     const [first] = (await everything("profiles")) as Row[];
     expect(first).toMatchObject({ person_id: PERSON_A, username: "lea_1" });
@@ -897,7 +1130,7 @@ describe("alle eigenen Daten", () => {
 
   test("Herunterladen enthält jede Tabelle, aber nur eigene Zeilen", async () => {
     const { data } = await exportOf(PERSON_A);
-    expect(Object.keys(data).sort()).toEqual(Object.keys(ALL_TABLES).sort());
+    expect(Object.keys(data).sort()).toEqual([...Object.keys(ALL_TABLES), "friendships"].sort());
     for (const [table, { row }] of Object.entries(ALL_TABLES)) {
       const { person_id, ...own } = row(PERSON_A);
       expect(data[table]).toHaveLength(1);
@@ -920,7 +1153,7 @@ describe("alle eigenen Daten", () => {
 
   test("ohne Person ist der Download leer, und Löschen trifft nichts", async () => {
     const before = await Promise.all(Object.keys(ALL_TABLES).map(everything));
-    expect(Object.values((await exportOf(null)).data)).toEqual(Object.keys(ALL_TABLES).map(() => []));
+    expect(Object.values((await exportOf(null)).data)).toEqual([...Object.keys(ALL_TABLES), "friendships"].map(() => []));
     await as(null, "select public.delete_my_data()");
     expect(await Promise.all(Object.keys(ALL_TABLES).map(everything))).toEqual(before);
   });

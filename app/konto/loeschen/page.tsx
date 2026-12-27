@@ -19,7 +19,7 @@ export default async function DeletePage() {
             <li>deine gespeicherten Trainings</li>
             <li>deine eigenen Lebensmittel und Rezepte, die Einkaufsliste, alles Gegessene und Getrunkene und deine Ziele dafür</li>
             <li>alle Gewichtsmessungen, Umfänge und Fotos</li>
-            <li>dein Profil mit Benutzernamen und Bild</li>
+            <li>dein Profil mit Benutzernamen und Bild, deine Freundschaften und offenen Anfragen</li>
             <li>alle Übertragungen</li>
             <li>deine gewählte Uhr</li>
             <li>deine Erinnerung und die Geräte dafür</li>

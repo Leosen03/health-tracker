@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { GET as exportData } from "../../app/konto/export/route";
 import { GET as getPicture } from "../../app/konto/profil/bild/[id]/route";
-import { removePicture, savePicture, saveUsername } from "../../freunde/aktionen";
+import { answerFriend, askFriend, removeFriend, removePicture, savePicture, saveUsername, searchPeople, withdrawRequest } from "../../freunde/aktionen";
 import { getCircle } from "../../freunde/daten";
 import { createDatabase, restAs } from "../support/supabase";
 
@@ -59,7 +59,7 @@ afterAll(() => {
   return state.db.close();
 });
 beforeEach(async () => {
-  await state.db.exec("truncate public.profiles");
+  await state.db.exec("truncate public.profiles, public.friendships");
   state.person = PERSON_A;
   state.broken = false;
   logged.length = 0;
@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 test("Namen wählen und ändern, Leerzeichen am Rand und Großbuchstaben räumt die App auf", async () => {
-  expect(await getCircle()).toEqual({ profile: null });
+  expect(await getCircle()).toEqual({ profile: null, friends: [], incoming: [], outgoing: [] });
   expect(await saveUsername("  Lea_1 ")).toEqual({ name: "lea_1" });
   expect(await getCircle()).toMatchObject({ profile: { username: "lea_1" } });
   expect(await saveUsername("lea_2")).toEqual({ name: "lea_2" });
@@ -224,4 +224,89 @@ test("der Download enthält das eigene Bild lesbar", async () => {
   expect([id, picture]).toEqual([expect.any(String), (await stored())[0]!.picture]);
   await removePicture();
   expect(JSON.parse(await (await exportData()).text()).daten.profiles).toMatchObject([{ username: "lea_1", picture: null, picture_content: null }]);
+});
+
+/** Zwei Personen mit Namen. Zurück kommen ihre öffentlichen Kennungen, angemeldet ist danach A. */
+async function people() {
+  state.person = PERSON_B;
+  await saveUsername("jona");
+  const jona = (await getCircle()).profile!.id;
+  state.person = PERSON_A;
+  await saveUsername("lea_1");
+  return { lea: (await getCircle()).profile!.id, jona };
+}
+
+test("suchen: Großbuchstaben und Leerzeichen stören nicht, zu kurz oder ungültig fragt niemanden", async () => {
+  const { jona } = await people();
+  expect(await searchPeople(" JON")).toEqual({ people: [{ id: jona, username: "jona" }] });
+  expect(await searchPeople("lea")).toEqual({ people: [] });
+  addresses.length = 0;
+  for (const text of ["jo", "", "jona m", "%%%", null as unknown as string]) expect(await searchPeople(text)).toEqual({ people: [] });
+  expect(addresses).toEqual([]);
+});
+
+test("fragen und annehmen, danach ist das Bild des anderen zu sehen", async () => {
+  const { lea, jona } = await people();
+  await upload(jpeg(500));
+  const { picture } = (await getCircle()).profile!;
+  expect(await askFriend(jona)).toEqual({ said: "Deine Anfrage ist gesendet." });
+  state.person = PERSON_B;
+  expect((await getCircle()).incoming).toMatchObject([{ id: lea, username: "lea_1", picture }]);
+  expect((await fetchPicture(picture!)).status).toBe(200);
+  expect(await answerFriend(lea, true)).toEqual({ said: "Ihr seid jetzt Freunde." });
+  expect((await fetchPicture(picture!)).status).toBe(200);
+  expect(await removeFriend(lea)).toEqual({ said: "Ihr seid keine Freunde mehr." });
+  expect((await fetchPicture(picture!)).status).toBe(404);
+});
+
+test("wer zurückfragt, nimmt an", async () => {
+  const { lea, jona } = await people();
+  await askFriend(jona);
+  state.person = PERSON_B;
+  expect(await askFriend(lea)).toEqual({ said: "Ihr seid jetzt Freunde." });
+});
+
+test("was sich inzwischen geändert hat, wird erklärt", async () => {
+  const { lea, jona } = await people();
+  await askFriend(jona);
+  expect(await withdrawRequest(jona)).toEqual({ said: "Deine Anfrage ist zurückgezogen." });
+  state.person = PERSON_B;
+  expect(await answerFriend(lea, true)).toEqual({ error: "Diese Anfrage gibt es nicht mehr. Unten steht der aktuelle Stand." });
+  expect(await answerFriend(lea, false)).toEqual({ said: "Die Anfrage ist abgelehnt." });
+  state.person = PERSON_A;
+  await askFriend(jona);
+  state.person = PERSON_B;
+  await answerFriend(lea, true);
+  expect(await answerFriend(lea, false)).toEqual({ error: "Diese Anfrage gibt es nicht mehr. Unten steht der aktuelle Stand." });
+  await state.db.query("delete from public.profiles where person_id = $1", [PERSON_A]);
+  expect(await askFriend(lea)).toEqual({ error: "Diese Person gibt es hier nicht mehr." });
+  await state.db.query("delete from public.profiles where person_id = $1", [PERSON_B]);
+  expect(await askFriend(lea)).toEqual({ error: "Wähle zuerst einen Benutzernamen." });
+});
+
+test("höchstens 20 offene Anfragen", async () => {
+  await people();
+  await state.db.query("insert into public.profiles (person_id, id, username) select ('00000000-0000-4000-8000-0000000001' || lpad(n::text, 2, '0'))::uuid, ('00000000-0000-4001-8000-0000000001' || lpad(n::text, 2, '0'))::uuid, 'viele_' || n from generate_series(0, 20) n");
+  const idOf = (n: number) => `00000000-0000-4001-8000-0000000001${String(n).padStart(2, "0")}`;
+  for (let n = 0; n < 20; n++) await askFriend(idOf(n));
+  expect(await askFriend(idOf(20))).toEqual({ error: "Du hast schon 20 offene Anfragen. Zieh zuerst eine zurück." });
+});
+
+test("Unsinn aus dem Browser erreicht die Datenbank nicht", async () => {
+  await people();
+  addresses.length = 0;
+  for (const wrong of ["", "lea", null, { id: 1 }] as string[]) {
+    expect(await askFriend(wrong)).toEqual({ error: FAILED });
+    expect(await answerFriend(wrong, true)).toEqual({ error: FAILED });
+    expect(await removeFriend(wrong)).toEqual({ error: FAILED });
+  }
+  expect(await answerFriend(PERSON_B, "ja" as unknown as boolean)).toEqual({ error: FAILED });
+  expect(addresses).toEqual([]);
+});
+
+test("Störung bei Freunden: überall eine Meldung", async () => {
+  const { jona } = await people();
+  state.broken = true;
+  expect(await searchPeople("jona")).toEqual({ error: "Die Suche antwortet gerade nicht. Versuch es gleich noch einmal." });
+  for (const attempt of [askFriend(jona), answerFriend(jona, true), removeFriend(jona)]) expect(await attempt).toEqual({ error: FAILED });
 });

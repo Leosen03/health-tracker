@@ -43,13 +43,13 @@ test("unter „Wir“ fragt die App nach dem Namen, danach nicht mehr", async ({
   const name = newName();
   await field(page).fill(name);
   await save(page);
-  await expect(page.getByRole("status")).toHaveText(`Du heißt jetzt ${name}.`);
+  await expect(page.getByRole("status").first()).toHaveText(`Du heißt jetzt ${name}.`);
   await expect(page.locator(":focus")).toContainText(`Du heißt jetzt ${name}.`);
   await expect(field(page)).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("link", { name })).toHaveAttribute("href", PATH);
   await expect(field(page)).toHaveCount(0);
-  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(page.getByText("Du heißt jetzt")).toHaveCount(0);
 });
 
 test("vergebene und ungültige Namen: Meldung am Feld, das Getippte bleibt stehen", async ({ page, browser, baseURL }) => {
@@ -93,7 +93,7 @@ test("ohne Internet und bei verlorener Antwort bleibt nichts unklar", async ({ p
     await route.abort();
   });
   await save(page);
-  await expect(page.getByRole("status")).toHaveText(`Du heißt jetzt ${name}.`);
+  await expect(page.getByRole("status").first()).toHaveText(`Du heißt jetzt ${name}.`);
   expect(await profiles(page)).toEqual([name]);
 });
 

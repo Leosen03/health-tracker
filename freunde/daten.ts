@@ -10,9 +10,17 @@ export type Person = {
   picture: string | null;
 };
 
+/** `since` ist der Beginn der Freundschaft oder der Zeitpunkt der Anfrage. */
+export type Friend = Person & { since: string };
+
 export type Circle = {
   /** Fehlt, solange kein Benutzername gewählt ist. */
   profile: Person | null;
+  friends: Friend[];
+  /** Wer mich gefragt hat. */
+  incoming: Friend[];
+  /** Wen ich gefragt habe. */
+  outgoing: Friend[];
 };
 
 /** Alles über einen selbst und die eigenen Freunde. Wessen Daten das sind, entscheidet die Datenbank anhand der Anmeldung. */
