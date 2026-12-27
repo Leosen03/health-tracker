@@ -12,8 +12,8 @@ export type Exercise = {
   timed?: true;
   /** Erst die eine, dann die andere Seite. */
   sides?: true;
-  /** Aufwärmen und Dehnen zählen nicht zur Last. */
-  group?: "warmup" | "stretch";
+  /** Aufwärmen, Dehnen und Ausdauer zählen nicht zur Last. */
+  group?: "warmup" | "stretch" | "cardio";
   easier?: string; harder?: string;
 };
 
@@ -126,6 +126,8 @@ export const catalog: Exercise[] = [
   x("armkreisen", "Armkreisen", "body", ["shoulders"], ["rearShoulders"], "Erst kleine, dann große Kreise. Nach der Hälfte die Richtung wechseln.", { timed, group: "warmup" }),
   x("hueftkreisen", "Hüftkreisen", "body", ["glutes"], ["adductors"], "Auf einem Bein das andere Knie heben und in großen Kreisen führen.", { timed, sides, group: "warmup" }),
   x("raupe", "Raupe", "body", ["hamstrings", "shoulders"], ["abs"], "Vorbeugen, mit den Händen bis in den Stütz laufen und mit den Füßen hinterher.", { timed, group: "warmup" }),
+  // Ausdauer
+  x("laufen", "Laufen", "cardio", ["quads", "calves"], ["hamstrings", "glutes"], "Locker laufen, die Füße setzen unter dem Körper auf. Du solltest dich dabei noch unterhalten können.", { timed, group: "cardio" }),
   // Dehnen
   x("dehnen-brust", "Brust dehnen", "body", ["chest"], ["shoulders"], "Hände hinter dem Rücken verschränken, Arme strecken und die Brust öffnen.", { timed, group: "stretch" }),
   x("dehnen-ruecken", "Kindhaltung", "body", ["lats"], ["lowerBack"], "Auf die Fersen setzen und die Arme weit nach vorn legen. Ruhig atmen.", { timed, group: "stretch" }),

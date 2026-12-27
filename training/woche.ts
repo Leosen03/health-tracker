@@ -16,12 +16,11 @@ export type Slot = { weekday: number; day: number };
 const count = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
 export const weekdayOf = (date: string) => (count(date) + 3) % 7;
 
-/** Diese Tage des Programms wechseln sich ab. Bei ein oder zwei Trainings pro Woche ist jedes für den ganzen Körper. */
-export const rotationOf = (chosen: number[]) => (chosen.length <= 2 ? [4, 5] : [0, 1, 2, 3]);
+/** Diese Tage des Programms wechseln sich ab. Bei ein oder zwei Trainings pro Woche ist jedes für den ganzen Körper. Im eigenen Plan sind immer alle dran. */
+export const rotationOf = (chosen: number[], program?: Program) => (program?.own ? program.days.map((_, index) => index) : chosen.length <= 2 ? [4, 5] : [0, 1, 2, 3]);
 
 /** Verteilt das Programm auf die gewählten Wochentage. Geht es nicht auf, macht die nächste Woche dort weiter, wo diese aufhört. */
-export function weekPlan(chosen: number[], today: string): Slot[] {
-  const rotation = rotationOf(chosen);
+export function weekPlan(chosen: number[], today: string, rotation = rotationOf(chosen)): Slot[] {
   const week = Math.floor((count(today) + 3) / 7);
   return chosen.map((weekday, index) => ({ weekday, day: rotation[(week * chosen.length + index) % rotation.length]! }));
 }
@@ -29,7 +28,7 @@ export function weekPlan(chosen: number[], today: string): Slot[] {
 export const nextSlot = (slots: Slot[], today: string) => slots.find(({ weekday }) => weekday >= weekdayOf(today)) ?? slots[0]!;
 
 /** Kürzt oder verlängert einen Tag auf etwa `minutes`. Die wichtigsten Übungen stehen vorn und bleiben. Ohne Angabe gilt der Plan. */
-export function fitTo(items: PlanItem[], minutes: number | null): PlanItem[] {
+export function fitTo(items: PlanItem[], minutes: number | null, mostSets = 6): PlanItem[] {
   if (!minutes) return items;
   const target = minutes * 60;
   const parts = partsOf(items);
@@ -53,15 +52,15 @@ export function fitTo(items: PlanItem[], minutes: number | null): PlanItem[] {
     const lessWork = (above: number) => work.length > above && ((work = work.slice(0, -1)), true);
     while (secondsOf(all()) > target && (lessSets(3) || lessWork(4) || lessSets(2) || lessWork(2)));
   }
-  // Bleibt Zeit übrig: reihum ein Satz mehr, höchstens sechs je Übung. Zwei Minuten darüber sind in Ordnung.
+  // Bleibt Zeit übrig: reihum ein Satz mehr, höchstens `mostSets` je Übung. Zwei Minuten darüber sind in Ordnung.
   for (let index = 0, full = 0; full < work.length; index = (index + 1) % work.length) {
     const item = work[index]!;
     const more = work.with(index, { ...item, sets: item.sets + 1 });
-    if (item.sets >= 6 || secondsOf([...warmup, ...more, ...finish, ...stretch]) > target + 120) full++;
+    if (item.sets >= mostSets || secondsOf([...warmup, ...more, ...finish, ...stretch]) > target + 120) full++;
     else [work, full] = [more, 0];
   }
   return all();
 }
 
 /** Was an einem Tag wirklich dran ist, nach Ziel und Dauer. */
-export const sessionOf = (program: Program, day: number, goal: Goal, minutes: number | null) => fitTo(withGoal(daysOf(program)[day]!.items, goal, program.key), minutes);
+export const sessionOf = (program: Program, day: number, goal: Goal, minutes: number | null) => program.own ? program.days[day]!.items : fitTo(withGoal(daysOf(program)[day]!.items, goal, program.key), minutes);

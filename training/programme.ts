@@ -5,7 +5,9 @@ export type PlanItem = { exercise: string; sets: number; from: number; to: numbe
   /** Ausdauer zum Schluss, wenn das Ziel Abnehmen ist. Zählt nicht zur Kraft. */
   finish?: true };
 export type Day = { name: string; weekday: string; items: PlanItem[] };
-export type Program = { key: string; name: string; place: string; about: string; progress: string; days: Day[] };
+export type Program = { key: string; name: string; place: string; about: string; progress: string; days: Day[];
+  /** Selbst zusammengestellt. Er gilt genau so, wie er dasteht. */
+  own?: true };
 
 const i = (exercise: string, sets: number, from: number, to: number, rest: number): PlanItem => ({ exercise, sets, from, to, rest });
 const once = (exercise: string, seconds: number) => i(exercise, 1, seconds, seconds, 0);
@@ -85,8 +87,9 @@ export function partsOf(items: PlanItem[]) {
     return exercise ? [{ item, exercise }] : [];
   });
   const of = (group?: Exercise["group"]) => parts.filter(({ item, exercise }) => !item.finish && exercise.group === group);
+  const finish = parts.filter(({ item, exercise }) => item.finish || exercise.group === "cardio");
   const work = of();
-  return { warmup: of("warmup"), work, finish: parts.filter(({ item }) => item.finish), stretch: of("stretch"), sets: sets(work.map(({ item }) => item)) };
+  return { warmup: of("warmup"), work, finish, stretch: of("stretch"), sets: sets(work.map(({ item }) => item)) };
 }
 
 /** Vier Sekunden je Wiederholung, beide Seiten zählen. */
@@ -109,7 +112,7 @@ function fullBody(one: Day, two: Day, name: string): Day {
 }
 
 /** Alle Tage eines Programms, hinten die beiden für den ganzen Körper. Die Nummer steht in der Adresse. */
-export const daysOf = ({ days }: Program): Day[] => [...days, fullBody(days[0]!, days[1]!, "Ganzer Körper A"), fullBody(days[2]!, days[3]!, "Ganzer Körper B")];
+export const daysOf = ({ days, own }: Program): Day[] => own ? days : [...days, fullBody(days[0]!, days[1]!, "Ganzer Körper A"), fullBody(days[2]!, days[3]!, "Ganzer Körper B")];
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -126,12 +129,12 @@ export const dayHref = (program: string, day: number) => `${PATH}?plan=${program
 export const startHref = (program: string, day: number) => `${PATH}/start?plan=${program}&tag=${day + 1}`;
 
 /** Programm und Tag aus der Adresse. Was es nicht gibt, wird zum ersten. */
-export function findDay(plan: string | null | undefined, tag: string | null | undefined) {
-  const program = programs.find(({ key }) => key === plan) ?? programs[0]!;
+export function findDay(plan: string | null | undefined, tag: string | null | undefined, list = programs) {
+  const program = list.find(({ key }) => key === plan) ?? list[0]!;
   const day = Math.max(daysOf(program).findIndex((_, index) => String(index + 1) === tag), 0);
   return { program, day };
 }
 
 /** Wo eine Übung vorkommt. */
-export const placesOf = (key: string) =>
-  programs.flatMap((program) => program.days.flatMap(({ name, weekday, items }, day) => items.filter(({ exercise }) => exercise === key).map((item) => ({ program, day, name, weekday, item }))));
+export const placesOf = (key: string, list = programs) =>
+  list.flatMap((program) => program.days.flatMap(({ name, weekday, items }, day) => items.filter(({ exercise }) => exercise === key).map((item) => ({ program, day, name, weekday, item }))));

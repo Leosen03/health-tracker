@@ -4,12 +4,14 @@ import { exerciseOf } from "./uebungen";
 export const goals = {
   build: { name: "Muskeln aufbauen", about: "Schwer, wenige Wiederholungen, lange Pausen." },
   lose: { name: "Abnehmen", about: "Mehr Wiederholungen, kurze Pausen, am Ende Ausdauer." },
+  keep: { name: "Halten", about: "Gleich schwer, aber ein Satz weniger je Übung." },
 } as const;
 export type Goal = keyof typeof goals;
 export const parseGoal = (value: unknown) => (isGoal(value) ? value : null);
-export const isGoal = (value: unknown): value is Goal => value === "build" || value === "lose";
+export const isGoal = (value: unknown): value is Goal => typeof value === "string" && Object.hasOwn(goals, value);
 
-const finishers: Record<string, PlanItem[]> = {
+/** Ausdauer am Ende, je nach Ort. */
+export const finishers: Record<string, PlanItem[]> = {
   gym: [{ exercise: "fahrrad", sets: 1, from: 900, to: 900, rest: 60, finish: true }],
   zuhause: [
     { exercise: "hampelmann", sets: 4, from: 40, to: 40, rest: 15, finish: true },
@@ -18,11 +20,12 @@ const finishers: Record<string, PlanItem[]> = {
 };
 
 /**
- * Richtet einen Tag nach dem Ziel aus. Die Pläne sind für Muskelaufbau geschrieben.
+ * Richtet einen Tag nach dem Ziel aus. Die Pläne sind für Muskelaufbau geschrieben. Zum Halten reicht ein Satz weniger.
  * Zum Abnehmen bleiben die Übungen, die Pausen werden kürzer, mit Gerät steigen die Wiederholungen, und vor dem Dehnen kommt Ausdauer dazu.
  */
 export function withGoal(items: PlanItem[], goal: Goal, program: string): PlanItem[] {
   if (goal === "build") return items;
+  if (goal === "keep") return items.map((item) => (exerciseOf(item.exercise)?.group ? item : { ...item, sets: Math.max(item.sets - 1, 2) }));
   const eased = items.map((item) => {
     const exercise = exerciseOf(item.exercise);
     if (!exercise || exercise.group) return item;

@@ -33,7 +33,7 @@ test("innerhalb der Woche ändert sich der Plan nicht, und das nächste Training
   expect(nextSlot(monday, "2026-12-27").weekday).toBe(0);
 });
 
-const cases = programs.flatMap((program) => daysOf(program).flatMap((day, index) => (["build", "lose"] as const).map((goal) => ({ program, index, goal, name: `${program.name}, ${day.name}, ${goal}` }))));
+const cases = programs.flatMap((program) => daysOf(program).flatMap((day, index) => (["build", "lose", "keep"] as const).map((goal) => ({ program, index, goal, name: `${program.name}, ${day.name}, ${goal}` }))));
 test.each(cases)("Dauer passt: $name", ({ program, index, goal }) => {
   const planned = sessionOf(program, index, goal, null);
   const main = (items: typeof planned) => partsOf(items).work.map(({ item }) => item.exercise);

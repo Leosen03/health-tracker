@@ -24,6 +24,8 @@ export const TABLES = [
   { name: "foods", order: "id" },
   { name: "food_log", order: "id" },
   { name: "workouts", order: "id" },
+  { name: "training_plans", order: "id" },
+  { name: "training_goals", order: "person_id" },
   { name: "nutrition_goals", order: "person_id" },
   // Zutaten verweisen auf Rezepte.
   { name: "recipes", order: "id" },
