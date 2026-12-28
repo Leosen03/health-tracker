@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { onDay, sumDay } from "../ernaehrung/protokoll";
 import { type DayValue, shiftDay } from "../heute/rechnen";
 import { Icon } from "../ui/symbole";
@@ -11,7 +11,7 @@ import { type Point, type Trend, measureOf, seriesOf, trendOf } from "./fortschr
 import { useNames } from "./namen";
 import { PATH, type PlanItem, type Program } from "./programme";
 import { kilos } from "./saetze";
-import { adviceFor, adviceText } from "./steigerung";
+import { adviceFor, adviceLines } from "./steigerung";
 import styles from "./tafel.module.css";
 import { favourites, monthOf, targetOf, weekOf } from "./tafel";
 import type { TrainingGoals } from "./tagesziele";
@@ -162,14 +162,15 @@ export function Tiles({ board: { food, foodGoals, steps, weights }, goals, worko
         {favourites(done, today).map(({ exercise, points }) => {
           const series = seriesOf({ exercise, points }).map(({ value }) => value);
           const trend = trendOf(series);
-          const advice = adviceFor(done, targetOf(exercise, chosen, list), now);
+          const target = targetOf(exercise, chosen, list);
+          const advice = adviceFor(done, target, now);
           return (
             <Tile key={exercise} name={nameOf(exercise)} when={points.length > 1 ? `Letzte ${points.length} Trainings` : "Letztes Training"} href={`${PATH}/uebungen/${exercise}?von=${from}`}>
               <span className={`${styles.foot} ${styles.yellow}`}>
                 {series.length > 0 && <Spark values={series} />}
                 <span className={styles.big}>{pointText(exercise, points.at(-1)!)}</span>
                 {trend && <TrendWord trend={trend} />}
-                {advice && <span className={styles.advice}>Nächstes Mal:{" "}<br />{adviceText(advice)}</span>}
+                {advice && <span className={styles.advice}>Nächstes Mal:{adviceLines(advice, target).map((line) => <Fragment key={line}>{" "}<br />{line}</Fragment>)}</span>}
               </span>
             </Tile>
           );

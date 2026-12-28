@@ -5,6 +5,8 @@ import { exerciseOf } from "./uebungen";
 
 /** Geschätztes Maximum für eine Wiederholung nach Epley. Ohne Wiederholung gibt es keins. */
 export const oneRep = (weight: number, reps: number) => (reps < 1 ? null : reps === 1 ? weight : weight * (1 + reps / 30));
+/** Dieselbe Formel rückwärts: so viele ganze Wiederholungen gibt das Maximum mit diesem Gewicht her. */
+const repsWith = (most: number, weight: number) => Math.floor(30 * (most / weight - 1) + 1e-9);
 
 /**
  * Was beim nächsten Mal dran ist.
@@ -52,7 +54,8 @@ function comparable(all: Past[], { from, to }: PlanItem) {
 
 /**
  * Doppelte Progression: erst mehr Wiederholungen bis zur oberen Zahl, dann mehr Gewicht.
- * Wie viel mehr, folgt aus dem geschätzten Maximum des schwächsten Satzes.
+ * Wie viel mehr und wie viele Wiederholungen damit, folgt aus dem geschätzten Maximum des schwächsten Satzes.
+ * Höchstens zehn Prozent mehr auf einmal, wie es das American College of Sports Medicine 2009 empfiehlt (2 bis 10 Prozent).
  */
 export function adviceFor(workouts: Workout[], item: PlanItem, now: Date): Advice | null {
   const exercise = exerciseOf(item.exercise);
@@ -83,28 +86,35 @@ function nextStep(past: Past[], item: PlanItem, rested: boolean): Advice {
   const step = stepOf(item.exercise, weight);
   /** Etwa zehn Prozent leichter, aber nie auf null. */
   const lighter = rounded(weight - Math.max(Math.floor((weight * 0.1) / step), 1) * step);
+  /** Was mit dem leichteren Gewicht drin ist, aber innerhalb des Bereichs. */
+  const within = (next: number) => Math.min(Math.max(repsWith(oneRep(weight, last.least) ?? 0, next), from), to);
+  // Nach langer Pause zählt die alte Rechnung nicht mehr, dann reicht die untere Zahl.
   const down = (kind: "lower" | "restart", why: string): Advice =>
-    lighter > 0 ? { kind, weight: lighter, change: rounded(lighter - weight), reps: from, why } : { kind: "hold", weight, reps: from, why: "Leichter geht es kaum. Bleib dabei und werde sauberer." };
+    lighter > 0 ? { kind, weight: lighter, change: rounded(lighter - weight), reps: kind === "restart" ? from : within(lighter), why } : { kind: "hold", weight, reps: from, why: "Leichter geht es kaum. Bleib dabei und werde sauberer." };
 
   if (rested) return down("restart", "Die letzte Einheit ist über drei Wochen her. Steig leichter wieder ein.");
 
   if (last.best < from - SLACK && last.least > 0) {
     const cuts = Math.max(Math.ceil((weight - oneRep(weight, last.least)! / (1 + from / 30)) / step), 1);
     const next = rounded(weight - cuts * step);
-    if (next > 0) return { kind: "lower", weight: next, change: rounded(next - weight), reps: from, why: `Für ${from} Wiederholungen ist ${kilos(weight)} rechnerisch zu schwer.` };
+    if (next > 0) return { kind: "lower", weight: next, change: rounded(next - weight), reps: within(next), why: `Für ${from} Wiederholungen ist ${kilos(weight)} rechnerisch zu schwer.` };
   }
 
   if (ready) {
     const most = oneRep(weight, last.least)!;
-    // So schwer, dass die Mitte des Bereichs zu schaffen sein sollte. Mindestens ein Schritt, höchstens zehn Prozent.
-    const wanted = Math.floor((most / (1 + (from + to) / 60) - weight) / step);
+    // So schwer, dass die untere Zahl zu schaffen sein sollte. Mindestens ein Schritt, höchstens zehn Prozent.
+    const wanted = Math.floor((most / (1 + from / 30) - weight) / step);
     const change = Math.max(Math.min(wanted, Math.floor((weight * 0.1) / step)), 1) * step;
     const next = rounded(Math.min(weight + change, weight + Math.floor((MAX_WEIGHT - weight) / step) * step));
     if (next <= weight) return { kind: "reps", weight, reps: last.least + 1, why: `Mehr als ${kilos(MAX_WEIGHT)} lässt sich nicht eintragen. Sammle weiter Wiederholungen.` };
     // Mit so vielen Wiederholungen reicht es nach dem Schritt noch bis kurz unter die untere Zahl.
     const needed = Math.min(Math.ceil(30 * ((next / weight) * (1 + (from - 1) / 30) - 1)), to + EXTRA);
     if (last.least < needed) return { kind: "reps", weight, reps: needed, why: `${kilos(next)} wären noch ein zu großer Sprung. Sammle erst Wiederholungen.` };
-    return { kind: "raise", weight: next, change: rounded(next - weight), reps: from, why: `Zuletzt jeder Satz mit mindestens ${last.least} Wiederholungen bei ${kilos(weight)}.` };
+    const possible = repsWith(most, next);
+    // Bei ganz leichten Gewichten ist schon der kleinste Schritt so groß, dass die Formel nichts Brauchbares mehr hergibt.
+    if (possible < from - 1) return { kind: "raise", weight: next, change: rounded(next - weight), reps: Math.max(possible, Math.ceil(from / 2)), why: `Zuletzt ${last.least} Wiederholungen in jedem Satz. Der nächste Schritt ist groß, am Anfang gehen deshalb weniger.` };
+    const reps = Math.min(possible, to);
+    return { kind: "raise", weight: next, change: rounded(next - weight), reps, why: `Zuletzt jeder Satz mit mindestens ${last.least} Wiederholungen bei ${kilos(weight)}. Rechnerisch sind damit ${reps} mit ${kilos(next)} drin.` };
   }
 
   const same = past.slice(0, 3).filter((session) => session.weight === weight);
@@ -118,7 +128,16 @@ function nextStep(past: Past[], item: PlanItem, rested: boolean): Advice {
   return { kind: "reps", weight, reps: Math.min(last.least + 1, to), why: `Schaffst du in jedem Satz ${to}, geht es mit dem Gewicht hoch.` };
 }
 
-/** Kurz für Kacheln und Listen. */
+/** Gewicht und darunter Sätze mal Wiederholungen, für Kacheln und die Seite der Übung. */
+export function adviceLines(advice: Advice, { exercise, sets, from, to }: PlanItem): string[] {
+  const { kind, weight, reps } = advice;
+  if (kind === "variant") return [adviceText(advice)];
+  const first = kind === "reps" || kind === "hold" ? weight !== undefined && kilos(weight) : adviceText(advice);
+  const amount = reps ?? (from === to ? from : `${from}–${to}`);
+  return [...(first ? [first] : []), `${sets > 1 ? `${sets} × ` : ""}${amount} Wdh.${exerciseOf(exercise)!.sides ? " je Seite" : ""}`];
+}
+
+/** Kurz für Listen und das laufende Training. Dort stehen die Sätze schon daneben. */
 export function adviceText({ kind, weight, change, reps }: Advice) {
   if (kind === "raise") return `${kilos(weight!)}, ${kilos(change!)} mehr`;
   if (kind === "lower" || kind === "restart") return `${kilos(weight!)}, ${kilos(-change!)} weniger`;

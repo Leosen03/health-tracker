@@ -191,6 +191,7 @@ function Running({ session, steps, items, body, history, onChange, wake, beep }:
   const started = session.started;
   const advice = useMemo(() => adviceFor(history.filter(({ startedAt }) => Date.parse(startedAt) < started), items[step.item]!, new Date(started)), [history, items, step.item, started]);
   const load = session.loads?.[step.exercise];
+  const aim = session.aims?.[step.exercise];
   // Vor dem ersten Satz lässt sich das empfohlene Gewicht übernehmen. Von selbst gilt es nie.
   const offer = load === undefined && step.set === 1 && advice?.weight !== undefined && (advice.change || advice.similar) ? advice : null;
   const before = offer?.similar ? "beim letzten Mal in diesem Bereich" : "zuletzt";
@@ -213,11 +214,11 @@ function Running({ session, steps, items, body, history, onChange, wake, beep }:
           <h2 id="jetzt">{nameOf(exercise.key)}</h2>
           <p>{resting && step.sets > 1 ? `Satz ${step.set} von ${step.sets}: ` : ""}{targetText(step, items)}</p>
           {lastSet && <p className={styles.last}>Zuletzt {setText(lastSet)}</p>}
-          {load !== undefined ? <p className={styles.last}>Heute {kilos(load)}</p> : !offer && advice && lastSet && <p className={styles.last}>Ziel: {adviceText(advice)}</p>}
+          {load !== undefined ? <p className={styles.last}>Heute {kilos(load)}{aim !== undefined && `, Ziel ${aim} Wdh.`}</p> : !offer && advice && lastSet && <p className={styles.last}>Ziel: {adviceText(advice)}</p>}
         </div>
         {offer && (
-          <button type="button" className={styles.offer} onClick={() => onChange({ ...session, loads: { ...session.loads, [step.exercise]: offer.weight! } })}>
-            <strong>{kilos(offer.weight!)} nehmen</strong><span>{!offer.change ? `Wie ${before}` : offer.change > 0 ? `${kilos(offer.change)} mehr als ${before}` : `${kilos(-offer.change)} weniger als ${before}`}</span>
+          <button type="button" className={styles.offer} onClick={() => onChange({ ...session, loads: { ...session.loads, [step.exercise]: offer.weight! }, aims: { ...session.aims, [step.exercise]: offer.reps! } })}>
+            <strong>{kilos(offer.weight!)} nehmen</strong><span>{!offer.change ? `Wie ${before}` : offer.change > 0 ? `${kilos(offer.change)} mehr als ${before}` : `${kilos(-offer.change)} weniger als ${before}`}, Ziel {offer.reps} Wdh.</span>
           </button>
         )}
         <div className={styles.dial} data-rest={resting || undefined}>

@@ -67,6 +67,9 @@ test("ein angenommenes Gewicht gilt ab dem ersten Satz und beginnt bei der unter
     return setsOf(session, steps).slice(1);
   };
   expect(taken()).toEqual(bench([6, 62.5], [6, 62.5], [6, 62.5]));
+  // Mit einer berechneten Zahl ist diese vorausgefüllt.
+  const aimed = fill(finishSet({ ...begin(0), loads: { bankdruecken: 65 }, aims: { bankdruecken: 8 }, at: 1 }, steps, 100_000), steps, items, history);
+  expect(setsOf(aimed, steps)).toEqual([{ exercise: "bankdruecken", set: 1, reps: 8, weight: 65 }]);
   // Zu schwer: Wer danach leichter einträgt, bekommt das leichtere Gewicht vorgeschlagen.
   expect(taken({ 3: { reps: 8, weight: 57.5 } })).toEqual(bench([6, 62.5], [8, 57.5], [6, 57.5]));
 });

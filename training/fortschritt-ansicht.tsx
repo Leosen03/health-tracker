@@ -14,7 +14,7 @@ import { Spark, Tile, TrendWord, pointText } from "./kacheln";
 import { useNames } from "./namen";
 import { type Plan, toProgram } from "./plaene";
 import { PATH, daysOf, findDay, programs } from "./programme";
-import { adviceFor, adviceText } from "./steigerung";
+import { adviceFor, adviceLines } from "./steigerung";
 import { targetOf } from "./tafel";
 import tiles from "./tafel.module.css";
 import styles from "./training.module.css";
@@ -113,7 +113,8 @@ export function ExerciseProgress({ exercise, points, today: first, person, goal:
   const list = [...plans.map(toProgram), ...programs];
   const program = findDay(plan, null, list).program;
   const chosen = [day, ...daysOf(program).keys()].flatMap((index) => sessionOf(program, index, goal, minutes));
-  const advice = workouts.length ? adviceFor(workouts, targetOf(exercise, chosen, list), new Date(`${today}T23:59:59Z`)) : null;
+  const target = targetOf(exercise, chosen, list);
+  const advice = workouts.length ? adviceFor(workouts, target, new Date(`${today}T23:59:59Z`)) : null;
   const [span, setSpan] = useState(90);
   const usual = measureOf(exercise);
   const [measure, setMeasure] = useState<Measure>(usual);
@@ -125,7 +126,7 @@ export function ExerciseProgress({ exercise, points, today: first, person, goal:
     <Section title="Dein Fortschritt" footnote={measure === "best" && series.length > 0 ? "Aus Gewicht und Wiederholungen geschätzt, nach der Formel von Epley. Jeder Punkt ist ein Training." : undefined}>
       {!points ? <Notice tone="bad">{LOST}</Notice> : !points.length ? <Card><p>Nach dem ersten Training mit dieser Übung siehst du hier deine Kurve.</p></Card> : (
         <div className={styles.progressBox}>
-          {advice && <div className={styles.tip}><p>Nächstes Mal</p><p><strong>{adviceText(advice)}</strong></p><p>{advice.why}</p></div>}
+          {advice && <div className={styles.tip}><p>Nächstes Mal</p>{adviceLines(advice, target).map((line) => <p key={line}><strong>{line}</strong></p>)}<p>{advice.why}</p></div>}
           <Choices legend="Zeitraum" name="zeitraum" options={spans} chosen={span} onChoose={setSpan} />
           {usual === "best" && <Choices legend="Was zeigen?" name="mass" options={[{ value: "best", label: "Maximum" }, { value: "weight", label: "Gewicht" }, { value: "reps", label: "Wdh." }] satisfies { value: Measure; label: string }[]} chosen={measure} onChoose={setMeasure} />}
           {series.length

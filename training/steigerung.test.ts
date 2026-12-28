@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { DoneSet, Workout } from "./eingabe";
 import type { PlanItem } from "./programme";
-import { adviceFor, oneRep } from "./steigerung";
+import { adviceFor, adviceLines, oneRep } from "./steigerung";
 
 // Alle Trainings sind erfunden.
 const NOW = new Date("2026-03-20T12:00:00Z");
@@ -30,6 +30,28 @@ test("jeder Satz bei der oberen Zahl: mehr Gewicht", () => {
   expect(adviceFor(history(three(8, 60)), item(), NOW)).toMatchObject({ kind: "raise", weight: 62.5, change: 2.5, reps: 6 });
   // Ein krummes Gewicht bleibt im eigenen Raster.
   expect(adviceFor(history(three(8, 61.25)), item(), NOW)).toMatchObject({ kind: "raise", weight: 63.75 });
+});
+
+test("60 kg mit 12 Wiederholungen: Rechnerisch gehen danach 65 kg mit 8", () => {
+  const advice = adviceFor(history(three(12, 60)), item({ from: 8, to: 12 }), NOW);
+  expect(advice).toMatchObject({ kind: "raise", weight: 65, change: 5, reps: 8 });
+  expect(advice!.why).toContain("8 mit 65 kg");
+  expect(adviceFor(history(three(12, 60)), item(), NOW)).toMatchObject({ kind: "raise", weight: 65, reps: 8 });
+});
+
+test("die Wiederholungen mit dem neuen Gewicht passen zum geschätzten Maximum, in jedem Bereich", () => {
+  for (const exercise of ["bankdruecken", "schraegbankdruecken", "beinpresse", "seitheben"]) for (const [from, to] of [[5, 6], [6, 8], [8, 12], [12, 15]] as const)
+    for (let weight = 5; weight <= 200; weight += 5) for (let reps = to; reps <= to + 6; reps++) {
+      const advice = adviceFor(trained(exercise, three(reps, weight)), item({ exercise, from, to }), NOW)!;
+      if (advice.kind !== "raise") continue;
+      // Nur bei ganz leichten Gewichten ist der kleinste Schritt zu groß zum Rechnen, und dann steht das auch da.
+      if (advice.why.includes("Schritt ist groß")) { expect(weight).toBeLessThanOrEqual(10); expect(advice.reps).toBeLessThan(from); continue; }
+      // Nie mehr, als die Formel hergibt, und nie über den Bereich hinaus.
+      expect(oneRep(advice.weight!, advice.reps!)!).toBeLessThanOrEqual(oneRep(weight, reps)! + 1e-6);
+      expect(advice.reps).toBeLessThanOrEqual(to);
+      // Höchstens zehn Prozent mehr. Nur der kleinste Schritt der Hantel darf größer sein.
+      expect(advice.change!).toBeLessThanOrEqual(Math.max(weight * 0.1, exercise === "beinpresse" || exercise === "bankdruecken" ? 2.5 : weight < 10 ? 1 : 2));
+    }
 });
 
 test("weit über der oberen Zahl: ein größerer Schritt, aber nie über zehn Prozent", () => {
@@ -98,11 +120,37 @@ test("nie mehr als sich eintragen lässt", () => {
 test("schwerer und leichter Tag im Wechsel: Es zählt das letzte Training im selben Bereich", () => {
   const [heavy, light] = [item({ from: 6, to: 8 }), item({ from: 12, to: 15 })];
   expect(adviceFor(history(three(15, 70), three(7, 100)), heavy, NOW)).toMatchObject({ kind: "reps", weight: 100, reps: 8, similar: true });
-  expect(adviceFor(history(three(8, 100), three(15, 70)), light, NOW)).toMatchObject({ kind: "raise", weight: 72.5, similar: true });
+  expect(adviceFor(history(three(8, 100), three(15, 70)), light, NOW)).toMatchObject({ kind: "raise", weight: 75, reps: 12, similar: true });
   // Ein zu schwerer Versuch ist kein anderer Tag.
   expect(adviceFor(history(three(2, 62.5), three(8, 60)), heavy, NOW)).toMatchObject({ kind: "lower", weight: 55 });
 });
 
 test("ohne Vergleich im selben Bereich rechnet die App das Gewicht herunter", () => {
   expect(adviceFor(history(three(8, 100)), item({ from: 12, to: 15 }), NOW)).toMatchObject({ kind: "lower", weight: 90, reps: 12 });
+});
+
+test("der Vorschlag nennt Gewicht, Sätze und Wiederholungen", () => {
+  const lines = (workouts: Workout[], plan = item()) => adviceLines(adviceFor(workouts, plan, NOW)!, plan);
+  expect(lines(history(three(8, 60)))).toEqual(["62,5 kg, 2,5 kg mehr", "3 × 6 Wdh."]);
+  expect(lines(history(three(12, 60)), item({ from: 8, to: 12 }))).toEqual(["65 kg, 5 kg mehr", "3 × 8 Wdh."]);
+  // Auch leichter ist gerechnet, nach der Pause aber bewusst vorsichtig.
+  expect(lines(history(three(4, 60), three(5, 60)))).toEqual(["55 kg, 5 kg weniger", "3 × 7 Wdh."]);
+  expect(adviceLines(adviceFor(history(three(8, 60)), item(), new Date(NOW.getTime() + 22 * 86_400_000))!, item())).toEqual(["55 kg, 5 kg weniger", "3 × 6 Wdh."]);
+  expect(lines(history(three(7, 60)))).toEqual(["60 kg", "3 × 8 Wdh."]);
+  expect(lines(history(three(4, 60), three(8, 57.5)))).toEqual(["60 kg", "3 × 6 Wdh."]);
+  // Die Zahl der Sätze kommt aus dem Plan, nicht vom letzten Mal.
+  expect(lines(history([[8, 60], [8, 60]]))).toEqual(["60 kg", "3 × 8 Wdh."]);
+  expect(lines(history(three(8, 60)), item({ sets: 1 }))).toEqual(["62,5 kg, 2,5 kg mehr", "6 Wdh."]);
+});
+
+test("ohne Gewicht stehen nur Sätze und Wiederholungen da, einseitige Übungen zählen je Seite", () => {
+  const plan = item({ exercise: "liegestuetze", from: 8, to: 12 });
+  expect(adviceLines(adviceFor(trained("liegestuetze", three(9)), plan, NOW)!, plan)).toEqual(["3 × 10 Wdh."]);
+  expect(adviceLines(adviceFor(history(three(8)), item(), NOW)!, item())).toEqual(["Startgewicht finden", "3 × 6–8 Wdh."]);
+  const split = item({ exercise: "ausfallschritt-zurueck", from: 8, to: 12 });
+  expect(adviceLines({ kind: "reps", reps: 10, why: "" }, split)).toEqual(["3 × 10 Wdh. je Seite"]);
+});
+
+test("die schwerere Variante ist eine andere Übung und bekommt keine Sätze von dieser", () => {
+  expect(adviceLines({ kind: "variant", why: "" }, item())).toEqual(["Schwerere Variante"]);
 });

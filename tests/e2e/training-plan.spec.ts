@@ -217,7 +217,7 @@ test("die Übungsseite empfiehlt dasselbe wie die Trainingsseite, auch mit ander
   await own.post("training_goals", { goal: "lose", steps: 8000, runs: null, run_minutes: null });
   await own.bench(3, 60, 8);
   await page.goto(`${PATH}?plan=gym&tag=1`);
-  await expect(tile(page, "Bankdrücken")).toContainText("Nächstes Mal: 60 kg");
+  await expect(tile(page, "Bankdrücken")).toContainText(/Nächstes Mal: 60 kg \d × \d+ Wdh\./);
   await tile(page, "Bankdrücken").getByRole("link").click();
   await expect(page.getByText("Nächstes Mal")).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("2,5 kg mehr");
@@ -240,7 +240,7 @@ test("Fortschritt: 90 und 365 Tage, der Trend, die Kurve und die Empfehlung im T
   await page.getByRole("radio", { name: "365 Tage" }).check();
   await expect(row).toContainText("5 Trainings");
   await row.getByRole("link").click();
-  await expect(page.getByRole("main")).toContainText("62,5 kg, 2,5 kg mehr");
+  await expect(page.getByRole("main")).toContainText(/62,5 kg, 2,5 kg mehr\s*\d × 6 Wdh\./);
   await expect(page.getByRole("main")).toContainText("Geschätztes Maximum");
   await page.getByRole("radio", { name: "Gewicht" }).check();
   await page.getByRole("radio", { name: "365 Tage" }).check();
@@ -249,7 +249,7 @@ test("Fortschritt: 90 und 365 Tage, der Trend, die Kurve und die Empfehlung im T
   await expect(page.getByRole("row").last()).toContainText("40,0 kg");
 
   await page.goto(`${PATH}?plan=gym&tag=1`);
-  await expect(tile(page, "Bankdrücken")).toContainText("Nächstes Mal: 62,5 kg, 2,5 kg mehr");
+  await expect(tile(page, "Bankdrücken")).toContainText("Nächstes Mal: 62,5 kg, 2,5 kg mehr 4 × 6 Wdh.");
   await expect(page.getByRole("link", { name: /4 × 6–8/ })).toContainText("62,5 kg, 2,5 kg mehr");
 
   // Im Training gilt das neue Gewicht erst nach einem Tipp.
@@ -257,8 +257,9 @@ test("Fortschritt: 90 und 365 Tage, der Trend, die Kurve und die Empfehlung im T
   await button(page, "Los").click();
   for (const name of ["Früher fertig", "Pause beenden", "Früher fertig", "Pause beenden"]) await button(page, name).click();
   await expect(page.getByRole("main")).toContainText("Zuletzt 8 × 60 kg");
+  await expect(page.getByRole("button", { name: "62,5 kg nehmen" })).toContainText("2,5 kg mehr als zuletzt, Ziel 6 Wdh.");
   await page.getByRole("button", { name: "62,5 kg nehmen" }).click();
-  await expect(page.getByRole("main")).toContainText("Heute 62,5 kg");
+  await expect(page.getByRole("main")).toContainText("Heute 62,5 kg, Ziel 6 Wdh.");
   await button(page, "Satz geschafft").click();
   const entry = page.getByRole("group", { name: /^Geschafft: Bankdrücken/ });
   await expect(entry.getByLabel("Gewicht", { exact: true })).toHaveValue("62,5");
