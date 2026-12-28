@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         <li><strong>Deine Gesundheitsdaten:</strong> alles, was du einträgst, importierst oder von deinem iPhone senden lässt, zum Beispiel Schlaf, Puls, Gewicht, Training, Ernährung, Stimmung, Notizen und Fotos.</li>
         <li><strong>Freunde und Gruppen:</strong> mit wem du befreundet bist und in welchen Gruppen du bist.</li>
         <li><strong>Technisches:</strong> wann du dich angemeldet hast, deine Schlüssel und Übertragungen, und bei eingeschalteter Erinnerung die Adresse, unter der dein Gerät Mitteilungen bekommt.</li>
-        <li><strong>Auf deinem Gerät:</strong> ein Cookie für die Anmeldung, angefangene oder noch nicht gesendete Trainings und ein paar Einstellungen.</li>
+        <li><strong>Auf deinem Gerät:</strong> ein Cookie für die Anmeldung, angefangene oder noch nicht gesendete Trainings und ein paar Einstellungen. Löschst du dein Konto, merkt sich dieses Gerät noch eine Stunde lang dessen interne Nummer, damit eine alte Anmeldung nicht wieder auftaucht.</li>
       </ul>
 
       <h2>Wer es sehen kann</h2>

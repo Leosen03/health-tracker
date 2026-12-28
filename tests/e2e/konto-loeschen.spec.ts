@@ -15,6 +15,9 @@ async function personOf(page: Page) {
   return JSON.parse(Buffer.from(text.replace(/^base64-/, ""), "base64url").toString()).user.id as string;
 }
 
+/** Unterbindet, was Seiten im Hintergrund vorladen. Auch diese Antworten setzen Cookies, und wann sie ankommen, ist Zufall. */
+const blockPreloading = (page: Page) => page.route("**/*", (route) => (route.request().headers().rsc && route.request().method() === "GET" ? route.abort() : route.continue()));
+
 async function remove(page: Page) {
   await page.goto("/konto/entfernen");
   await password(page).fill(PASSWORD);
@@ -142,9 +145,36 @@ test("ist inzwischen jemand anderes angemeldet, wird dessen Konto nicht gelösch
 });
 
 test("auch wenn die Anmeldung gerade erneuert wird, bleibt danach keine übrig", async ({ page }) => {
+  // Hier zählt nur die Anfrage zum Löschen selbst. Was im Hintergrund vorgeladen wird, erneuert auch und prüft der nächste Test.
+  await blockPreloading(page);
   await signIn(page, `kurz-${crypto.randomUUID()}@example.test`);
   await remove(page);
   expect(await session(page)).toEqual([]);
+});
+
+test("kommt eine alte Anmeldung nach dem Löschen zurück, gilt sie nicht mehr", async ({ page, context }) => {
+  await blockPreloading(page);
+  await signIn(page, `signiert-${crypto.randomUUID()}@example.test`);
+  const old = await session(page);
+  expect(old).not.toEqual([]);
+  await remove(page);
+  // So wirkt eine Anfrage im Hintergrund, die vor dem Löschen begann und deren Antwort erst jetzt ankommt.
+  for (const path of ["/", "/anmelden", "/konto"]) {
+    await context.addCookies(old);
+    await page.goto(path);
+    await expect(page).toHaveURL("/anmelden");
+    expect(await session(page)).toEqual([]);
+  }
+  // Ein anderes Konto kann sich danach ganz normal anmelden, auch wenn die alte Anmeldung noch da liegt.
+  await page.goto("/anmelden");
+  await expect(done(page)).toBeFocused(); // Der Hinweis holt sich den Fokus. Vorher landet Getipptes daneben.
+  await context.addCookies(old);
+  await page.getByLabel("E-Mail").fill(`signiert-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel("Passwort").fill(PASSWORD);
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  await page.goto("/konto");
+  await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
 });
 
 test("ohne gelöschtes Konto behauptet die Anmeldeseite nichts", async ({ page }) => {
