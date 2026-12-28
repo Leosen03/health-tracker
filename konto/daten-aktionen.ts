@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { DELETED_COOKIE } from "./geloescht";
+import { DELETED_COOKIE, ENDED_COOKIE, ENDED_MAX_AGE } from "./geloescht";
 import { isConsentRequired } from "./einwilligung";
 import { explain } from "./fehler";
 import { getAuthClient, requirePerson } from "./sitzung";
@@ -55,6 +55,7 @@ export async function deleteAccount(form: FormData): Promise<{ error: string }> 
     for (const { name } of store.getAll()) if (name.startsWith("sb-")) store.delete(name);
     // Sagt der Anmeldeseite, dass es geklappt hat und wessen Reste sie auf diesem Gerät entfernen soll.
     store.set(DELETED_COOKIE, id, { path: "/anmelden", maxAge: 60, httpOnly: true, sameSite: "lax" });
+    store.set(ENDED_COOKIE, id, { path: "/", maxAge: ENDED_MAX_AGE, httpOnly: true, sameSite: "lax" });
   } catch (error) {
     return explain("Konto löschen", error);
   }

@@ -1,6 +1,6 @@
 // Nachbau von Supabase für die Browsertests, nur im Arbeitsspeicher: Anmeldung und Datenbank mit den echten Zugriffsregeln.
 // Konten entstehen beim ersten Anmelden, das Passwort ist für alle gleich.
-import { randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { createServer } from "node:http";
 import { CONSENT_VERSION } from "../../konto/einwilligung.ts";
 import { allowInvites, createDatabase, restAs, supabaseFetch } from "./supabase.ts";
@@ -27,13 +27,18 @@ const tokens = new Map(); // Zugriffstoken -> { user, id }
 const refreshTokens = new Map(); // Erneuerungstoken -> { user, id }, id ist die Sitzung eines Geräts
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+// „signiert-…“ bekommt Tokens mit echter Unterschrift. Die App prüft sie selbst, ohne hier nachzufragen, und merkt deshalb nicht, dass es das Konto nicht mehr gibt.
+const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const KEY_ID = "test-schluessel";
 
 function createSession(user, id = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
   // „kurz-…“ bekommt fast abgelaufene Tokens, damit die App sie bei jedem Aufruf erneuern muss.
   const lifetime = user.email.includes("kurz-") ? 5 : 3600;
   const claims = { sub: user.id, email: user.email, role: "authenticated", aal: "aal1", app_metadata: metadata(user), iat: now, exp: now + lifetime, jti: randomUUID() };
-  const access_token = `${encode({ alg: "HS256", typ: "JWT" })}.${encode(claims)}.${encode("test")}`;
+  const signed = user.email.startsWith("signiert-");
+  const content = `${encode(signed ? { alg: "ES256", typ: "JWT", kid: KEY_ID } : { alg: "HS256", typ: "JWT" })}.${encode(claims)}`;
+  const access_token = `${content}.${signed ? sign("sha256", Buffer.from(content), { key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url") : encode("test")}`;
   const refresh_token = randomUUID();
   tokens.set(access_token, { user, id });
   refreshTokens.set(refresh_token, { user, id });
@@ -80,6 +85,7 @@ const server = createServer(async (request, response) => {
   const fail = (status, code) => send(status, { code, error_code: code, msg: code });
 
   if (route === "GET /bereit") return send(200, {});
+  if (route === "GET /.well-known/jwks.json") return send(200, { keys: [{ ...publicKey.export({ format: "jwk" }), kid: KEY_ID, alg: "ES256", use: "sig", key_ops: ["verify"] }] });
   if (request.method === "GET" && url.pathname.startsWith("/api/v3.6/product/")) {
     const code = url.pathname.split("/").at(-1);
     const [status, data] = Object.hasOwn(foods, code) ? foods[code] : [404, { status: "failure", result: { id: "product_not_found" } }];

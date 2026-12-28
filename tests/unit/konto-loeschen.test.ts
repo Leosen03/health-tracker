@@ -40,7 +40,7 @@ afterEach(() => {
 test("richtiges Passwort: gelöscht, abgemeldet, weiter zur Anmeldung", async () => {
   expect(await run("geheim")).toBe("/anmelden");
   expect(state.steps).toEqual(["lea@example.test geheim", "delete_my_account"]);
-  expect(state.jar).toEqual(["anderes", "konto-geloescht=a"]);
+  expect(state.jar).toEqual(["anderes", "konto-geloescht=a", "konto-beendet=a"]);
 });
 
 test("steht auf der Seite ein anderes Konto, wird nicht einmal das Passwort geprüft", async () => {

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { ENDED_COOKIE } from "./konto/geloescht";
 import { answerInTime, createAuthClient } from "./konto/supabase";
 
 /**
@@ -19,7 +20,14 @@ export async function proxy(request: NextRequest) {
         for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
       },
     );
-    await answerInTime(supabase.auth.getClaims());
+    const { data } = await answerInTime(supabase.auth.getClaims());
+    // Die Anmeldung eines eben gelöschten Kontos kann verspätet zurückkommen, siehe konto/geloescht.ts.
+    if (data && data.claims.sub === request.cookies.get(ENDED_COOKIE)?.value) {
+      const old = request.cookies.getAll().map(({ name }) => name).filter((name) => name.startsWith("sb-"));
+      request.cookies.delete(old);
+      response = NextResponse.next({ request });
+      for (const name of old) response.cookies.delete(name);
+    }
   } catch (error) {
     // Seiten ohne persönliche Daten sollen trotzdem erscheinen. Die anderen melden die Störung selbst.
     console.error("Erneuerung der Anmeldung:", error instanceof Error ? error.name : "unbekannter Fehler");
