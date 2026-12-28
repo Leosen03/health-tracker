@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import { localDay } from "../../../diagramme/zeitraum";
-import { getFoods } from "../../../ernaehrung/daten";
-import { OwnFoods } from "../../../ernaehrung/liste";
-import { FoodLookup } from "../../../ernaehrung/nachschlagen";
-import { getGoals, getLog, getRecent, isDay } from "../../../ernaehrung/protokoll-daten";
-import { getRecipes } from "../../../ernaehrung/rezept-daten";
-import { Recipes } from "../../../ernaehrung/rezepte";
-import { FoodSearch } from "../../../ernaehrung/suche";
-import { DayView } from "../../../ernaehrung/tag";
-import { shiftDay } from "../../../heute/rechnen";
-import { requirePerson } from "../../../konto/sitzung";
-import { Page } from "../../../ui/bausteine";
+import { localDay } from "../../../../diagramme/zeitraum";
+import { getFoods } from "../../../../ernaehrung/daten";
+import { OwnFoods } from "../../../../ernaehrung/liste";
+import { FoodLookup } from "../../../../ernaehrung/nachschlagen";
+import { getGoals, getLog, getRecent, isDay } from "../../../../ernaehrung/protokoll-daten";
+import { getRecipes } from "../../../../ernaehrung/rezept-daten";
+import { Recipes } from "../../../../ernaehrung/rezepte";
+import { FoodSearch } from "../../../../ernaehrung/suche";
+import { DayView } from "../../../../ernaehrung/tag";
+import { shiftDay } from "../../../../heute/rechnen";
+import { requirePerson } from "../../../../konto/sitzung";
+import { Page } from "../../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Ernährung – Health Tracker" };
 

@@ -184,3 +184,19 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expectReadable(page, 40);
   });
 }
+
+test("eine neue Übung steht gleich in der Liste, auch wenn der Trainingsbereich vorgeladen war", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/eintragen", { waitUntil: "networkidle" });
+  await page.locator(`a[href="${PATH}"]:visible`).last().click();
+  await page.locator(`a[href="${PATH}/uebungen"]:visible`).first().click();
+  await button(page, "Eigene Übung anlegen").click();
+  const sheet = page.getByRole("dialog", { name: "Eigene Übung" });
+  await sheet.getByLabel("Name der Übung").fill("Belt Squat");
+  await sheet.getByRole("checkbox", { name: "Brust" }).check();
+  await sheet.getByRole("button", { name: "Übung anlegen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Belt Squat" })).toBeVisible();
+  await page.getByRole("link", { name: "Zurück zu Training" }).or(page.getByRole("link", { name: "Zurück zu Übungen" })).click();
+  await page.getByRole("searchbox").fill("Belt Squat");
+  await expect(page.getByRole("status")).toHaveText("1 Übung");
+});

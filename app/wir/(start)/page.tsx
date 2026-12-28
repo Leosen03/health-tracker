@@ -1,15 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
-import { RefreshWhenRemembered } from "../../freigaben/auffrischen";
-import { getCircle } from "../../freunde/daten";
-import { FirstFriend } from "../../freunde/erste-zusage";
-import { GroupCards, GroupList } from "../../freunde/gruppen";
-import { NEEDS_NAME, Overview } from "../../freunde/uebersicht";
-import { RefreshOnReturn } from "../../heute/aktualisieren";
-import { requirePerson } from "../../konto/sitzung";
-import { List, Page, Row, Section } from "../../ui/bausteine";
-import { areas } from "../../ui/bereiche";
-import { ModuleRows } from "../../ui/modul";
+import { RefreshWhenRemembered } from "../../../freigaben/auffrischen";
+import { getCircle } from "../../../freunde/daten";
+import { FirstFriend } from "../../../freunde/erste-zusage";
+import { GroupCards, GroupList } from "../../../freunde/gruppen";
+import { NEEDS_NAME, Overview } from "../../../freunde/uebersicht";
+import { requirePerson } from "../../../konto/sitzung";
+import { List, Page, Row, Section } from "../../../ui/bausteine";
+import { areas } from "../../../ui/bereiche";
+import { ModuleRows } from "../../../ui/modul";
 
 export const metadata: Metadata = { title: "Wir – Health Tracker" };
 
@@ -22,7 +21,6 @@ export default async function UsPage() {
   return (
     <Page title="Wir" intro={!alone ? undefined : profile ? "Vergleich dich mit Freunden in kleinen Gruppen. Was ihr teilt, legt ihr für jede Gruppe fest." : `Vergleich dich mit Freunden in kleinen Gruppen. ${NEEDS_NAME}`}>
       <RefreshWhenRemembered version={randomUUID()} />
-      <RefreshOnReturn />
       <FirstFriend alone={alone} name={friends[0]?.username} />
       {alone ? <Overview circle={circle} /> : (
         <>
