@@ -97,6 +97,7 @@
 | Bestätigt wird das Löschen des Kontos mit dem Passwort | Es lässt sich nicht rückgängig machen, auch nicht aus der Sicherung. So reicht ein entsperrtes Gerät allein nicht. Für „Alle Daten löschen“ genügt weiter das getippte Wort | bei der Umsetzung von 6.15, 28.12.2026, Leandro prüft |
 | Sicherungen verschwinden nach 23 Tagen | Zugesagt sind 30. Gesichert und aufgeräumt wird nur einmal pro Woche, deshalb sieben Tage früher. Gelöscht wird erst nach einer gelungenen neuen Sicherung | bei der Umsetzung von 6.15, 28.12.2026, Leandro prüft |
 | Zurückspielen überspringt, wer im Ziel kein Konto hat | Sonst käme jemand zurück, der sein Konto gelöscht hat. In einem neuen Projekt gilt die E-Mail-Adresse, in demselben die Kennung. Das Umstellen der Kennungen von Hand entfällt | bei der Umsetzung von 6.15, 28.12.2026, Leandro prüft |
+| Kein Impressum, nur eine kurze Datenschutzseite | Die App ist privat und nur für Freunde: Einladungscode, höchstens 20 Konten, kostenlos, keine Werbung. Einwilligung, Herunterladen und Löschen bleiben, denn ob die DSGVO im Freundeskreis gilt, ist offen und wird vor dem ersten fremden Konto geprüft. Mit Geld, Werbung oder offener Registrierung neu entscheiden | entschieden von Leandro, 28.12.2026, Justins Zustimmung offen |
 
 ## Weg einer Änderung (0.7)
 

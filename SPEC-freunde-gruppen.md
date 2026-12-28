@@ -7,7 +7,7 @@
 
 Jeder nutzt den Health Tracker zuerst für sich allein. Wer möchte, fügt Freunde hinzu und vergleicht sich mit ihnen in kleinen Gruppen.
 
-**Nutzer:** Leandro, Justin und Leute, die einen Einladungscode bekommen. Anfangs höchstens 20 Konten.
+**Nutzer:** Leandro, Justin und Freunde, die einen Einladungscode bekommen. Anfangs höchstens 20 Konten. *(Ergänzung, 28.12.2026)* Die App bleibt privat: kostenlos, ohne Werbung, ohne offene Registrierung. Ohne Konto zeigt sie nie Werte, nur Anmeldung, Registrierung und leere Modulseiten. Suchmaschinen sind ausgesperrt.
 
 ## Heute
 
@@ -93,9 +93,11 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 
 ## Datenschutz
 
-- **Kein fremdes Konto**, bevor Baustein 5, Datenschutzerklärung und Angriffstest fertig sind.
-- Leandro und Justin könnten als Verwalter technisch alles lesen. Das steht in der Datenschutzerklärung und vor der Einwilligung.
-- Die Ausnahme für rein private Nutzung (Art. 2 Abs. 2 lit. c DSGVO) greift mit fremden Nutzern wahrscheinlich nicht mehr.
+- **Kein fremdes Konto**, bevor Baustein 5, Datenschutzseite und Angriffstest fertig sind. Fremd heißt: jedes Konto außer denen von Leandro und Justin, auch das eines Freundes.
+- Leandro und Justin könnten als Verwalter technisch alles lesen. Das steht auf der Datenschutzseite und vor der Einwilligung.
+- *(Ergänzung, 28.12.2026)* `/datenschutz` ist eine kurze, verständliche Seite: was gespeichert wird, bei welchen Diensten, wer es lesen kann, wie man es herunterlädt und löscht.
+- *(Ergänzung, 28.12.2026)* Ein Impressum gibt es nicht, weil die App nur privaten Zwecken im Freundeskreis dient. Das ist unsere Einschätzung, nicht rechtlich geprüft. Mit Geld, Werbung oder offener Registrierung gilt sie nicht mehr.
+- Die Ausnahme für rein private Nutzung (Art. 2 Abs. 2 lit. c DSGVO) greift mit fremden Nutzern wahrscheinlich nicht mehr. Auch im Freundeskreis ist das unklar, denn wir speichern Gesundheitsdaten anderer. Einwilligung, Herunterladen und Löschen bleiben deshalb.
 
 ## Fertig, wenn
 
@@ -117,7 +119,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 
 ## Später
 
-- **Offene Registrierung:** braucht einen Maildienst und Schutz vor Missbrauch.
+- **Offene Registrierung:** braucht einen Maildienst, Schutz vor Missbrauch und eine neue rechtliche Bewertung samt Impressum.
 - **Personen blockieren:** wird mit der offenen Registrierung nötig.
 - **Mitteilungen für Anfragen:** vorerst reicht der Punkt am Symbol.
 - **Gewichte und Bestleistungen im Gym vergleichen:** erst einmal nur die Besuche.
@@ -129,7 +131,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 | Punkt | Nötig bis |
 |---|---|
 | Justins Zustimmung zu dieser Änderung | vor dem Zusammenführen |
-| Rechtliche Prüfung: Einwilligung, Datenschutzerklärung, Impressum, Verträge mit Supabase und Vercel, Datenschutz-Folgenabschätzung | vor dem ersten fremden Konto |
+| Rechtliche Prüfung durch jemanden vom Fach: Gilt die DSGVO für diesen privaten Freundeskreis? Wenn ja, reichen Einwilligung und Datenschutzseite, und was fehlt noch, etwa Verträge mit Supabase und Vercel oder eine Datenschutz-Folgenabschätzung? Stimmt es, dass kein Impressum nötig ist? | vor dem ersten fremden Konto |
 | Erlauben die kostenlosen Tarife diese Nutzung? | vor dem ersten fremden Konto |
 | Darf Leandro Garmin-Werte in einer Gruppe zeigen? Garmins Bedingungen dazu sind noch nicht gelesen | vor der Garmin-Anbindung (1.11) |
 | Speicher: Der Gratis-Tarif hat 500 MB. Ein Foto im Gewicht-Tracker darf bis zu 3 MB belegen, wenige Konten könnten ihn füllen. Wir messen den Verbrauch und legen eine Grenze je Konto fest | vor dem ersten fremden Konto |

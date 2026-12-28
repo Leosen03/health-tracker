@@ -71,7 +71,7 @@ Die neuen Tabellen sind für angemeldete Personen ganz verschlossen. Lesen und �
 
 `freunde/daten.ts` bietet nur `getCircle()`. Jede Seite und der Punkt am Symbol lesen daraus, Datenbankdetails bleiben dahinter. Der neue Ordner kommt in die Tabelle in `CLAUDE.md`, das bestätigt Justin mit dem Pull Request.
 
-**Seiten:** `/wir`, `/wir/freunde`, `/wir/einladung/[id]`, `/wir/gruppe/neu`, `/wir/gruppe/[id]`, `/konto/profil`, `/registrieren`, `/datenschutz`, `/impressum`. Es entfallen `/konto/freigaben` und `/wir/vergleich`.
+**Seiten:** `/wir`, `/wir/freunde`, `/wir/einladung/[id]`, `/wir/gruppe/neu`, `/wir/gruppe/[id]`, `/konto/profil`, `/registrieren`, `/datenschutz`. Es entfallen `/konto/freigaben` und `/wir/vergleich`.
 
 ### Profilbild
 
@@ -116,7 +116,7 @@ Die bestätigte Richtung gilt weiter: Karten, eine Aussage pro Karte, Werte auch
 | Registrierung | Codes erraten oder doppelt einlösen | Lange Zufallscodes, nur als Prüfsumme gespeichert, in einem Schritt eingelöst, Bremse | 6.14 |
 | Registrierung | Jemand nutzt eine fremde E-Mail-Adresse | Bekannte Grenze, nur mit Einladung möglich | 6.14 |
 | Löschen | Altes Token oder laufender Import schreibt nach dem Löschen | `current_person()` prüft das Konto, Fremdschlüssel auf das Konto | 6.15 |
-| Verwaltung | Leandro und Justin können technisch alles lesen | Offen in Datenschutzerklärung und Einwilligung | 6.16 |
+| Verwaltung | Leandro und Justin können technisch alles lesen | Offen auf der Datenschutzseite und in der Einwilligung | 6.16 |
 
 ## Teststrategie
 
