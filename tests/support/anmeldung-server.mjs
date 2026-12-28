@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { CONSENT_VERSION } from "../../konto/einwilligung.ts";
-import { createDatabase, restAs, supabaseFetch } from "./supabase.ts";
+import { allowInvites, createDatabase, restAs, supabaseFetch } from "./supabase.ts";
 
 const PORT = Number(process.argv[2]);
 const PASSWORD = "richtiges-passwort";
@@ -17,6 +17,7 @@ const users = new Map(); // E-Mail -> { id, email, consent }
 const deleted = new Set(); // E-Mail von gelöschten Konten. Sie entstehen beim Anmelden nicht von selbst neu, nur über die Registrierung.
 async function addUser(user) {
   await database.query("insert into auth.users (id, email) values ($1, $2)", [user.id, user.email]);
+  if (user.email.startsWith("einladend-")) await allowInvites(database, [user.id]); // sonst trägt das jemand von Hand ein
   users.set(user.email, user);
   deleted.delete(user.email);
 }

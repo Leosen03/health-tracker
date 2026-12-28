@@ -27,7 +27,7 @@ Nach jedem Block prüft `pruefer`, danach empfiehlt sich eine neue Sitzung. Onli
 | `friendships` | Ein Paar, wer angefragt hat, wann angenommen | Jedes Paar nur einmal, auch bei gleichzeitigen Anfragen |
 | `groups` | Name, Messwerte, wer sie leitet | Mindestens ein bekannter Messwert |
 | `group_members` | Person, Platz 1 bis 4, eingeladen, beigetreten | **Jeder Platz nur einmal: Eine fünfte Person passt nie hinein** |
-| `invite_codes` | Prüfsumme des Codes, Ablauf, benutzt | Nur einmal einlösbar |
+| `invite_codes` | Prüfsumme des Codes, Ablauf, benutzt | Nur einmal einlösbar, anlegen dürfen nur Leandro und Justin (6.16) |
 | `consents` | Fassung und Zeitpunkt der Einwilligung | – |
 
 Offene Einladungen belegen schon einen Platz. So können auch zwei gleichzeitige Zusagen die Grenze nicht überschreiten.
@@ -71,7 +71,7 @@ Die neuen Tabellen sind für angemeldete Personen ganz verschlossen. Lesen und �
 
 `freunde/daten.ts` bietet nur `getCircle()`. Jede Seite und der Punkt am Symbol lesen daraus, Datenbankdetails bleiben dahinter. Der neue Ordner kommt in die Tabelle in `CLAUDE.md`, das bestätigt Justin mit dem Pull Request.
 
-**Seiten:** `/wir`, `/wir/freunde`, `/wir/einladung/[id]`, `/wir/gruppe/neu`, `/wir/gruppe/[id]`, `/konto/profil`, `/registrieren`, `/datenschutz`, `/impressum`. Es entfallen `/konto/freigaben` und `/wir/vergleich`.
+**Seiten:** `/wir`, `/wir/freunde`, `/wir/einladung/[id]`, `/wir/gruppe/neu`, `/wir/gruppe/[id]`, `/konto/profil`, `/registrieren`, `/datenschutz`. Es entfallen `/konto/freigaben` und `/wir/vergleich`.
 
 ### Profilbild
 
@@ -116,7 +116,7 @@ Die bestätigte Richtung gilt weiter: Karten, eine Aussage pro Karte, Werte auch
 | Registrierung | Codes erraten oder doppelt einlösen | Lange Zufallscodes, nur als Prüfsumme gespeichert, in einem Schritt eingelöst, Bremse | 6.14 |
 | Registrierung | Jemand nutzt eine fremde E-Mail-Adresse | Bekannte Grenze, nur mit Einladung möglich | 6.14 |
 | Löschen | Altes Token oder laufender Import schreibt nach dem Löschen | `current_person()` prüft das Konto, Fremdschlüssel auf das Konto | 6.15 |
-| Verwaltung | Leandro und Justin können technisch alles lesen | Offen in Datenschutzerklärung und Einwilligung | 6.16 |
+| Verwaltung | Leandro und Justin können technisch alles lesen | Offen auf der Datenschutzseite und in der Einwilligung | 6.16 |
 
 ## Teststrategie
 
@@ -140,7 +140,7 @@ Die bestätigte Richtung gilt weiter: Karten, eine Aussage pro Karte, Werte auch
 | Ein Fehler in einer Funktion mit Besitzerrechten öffnet fremde Daten | Feste Liste, Angriffstests, unabhängige Prüfung, anfangs nur zwei Konten |
 | Justin lehnt etwas ab | Block A und B bleiben auf dem Branch. Er bekommt die Spezifikation jetzt |
 | Justin ändert gleichzeitig `ui` | Änderungen dort erst in 6.13, vorher absprechen |
-| Fotos füllen den Gratis-Speicher | In 6.16 messen und Grenze je Konto festlegen |
+| Fotos füllen den Gratis-Speicher | Gemessen in 6.16: höchstens 20 MB Fotos je Konto, Gesamtgröße monatlich nachsehen (`docs/supabase-einrichten.md`, Abschnitt 31) |
 | Rechtliches bleibt ungeklärt | 6.17 wartet. Für euch zwei ist der Umbau trotzdem nutzbar |
 | Tests brechen auf langsamen Rechnern ab | 6.6 behebt das zuerst |
 

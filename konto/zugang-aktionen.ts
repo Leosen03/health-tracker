@@ -93,6 +93,7 @@ export async function createInvite(): Promise<{ error: string } | { code: string
     await requirePerson();
     if (!isRegistrationOpen()) return { error: CLOSED };
     const { error } = await answerInTime(Promise.resolve((await getAuthClient()).from("invite_codes").insert({ code_hash: hash })));
+    if (error?.code === "42501") return { error: "Einladen können nur Leandro und Justin." };
     if (error?.code === "23514") return { error: "Mehr als fünf offene Codes gehen nicht. Ziehe einen zurück oder warte, bis einer abläuft." };
     if (error) return explain("Einladung", error);
   } catch (error) {

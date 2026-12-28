@@ -9,7 +9,7 @@ const linkField = (page: Page) => page.getByLabel("Link mit deinem neuen Code");
 /** Erstellt mit einem eigenen Konto einen Code. */
 async function invite(browser: Browser, baseURL: string | undefined) {
   const page = await (await browser.newContext({ baseURL })).newPage();
-  const email = await signIn(page);
+  const email = await signIn(page, `einladend-${randomUUID()}@example.test`);
   await page.getByRole("link", { name: "Jemanden einladen" }).click();
   await page.getByRole("button", { name: "Code erstellen" }).click();
   await expect(linkField(page)).toHaveValue(/\/registrieren#([0-9A-Z]{4}-){4}[0-9A-Z]{4}$/);
@@ -66,6 +66,30 @@ test("einladen, registrieren, zustimmen: danach geht die App, und der Code ist v
   await expect(late.getByLabel("Einladungscode")).toHaveAccessibleDescription(/Dieser Code gilt nicht/);
   await late.context().close();
   await host.page.context().close();
+});
+
+test("wer nicht einladen darf, sieht nirgends einen Weg dorthin", async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole("link", { name: "Jemanden einladen" })).toHaveCount(0);
+  await page.goto("/wir/freunde");
+  await expect(heading(page, "Freunde")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Jemanden einladen" })).toHaveCount(0);
+  await page.goto("/konto/einladen");
+  await expect(page).toHaveURL("/konto");
+});
+
+test("die Datenschutzseite ist ohne Anmeldung zu lesen und von Anmeldung, Registrierung und Einwilligung aus zu finden", async ({ page }) => {
+  for (const path of ["/anmelden", "/registrieren"]) {
+    await page.goto(path);
+    await page.getByRole("link", { name: "Datenschutz" }).click();
+    await expect(heading(page, "Datenschutz")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Bereiche" })).toHaveCount(0);
+  }
+  await page.getByRole("link", { name: "Zurück zur App" }).click();
+  await expect(heading(page, "Anmelden")).toBeVisible();
+  await signInNew(page);
+  await page.getByRole("link", { name: "Datenschutz" }).click();
+  await expect(heading(page, "Datenschutz")).toBeVisible();
 });
 
 test("nach einem Fehler bleibt alles Eingetippte stehen, und der Code gilt noch", async ({ page, browser, baseURL }) => {
@@ -153,8 +177,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expectReadable(page, 8);
     await signInNew(page);
     await expectReadable(page, 10);
+    await page.goto("/datenschutz");
+    await expectReadable(page, 25);
     await context.clearCookies();
-    await signIn(page);
+    await signIn(page, `einladend-${randomUUID()}@example.test`);
     await page.goto("/konto/einladen");
     await page.getByRole("button", { name: "Code erstellen" }).click();
     await expect(linkField(page)).toBeVisible();

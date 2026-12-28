@@ -13,6 +13,10 @@ const PEOPLE = ["a", "b", "c", "d", "e"].map((end) => `00000000-0000-4000-8000-0
 export const addAccounts = (db: PGlite, people: string[]) =>
   db.query("insert into auth.users (id, email) select id, ltrim(right(id::text, 12), '0') || '@example.test' from unnest($1::uuid[]) id on conflict (id) do nothing", [people]);
 
+/** Trägt wie im SQL Editor ein, dass diese Konten einladen dürfen. */
+export const allowInvites = (db: PGlite, people: string[]) =>
+  db.query(`update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || '{"einladen": true}' where id = any ($1::uuid[])`, [people]);
+
 /** Echtes Postgres im Arbeitsspeicher, mit denselben Rollen und Vorgaben wie bei Supabase. In Einzeltests eine Kopie aus vorlage.ts mit Konten für PEOPLE. */
 export async function createDatabase() {
   const template = process.env.TESTDATENBANK;
@@ -33,7 +37,7 @@ export async function createDatabase() {
     -- Die Konten und was die Anmeldung sonst zu einer Person speichert, nur mit den Spalten, auf die es hier ankommt.
     -- Wie bei Supabase darf das keine der drei Rollen lesen, auch der Server nicht. Dort hängt ebenfalls nicht alles am Konto:
     -- refresh_tokens nur über die Sitzung, flow_state und audit_log_entries gar nicht.
-    create table auth.users (id uuid primary key, email text);
+    create table auth.users (id uuid primary key, email text, raw_app_meta_data jsonb);
     create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade, identity_data jsonb not null);
     create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade);
     create table auth.refresh_tokens (id bigserial primary key, user_id varchar(255), session_id uuid references auth.sessions on delete cascade);

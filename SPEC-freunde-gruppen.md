@@ -7,7 +7,7 @@
 
 Jeder nutzt den Health Tracker zuerst für sich allein. Wer möchte, fügt Freunde hinzu und vergleicht sich mit ihnen in kleinen Gruppen.
 
-**Nutzer:** Leandro, Justin und Leute, die einen Einladungscode bekommen. Anfangs höchstens 20 Konten.
+**Nutzer:** Leandro, Justin und Freunde, die einen Einladungscode bekommen. Anfangs höchstens 20 Konten. *(Ergänzung, 28.12.2026)* Die App bleibt privat: kostenlos, ohne Werbung, ohne offene Registrierung. Ohne Konto zeigt sie nie Werte, nur Anmeldung, Registrierung und leere Modulseiten. Suchmaschinen sind ausgesperrt.
 
 ## Heute
 
@@ -72,7 +72,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 
 ### 5. Zugang
 
-- Jeder Nutzer kann Einladungscodes erstellen. Ein Code gilt einmal und sieben Tage.
+- *(Geändert, 28.12.2026)* Nur Leandro und Justin können Einladungscodes erstellen, bisher war es jeder Nutzer. Alle anderen sehen das Einladen nicht. Ein Code gilt einmal und sieben Tage.
 - Bei Supabase bleiben Registrierungen gesperrt. Nur unser Server legt Konten an, und nur mit gültigem Code.
 - Vor der ersten Nutzung bestätigt jeder das Mindestalter von 16 Jahren und willigt ausdrücklich in die Verarbeitung der Gesundheitsdaten ein. Gespeichert werden Zeitpunkt und Fassung des Textes. Das gilt auch für die beiden vorhandenen Konten.
 - Jeder kann sein Konto selbst vollständig löschen. Aus den Sicherungen verschwinden die Daten spätestens nach 30 Tagen.
@@ -93,9 +93,11 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 
 ## Datenschutz
 
-- **Kein fremdes Konto**, bevor Baustein 5, Datenschutzerklärung und Angriffstest fertig sind.
-- Leandro und Justin könnten als Verwalter technisch alles lesen. Das steht in der Datenschutzerklärung und vor der Einwilligung.
-- Die Ausnahme für rein private Nutzung (Art. 2 Abs. 2 lit. c DSGVO) greift mit fremden Nutzern wahrscheinlich nicht mehr.
+- **Kein fremdes Konto**, bevor Baustein 5, Datenschutzseite und Angriffstest fertig sind. Fremd heißt: jedes Konto außer denen von Leandro und Justin, auch das eines Freundes.
+- Leandro und Justin könnten als Verwalter technisch alles lesen. Das steht auf der Datenschutzseite und vor der Einwilligung.
+- *(Ergänzung, 28.12.2026)* `/datenschutz` ist eine kurze, verständliche Seite: was gespeichert wird, bei welchen Diensten, wer es lesen kann, wie man es herunterlädt und löscht.
+- *(Ergänzung, 28.12.2026)* Ein Impressum gibt es nicht, weil die App nur privaten Zwecken im Freundeskreis dient. Das ist unsere Einschätzung, nicht rechtlich geprüft. Mit Geld, Werbung oder offener Registrierung gilt sie nicht mehr.
+- Die Ausnahme für rein private Nutzung (Art. 2 Abs. 2 lit. c DSGVO) greift mit fremden Nutzern wahrscheinlich nicht mehr. Auch im Freundeskreis ist das unklar, denn wir speichern Gesundheitsdaten anderer. Einwilligung, Herunterladen und Löschen bleiben deshalb.
 
 ## Fertig, wenn
 
@@ -104,7 +106,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 3. Mit einem fremden Konto lässt sich kein Wert abrufen, weder als Freund ohne Gruppe noch als Eingeladener vor dem Annehmen noch nach dem Austritt.
 4. In einer Gruppe ohne Gewicht gibt die Datenbank kein Gewicht heraus, auch nicht direkt an der App vorbei.
 5. Mit Gewicht erscheinen nur Zahl und Datum.
-6. Ein Code funktioniert genau einmal und nach sieben Tagen nicht mehr.
+6. Ein Code funktioniert genau einmal und nach sieben Tagen nicht mehr. Erstellen können ihn nur Leandro und Justin, auch direkt an der App vorbei.
 7. Nach dem Löschen eines Kontos ist in der Datenbank nichts mehr von dieser Person zu finden.
 8. Wer keine Freunde hat, kann alles Übrige wie bisher benutzen.
 9. `npm run check` ist grün, kein vorhandener Test wurde abgeschwächt.
@@ -117,7 +119,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 
 ## Später
 
-- **Offene Registrierung:** braucht einen Maildienst und Schutz vor Missbrauch.
+- **Offene Registrierung:** braucht einen Maildienst, Schutz vor Missbrauch und eine neue rechtliche Bewertung samt Impressum.
 - **Personen blockieren:** wird mit der offenen Registrierung nötig.
 - **Mitteilungen für Anfragen:** vorerst reicht der Punkt am Symbol.
 - **Gewichte und Bestleistungen im Gym vergleichen:** erst einmal nur die Besuche.
@@ -129,8 +131,8 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 | Punkt | Nötig bis |
 |---|---|
 | Justins Zustimmung zu dieser Änderung | vor dem Zusammenführen |
-| Rechtliche Prüfung: Einwilligung, Datenschutzerklärung, Impressum, Verträge mit Supabase und Vercel, Datenschutz-Folgenabschätzung | vor dem ersten fremden Konto |
+| Rechtliche Prüfung durch jemanden vom Fach: Gilt die DSGVO für diesen privaten Freundeskreis? Wenn ja, reichen Einwilligung und Datenschutzseite, und was fehlt noch, etwa Verträge mit Supabase und Vercel oder eine Datenschutz-Folgenabschätzung? Stimmt es, dass kein Impressum nötig ist? | vor dem ersten fremden Konto |
 | Erlauben die kostenlosen Tarife diese Nutzung? | vor dem ersten fremden Konto |
 | Darf Leandro Garmin-Werte in einer Gruppe zeigen? Garmins Bedingungen dazu sind noch nicht gelesen | vor der Garmin-Anbindung (1.11) |
-| Speicher: Der Gratis-Tarif hat 500 MB. Ein Foto im Gewicht-Tracker darf bis zu 3 MB belegen, wenige Konten könnten ihn füllen. Wir messen den Verbrauch und legen eine Grenze je Konto fest | vor dem ersten fremden Konto |
+| Speicher: Der Gratis-Tarif hat 500 MB. Ein Foto im Gewicht-Tracker darf bis zu 3 MB belegen, wenige Konten könnten ihn füllen. *(Gelöst, 28.12.2026)* Höchstens 20 MB Fotos je Konto, die Gesamtgröße sieht Leandro monatlich nach | erledigt in 6.16 |
 | Die Bremse gegen Raten zählt alle Eingaben je Internetanschluss. Reicht sie für mehrere Nutzer im selben WLAN? | vor dem ersten fremden Konto |

@@ -481,7 +481,7 @@ select to_regclass('public.shares') is null as tabelle,
 
 ## 29. Zugang mit Einladungscode (6.14)
 
-**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 27 und bevor auf dem Server `REGISTRIERUNG` gesetzt wird. Ab dann fragt die App zuerst nach der Einwilligung, und ohne diese Datei lässt sie sich nicht speichern: Dann käme niemand mehr an seine Werte. Solange `REGISTRIERUNG` leer ist, läuft die App auch ohne die Datei. Ob die Datei aus Abschnitt 28 vorher oder nachher läuft, ist egal, das Ergebnis ist dasselbe. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270116000000_zugang.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**Am 28.12.2026 in `health-test` ausgeführt und kontrolliert, noch nicht in `health-echt`.** Nach der Datei aus Abschnitt 27 und bevor auf dem Server `REGISTRIERUNG` gesetzt wird. Ab dann fragt die App zuerst nach der Einwilligung, und ohne diese Datei lässt sie sich nicht speichern: Dann käme niemand mehr an seine Werte. Solange `REGISTRIERUNG` leer ist, läuft die App auch ohne die Datei. Ob die Datei aus Abschnitt 28 vorher oder nachher läuft, ist egal, das Ergebnis ist dasselbe. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270116000000_zugang.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `6`, `false`, `2`, `true`, `1`, `true`, `true`, `true`:
 
@@ -511,7 +511,7 @@ Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt s
 
 ## 30. Konto löschen (6.15)
 
-**Noch nirgends ausgeführt.** Setzt Abschnitt 29 voraus. Bis dahin meldet „Konto löschen“ in der App einen Fehler und löscht nichts, alles andere läuft normal. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`.
+**Am 28.12.2026 in `health-test` ausgeführt und kontrolliert, noch nicht in `health-echt`.** Setzt Abschnitt 29 voraus. Bis dahin meldet „Konto löschen“ in der App einen Fehler und löscht nichts, alles andere läuft normal. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`.
 
 **1. Vorabfrage.** Erwartet wird überall `0`:
 
@@ -521,7 +521,7 @@ from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'perso
 where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by ohne_konto desc, tabelle;
 ```
 
-Steht irgendwo mehr als `0`, gehören dort Zeilen zu keinem Konto, etwa von früher gelöschten Testkonten. Erst klären, ob sie weg dürfen. Die Datei bricht sonst ab, nennt die Tabellen und ändert nichts.
+Steht irgendwo mehr als `0`, gehören dort Zeilen zu keinem Konto, etwa von früher gelöschten Testkonten. Erst klären, ob sie weg dürfen. In `health-test` waren es zwei Sende-Schlüssel aus Stufe 0 ohne Werte: Sie hängen jetzt gesperrt an einem Testkonto. Die Datei bricht sonst ab, nennt die Tabellen und ändert nichts.
 
 **2. Ausführen.** Den ganzen Inhalt von `supabase/migrations/20270117000000_konto_loeschen.sql` im SQL Editor. Sie löscht keine Zeile und ändert keinen Wert. Ab jetzt hängt jede Zeile am Konto ihrer Person: **Wer im Dashboard ein Konto löscht, löscht damit auch alle Daten dieser Person.**
 
@@ -558,3 +558,45 @@ select set_config('request.jwt.claims', '{"sub":"<Kennung des Kontos>"}', true);
 ```
 
 **Erst danach zusagen, dass gelöscht ist:** Die Abfrage aus Schritt 4 muss mit Kennung und E-Mail `keine` zeigen. Bei einer falschen Kennung meldet der SQL Editor sonst Erfolg, obwohl nichts gelöscht wurde.
+
+## 31. Einladen und Grenzen (6.16)
+
+**Noch nirgends ausgeführt.** Setzt Abschnitt 30 voraus. Die App läuft vorher und nachher. Solange `REGISTRIERUNG` nicht auf `offen` steht, fragt sie gar nicht, wer einladen darf. Zuerst in `health-test`, danach in `health-echt`.
+
+**1. Ausführen.** Den ganzen Inhalt von `supabase/migrations/20270118000000_grenzen.sql` im SQL Editor. Sie löscht keine Zeile und ändert keinen Wert.
+
+| Grenze | Höchstens | Meldung der Datenbank |
+|---|---|---|
+| Gruppen je Person | 10 | `HT001` |
+| Offene Einladungen in Gruppen, die eine Person verschickt hat | 20 | `HT002` |
+| Fotos im Gewicht-Tracker je Person, nicht beim Zurückspielen einer Sicherung | 20 MB, etwa 150 Fotos | `HT003` |
+
+Wer schon darüber liegt, behält alles.
+
+**2. Kontrolle.** Erwartet wird genau eine Zeile mit `true`, `true`, `2`, `true`:
+
+```sql
+select (select prosecdef and proconfig = array['search_path=""'] and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute') and not has_function_privilege('service_role', oid, 'execute')
+    and has_table_privilege(proowner, 'auth.users', 'select') from pg_proc where oid = 'public.may_invite()'::regprocedure) as funktion,
+  (select count(*) = 1 and bool_and(with_check like '%current_person()%' and with_check like '%may_invite()%') from pg_policies where schemaname = 'public' and tablename = 'invite_codes' and cmd in ('INSERT', 'ALL')) as regel,
+  (select count(*) from pg_trigger where tgenabled = 'O' and (tgrelid, tgname) in (('public.group_members'::regclass, 'limit_groups'), ('public.weight_photos'::regclass, 'limit_photos'))) as grenzen,
+  not has_table_privilege('authenticated', 'auth.users', 'update') as konten_zu;
+```
+
+**3. Eintragen, wer einladen darf.** Nur Leandro und Justin. Ohne diesen Schritt darf es niemand. Die Kennungen stehen unter Authentication > Users und kommen nie ins Repo:
+
+```sql
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || '{"einladen": true}' where id in ('<Kennung Leandro>', '<Kennung Justin>');
+```
+
+Nachsehen geht mit der folgenden Abfrage. Wegnehmen: denselben Befehl mit `raw_app_meta_data - 'einladen'` statt des Teils nach dem Gleichheitszeichen. Neue Codes gehen dann sofort nicht mehr, schon erstellte gelten bis zu sieben Tage weiter. Deshalb dazu: `delete from public.invite_codes where person_id = '<Kennung>' and used_at is null;` Eine Person kann diesen Vermerk nicht selbst ändern.
+
+```sql
+select id, raw_app_meta_data -> 'einladen' as darf_einladen from auth.users order by created_at;
+```
+
+**Speicher im Blick behalten.** Der Gratis-Tarif hat 500 MB für alle zusammen. Gemessen am 28.12.2026: Ein Foto belegt im Schnitt rund 0,13 MB, die Uhr mit stündlichen Werten, Schlaf und Übertragungen rund 20 MB je Person und Jahr. Zwanzig Konten mit vollem Fotoplatz wären allein 400 MB, die Grenze verhindert also nur, dass ein einzelnes Konto alles füllt. Einmal im Monat nachsehen, ab 400 MB gemeinsam entscheiden:
+
+```sql
+select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select pg_size_pretty(sum(octet_length(content))::bigint) from public.weight_photos) as fotos, (select count(*) from auth.users) as konten;
+```

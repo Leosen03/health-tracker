@@ -4,9 +4,9 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { deleteData } from "../../konto/daten-aktionen";
 import { CONSENT_VERSION } from "../../konto/einwilligung";
-import { getInvites } from "../../konto/zugang";
+import { getInvites, mayInvite } from "../../konto/zugang";
 import { createInvite, giveConsent, register, revokeInvite } from "../../konto/zugang-aktionen";
-import { createDatabase, restAs, supabaseFetch } from "../support/supabase";
+import { allowInvites, createDatabase, restAs, supabaseFetch } from "../support/supabase";
 
 // Erfundene Personen. Die Datenbank ist echtes Postgres mit den Regeln aus den Migrationen, die Verwaltung der Konten ist nachgestellt.
 const [PERSON_A, PERSON_B] = ["a", "b"].map((end) => `00000000-0000-4000-8000-00000000000${end}`) as [string, string];
@@ -69,6 +69,7 @@ const used = async () => (await state.db.query<{ used: boolean }>("select used_a
 
 beforeAll(async () => {
   state.db = await createDatabase();
+  await allowInvites(state.db, [PERSON_A]);
 });
 afterAll(() => state.db.close());
 beforeEach(async () => {
@@ -206,6 +207,26 @@ describe("Einladungscodes", () => {
     state.person = PERSON_A;
     await signUp(code);
     expect(await getInvites()).toEqual([]);
+  });
+
+  test("nur wer in der Datenbank dafür eingetragen ist, und nur bei offener Registrierung", async () => {
+    expect(await mayInvite()).toBe(true);
+    state.person = PERSON_B;
+    expect(await mayInvite()).toBe(false);
+    expect(await createInvite()).toEqual({ error: "Einladen können nur Leandro und Justin." });
+    expect(await used()).toEqual([]);
+    state.person = PERSON_A;
+    vi.stubEnv("REGISTRIERUNG", "zu");
+    expect(await mayInvite()).toBe(false);
+  });
+
+  test("ist die Datenbank nicht erreichbar, fehlt nur der Weg zum Einladen", async () => {
+    state.broken = true;
+    expect(await mayInvite()).toBe(false);
+    state.broken = false;
+    // Auch wenn gar keine Antwort kommt.
+    vi.spyOn(globalThis, "setTimeout").mockImplementationOnce((run) => (queueMicrotask(run as () => void), 0 as unknown as NodeJS.Timeout));
+    expect(await mayInvite()).toBe(false);
   });
 
   test("höchstens fünf offene, nach dem Zurückziehen geht wieder einer", async () => {

@@ -9,6 +9,8 @@ import { lock, unlock } from "./schloss";
 const DUPLICATE = "23505";
 /** So meldet Supabase eine Tabelle, die es noch nicht gibt. */
 const MISSING_TABLE = ["PGRST205", "42P01"];
+/** Der Platz für Fotos ist voll (20270118000000_grenzen.sql). */
+const FULL = "HT003";
 const PAGE = 1000;
 const DAY = 864e5;
 const HEADERS = { "cache-control": "private, no-store" };
@@ -108,6 +110,7 @@ async function dropPhotos(supabase: Client, before?: Row) {
 
 export async function savePhoto(supabase: Client, id: string, photo: Uint8Array) {
   const { error } = await answerInTime(Promise.resolve(supabase.from("weight_photos").insert({ id, content: lock(photo, id) })));
+  if (error?.code === FULL) throw new Refused("Dein Platz für Fotos ist voll. Neuer entsteht, wenn du ältere Messungen mit Fotos löschst.", 507);
   if (error && error.code !== DUPLICATE) throw error;
 }
 
