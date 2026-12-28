@@ -108,6 +108,8 @@ npm run dev
 | [docs/anmeldung-einrichten.md](docs/anmeldung-einrichten.md) | Konten und was bei einem verlorenen Handy zu tun ist |
 | [gewicht/anleitung.md](gewicht/anleitung.md) | Gewichts-Tracker einrichten und benutzen |
 | [docs/sicherung.md](docs/sicherung.md) | Daten sichern und zurückspielen |
+| [docs/freischaltung.md](docs/freischaltung.md) | Startliste, Ablauf und Rückweg für das erste fremde Konto, Überwachung |
+| [docs/rechtsfragen.md](docs/rechtsfragen.md) | Fragen für die rechtliche Prüfung |
 | [CLAUDE.md](CLAUDE.md) | Regeln für die Arbeit mit Claude |
 
 > [!IMPORTANT]

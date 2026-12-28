@@ -123,6 +123,8 @@ test("was sich im Entwurf ändert, während eine eigene Übung gespeichert wird,
   });
   await sheet.getByRole("button", { name: "Übung anlegen" }).click();
   await sheet.getByRole("button", { name: "Schließen" }).click();
+  // Das Blatt gibt den Fokus einen Moment nach dem Schließen zurück. Der Test wäre schneller als jeder Mensch, und sein Text landete auf dem Knopf.
+  await expect(button(page, "Übung hinzufügen")).toBeFocused();
   await page.getByLabel("Name des Plans").fill("Inzwischen benannt");
   go();
   await expect(page.getByRole("list", { name: "Übungen im Training" }).getByRole("listitem")).toHaveText([/Belt Squat/]);

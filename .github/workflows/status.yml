@@ -1,0 +1,25 @@
+name: Läuft die App?
+
+# Fragt stündlich, ob App, Datenbank und Anmeldung antworten. Scheitert es, schickt GitHub eine Mail.
+# Was dann zu tun ist, steht in docs/freischaltung.md unter „Die Überwachung meldet sich“.
+# GitHub schaltet den Zeitplan ab, wenn sich im Repo 60 Tage nichts tut.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Vier Versuche in gut drei Minuten, damit eine kurze Störung keine Mail auslöst.
+      # Der Inhalt zählt, nicht nur der Status: Eine Weiterleitung oder eine fremde Seite wäre für curl kein Fehler.
+      - run: |
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 3 --retry-delay 60 --retry-all-errors --output antwort.txt "$ADRESSE" || { cat antwort.txt; exit 1; }
+          cat antwort.txt
+          grep --quiet '"status":"ok"' antwort.txt
+        env:
+          ADRESSE: https://health-tracker-mein-name.vercel.app/api/status
