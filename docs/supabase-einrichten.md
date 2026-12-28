@@ -481,7 +481,7 @@ select to_regclass('public.shares') is null as tabelle,
 
 ## 29. Zugang mit Einladungscode (6.14)
 
-**Am 28.12.2026 in `health-test` ausgeführt und kontrolliert, noch nicht in `health-echt`.** Nach der Datei aus Abschnitt 27 und bevor auf dem Server `REGISTRIERUNG` gesetzt wird. Ab dann fragt die App zuerst nach der Einwilligung, und ohne diese Datei lässt sie sich nicht speichern: Dann käme niemand mehr an seine Werte. Solange `REGISTRIERUNG` leer ist, läuft die App auch ohne die Datei. Ob die Datei aus Abschnitt 28 vorher oder nachher läuft, ist egal, das Ergebnis ist dasselbe. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270116000000_zugang.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**Am 28.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert.** Nach der Datei aus Abschnitt 27 und bevor auf dem Server `REGISTRIERUNG` gesetzt wird. Ab dann fragt die App zuerst nach der Einwilligung, und ohne diese Datei lässt sie sich nicht speichern: Dann käme niemand mehr an seine Werte. Solange `REGISTRIERUNG` leer ist, läuft die App auch ohne die Datei. Ob die Datei aus Abschnitt 28 vorher oder nachher läuft, ist egal, das Ergebnis ist dasselbe. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270116000000_zugang.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `6`, `false`, `2`, `true`, `1`, `true`, `true`, `true`:
 
@@ -511,7 +511,7 @@ Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt s
 
 ## 30. Konto löschen (6.15)
 
-**Am 28.12.2026 in `health-test` ausgeführt und kontrolliert, noch nicht in `health-echt`.** Setzt Abschnitt 29 voraus. Bis dahin meldet „Konto löschen“ in der App einen Fehler und löscht nichts, alles andere läuft normal. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`.
+**Am 28.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert.** Setzt Abschnitt 29 voraus. Bis dahin meldet „Konto löschen“ in der App einen Fehler und löscht nichts, alles andere läuft normal. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`.
 
 **1. Vorabfrage.** Erwartet wird überall `0`:
 
@@ -561,7 +561,7 @@ select set_config('request.jwt.claims', '{"sub":"<Kennung des Kontos>"}', true);
 
 ## 31. Einladen und Grenzen (6.16)
 
-**Noch nirgends ausgeführt.** Setzt Abschnitt 30 voraus. Die App läuft vorher und nachher. Solange `REGISTRIERUNG` nicht auf `offen` steht, fragt sie gar nicht, wer einladen darf. Zuerst in `health-test`, danach in `health-echt`.
+**Am 28.12.2026 in `health-test` und `health-echt` ausgeführt und kontrolliert.** In `health-echt` dürfen seitdem Leandro und Justin einladen, in `health-test` noch niemand. In `health-test` hat eine Probe mit einem erfundenen Konto bestätigt: Ohne Recht geht kein Code, niemand berechtigt sich selbst, die Grenzen für Gruppen und Fotos greifen, und nach dem Löschen des Kontos bleibt keine Zeile zurück. Setzt Abschnitt 30 voraus. Die App läuft vorher und nachher. Solange `REGISTRIERUNG` nicht auf `offen` steht, fragt sie gar nicht, wer einladen darf. Zuerst in `health-test`, danach in `health-echt`.
 
 **1. Ausführen.** Den ganzen Inhalt von `supabase/migrations/20270118000000_grenzen.sql` im SQL Editor. Sie löscht keine Zeile und ändert keinen Wert.
 
