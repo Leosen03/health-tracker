@@ -7,7 +7,7 @@ import { answerFriend, askFriend, saveUsername } from "../../freunde/aktionen";
 import { getCircle } from "../../freunde/daten";
 import { answerInvite, createGroup, inviteFriend, leaveGroup, removeMember, renameGroup, withdrawInvite } from "../../freunde/gruppen-aktionen";
 import { isGroupName } from "../../freunde/gruppenname";
-import { createDatabase, restAs } from "../support/supabase";
+import { addAccounts, createDatabase, restAs } from "../support/supabase";
 
 // Erfundene Personen und Namen. Die Datenbank ist echtes Postgres mit den Zugriffsregeln aus den Migrationen.
 const [PERSON_A, PERSON_B, PERSON_C] = ["a", "b", "c"].map((end) => `00000000-0000-4000-8000-00000000000${end}`) as [string, string, string];
@@ -153,6 +153,7 @@ test("ablehnen und zurückgezogene Einladung", async () => {
 test("volle Gruppe, umbenennen und austreten", async () => {
   const id = await invited();
   await befriend(PERSON_A, PERSON_C);
+  await addAccounts(state.db, ["00000000-0000-4000-8000-000000000113", "00000000-0000-4000-8000-000000000114"]);
   await state.db.query("insert into public.profiles (person_id, id, username) select ('00000000-0000-4000-8000-0000000001' || n)::uuid, gen_random_uuid(), 'viele_' || n from generate_series(13, 14) n");
   await state.db.query("insert into public.group_members (group_id, person_id, slot, joined_at) select $1, ('00000000-0000-4000-8000-0000000001' || n)::uuid, n - 10, now() from generate_series(13, 14) n", [id]);
   expect(await as(PERSON_A, () => inviteFriend(id, ids[PERSON_C]!))).toEqual({ error: "Alle vier Plätze sind belegt. Offene Einladungen zählen mit." });

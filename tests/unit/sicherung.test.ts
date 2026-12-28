@@ -1,10 +1,10 @@
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { NOT_INCLUDED, TABLES, backUp, restore } from "../../supabase/sicherung.mjs";
-import { createDatabase, tableFetch } from "../support/supabase";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { NOT_INCLUDED, TABLES, backUp, decrypt, restore } from "../../supabase/sicherung.mjs";
+import { addAccounts, createDatabase, tableFetch } from "../support/supabase";
 
 // Erfundene Personen, Werte und Schlüssel, nur für diese Tests.
 const PERSON_A = "00000000-0000-4000-8000-00000000000a";
@@ -60,7 +60,7 @@ beforeEach(async () => {
   // Mehr Fotos, als auf einmal gelesen werden.
   await source.query("insert into weight_photos (id, person_id, content) select gen_random_uuid(), $1, 'erfunden' || n from generate_series(1, 25) n", [PERSON_A]);
   await source.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", ["a".repeat(64), PERSON_A]);
-  const [fromSource, fromTarget] = [tableFetch(source, SOURCE.key, users), tableFetch(target, TARGET.key, [])];
+  const [fromSource, fromTarget] = [tableFetch(source, SOURCE.key, users), tableFetch(target, TARGET.key, users)];
   vi.stubGlobal("fetch", ((input, init) => (String(input).startsWith(SOURCE.url) ? fromSource : fromTarget)(input, init)) as typeof fetch);
 });
 
@@ -149,18 +149,95 @@ test("Einladungscodes bleiben draußen: Zurückspielen darf keinen benutzten ode
 
 test("enthält zu jedem Konto nur Kennung und E-Mail, damit sich Daten wieder zuordnen lassen", async () => {
   const { file } = await backUp(SOURCE, folder);
-  expect((await restore(TARGET, file)).accounts).toEqual([{ id: PERSON_A, email: "a@example.test" }, { id: PERSON_B, email: "b@example.test" }]);
+  expect(decrypt(readFileSync(file), SOURCE.password).accounts).toEqual([{ id: PERSON_A, email: "a@example.test" }, { id: PERSON_B, email: "b@example.test" }]);
+});
+
+/** Antwortet für das Ziel so, als gäbe es dort nur diese Konten. */
+function setAccounts(target: string, accounts: object[]) {
+  const working = globalThis.fetch;
+  vi.stubGlobal("fetch", (async (input, init) => (String(input).startsWith(`${target}/auth/v1/admin/users`) ? Response.json({ users: accounts }) : working(input, init))) as typeof fetch);
+}
+
+test("in einem neuen Projekt gehört alles zum Konto mit derselben E-Mail-Adresse, auch bei anderer Kennung", async () => {
+  const NEW = "00000000-0000-4000-8000-0000000000bb";
+  await addAccounts(target, [NEW]);
+  const { file, counts } = await backUp(SOURCE, folder);
+  // Die alte Kennung von B gehört dort jemand anderem. Nur die Adresse zählt.
+  setAccounts(TARGET.url, [{ id: PERSON_A, email: "a@example.test" }, { id: NEW, email: "b@example.test" }, { id: PERSON_B, email: "c@example.test" }]);
+  expect(await restore(TARGET, file)).toMatchObject({ missing: [], counts });
+  for (const { name } of TABLES) {
+    const people = (await target.query<{ id: string }>(`select distinct person_id as id from ${name}`)).rows.map(({ id }) => id);
+    expect(people.filter((id) => id !== PERSON_A && id !== NEW), name).toEqual([]);
+  }
+  expect((await target.query("select person_id, username from profiles")).rows).toEqual([{ person_id: NEW, username: "person_b" }]);
+});
+
+test("wer sein Konto gelöscht hat, kommt beim Zurückspielen nicht zurück, auch nicht mit einem neuen Konto unter derselben Adresse", async () => {
+  const { file } = await backUp(SOURCE, folder);
+  await source.query("delete from auth.users where id = $1", [PERSON_B]);
+  setAccounts(SOURCE.url, [{ id: PERSON_A, email: "a@example.test" }, { id: "00000000-0000-4000-8000-0000000000bb", email: "b@example.test" }]);
+  const { missing, counts } = await restore(SOURCE, file, { addMissing: true });
+  await addAccounts(source, [PERSON_B]);
+  expect(missing).toEqual(["b@example.test"]);
+  expect(counts).toMatchObject({ daily_metrics: 1201, weight_photos: 25, sync_runs: 0, entries: 0, profiles: 0 });
+  for (const { name } of TABLES) expect((await source.query(`select 1 from ${name} where person_id <> $1`, [PERSON_A])).rows, name).toEqual([]);
+});
+
+test("auch wenn ein Profil scheitert, erfährt man, wessen Konto im Ziel fehlt", async () => {
+  await source.query("insert into profiles (person_id, username) values ($1, 'person_a')", [PERSON_A]);
+  const { file } = await backUp(SOURCE, folder);
+  const OTHER = "00000000-0000-4000-8000-0000000000aa";
+  await addAccounts(target, [OTHER]);
+  await target.query("insert into profiles (person_id, username) values ($1, 'person_a')", [OTHER]);
+  setAccounts(TARGET.url, [{ id: PERSON_A, email: "a@example.test" }]);
+  await expect(restore(TARGET, file, { addMissing: true })).rejects.toThrow("außer den Daten von Konten, die es im Ziel nicht gibt: b@example.test.");
+});
+
+test("gibt es im Ziel keines der Konten, schreibt es nichts und sagt, was fehlt", async () => {
+  const { file } = await backUp(SOURCE, folder);
+  setAccounts(TARGET.url, [{ id: PERSON_A, email: "fremd@example.test" }]);
+  await expect(restore(TARGET, file)).rejects.toThrow("Zuerst die Konten mit denselben E-Mail-Adressen anlegen");
+  expect((await target.query("select 1 from daily_metrics")).rows).toEqual([]);
+});
+
+describe("alte Sicherungen", () => {
+  const daysAgo = (days: number) => `health-tracker-${new Date(Date.now() - days * 86_400_000).toISOString().replace(/[:.]/g, "-")}.sicherung`;
+  const [young, old, older] = [daysAgo(22.9), daysAgo(23.1), `${daysAgo(400)}.teil`];
+  const others = [`Kopie von ${old}`, `${old}.txt`, "notizen.txt", "health-tracker-alt.sicherung"];
+  beforeEach(() => {
+    for (const name of [young, old, older, ...others]) writeFileSync(join(folder, name), "x");
+  });
+
+  test("nach einer gelungenen Sicherung verschwindet, was älter als 23 Tage ist, und nur das", async () => {
+    const { file, removed } = await backUp(SOURCE, folder);
+    expect(removed).toBe(2);
+    expect(readdirSync(folder).sort()).toEqual([basename(file), young, ...others].sort());
+  });
+
+  test("eine leere Datenbank verdrängt keine Sicherung", async () => {
+    await source.exec("delete from auth.users");
+    await expect(backUp(SOURCE, folder)).rejects.toThrow("In der Datenbank steht nichts");
+    await addAccounts(source, [PERSON_A, PERSON_B]);
+    expect(readdirSync(folder).sort()).toEqual([young, old, older, ...others].sort());
+  });
+
+  test("scheitert die Sicherung, bleibt jede alte liegen", async () => {
+    vi.stubGlobal("fetch", (async () => new Response(null, { status: 503 })) as typeof fetch);
+    await expect(backUp(SOURCE, folder)).rejects.toThrow("503");
+    expect(readdirSync(folder).sort()).toEqual([young, old, older, ...others].sort());
+  });
 });
 
 test("gehört ein Name inzwischen jemand anderem, kommt trotzdem alles außer diesem Profil zurück", async () => {
   await source.query("insert into profiles (person_id, username) values ($1, 'person_a')", [PERSON_A]);
   const { file } = await backUp(SOURCE, folder);
   await target.query("insert into profiles (person_id, username) values ($1, 'person_b')", [PERSON_A]);
-  await expect(restore(TARGET, file, { addMissing: true })).rejects.toThrow("profiles: 1 nicht zurückgespielt");
+  await expect(restore(TARGET, file, { addMissing: true })).rejects.toThrow(/^profiles: 1 nicht zurückgespielt.* Alles andere ist zurück\.$/);
   expect((await target.query("select count(*)::int as n from weight_photos")).rows).toEqual([{ n: 25 }]);
   expect((await target.query("select person_id, username from profiles")).rows).toEqual([{ person_id: PERSON_A, username: "person_b" }]);
   // Ein fremder Name hält nur dieses Profil auf, nicht die übrigen.
   const OTHER = "00000000-0000-4000-8000-0000000000aa";
+  await addAccounts(target, [OTHER]);
   await target.query("update profiles set person_id = $1", [OTHER]);
   await expect(restore(TARGET, file, { addMissing: true })).rejects.toThrow("profiles: 1 nicht zurückgespielt");
   expect((await target.query("select person_id, username from profiles order by username")).rows).toEqual([{ person_id: PERSON_A, username: "person_a" }, { person_id: OTHER, username: "person_b" }]);

@@ -47,6 +47,7 @@ Beide Male muss „In Ordnung“ erscheinen. Danach `npm run dev` starten und `h
 - Codes entstehen unter „Konto“ > „Jemanden einladen“. Jeder gilt für ein Konto und sieben Tage. Bei 20 Konten ist Schluss.
 - **Einwilligung:** Die App fragt danach, sobald `REGISTRIERUNG` gesetzt ist, auch die beiden vorhandenen Konten. Der Text steht in `app/einwilligung/page.tsx` und ist ein Entwurf. Ändert er sich inhaltlich, bekommt `konto/einwilligung.ts` eine neue Fassung, dann fragt die App alle noch einmal.
 - Vergessenes Passwort: wie unter „Handy verloren“, Schritt 1.
+- **Konto löschen:** macht jeder selbst unter „Konto“ > „Konto löschen“, bestätigt mit dem Passwort. Geht das nicht, hilft `docs/supabase-einrichten.md`, Abschnitt 30. Danach ist die E-Mail-Adresse wieder frei.
 
 ## Handy verloren
 

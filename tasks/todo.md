@@ -257,6 +257,8 @@ Teilen, vergleichen und gegeneinander antreten.
   - Für 6.17: Gehört der Nachweis der Einwilligung nach dem Löschen aufbewahrt? Zurzeit verschwindet er mit.
 - [ ] **6.15 · Leandro · Konto vollständig löschen.** Samt Anmeldung, Freundschaften und Gruppen. Sicherungen verschwinden nach 30 Tagen. *Braucht: 6.10*
   - Prüfen: Keine Zeile bleibt übrig. Ein altes Zugriffstoken kann danach nichts mehr speichern.
+  - Stand 28.12.2026: gebaut, `/konto/entfernen`, bestätigt mit dem Passwort. Dazu gehört `20270117000000_konto_loeschen.sql`, noch in keinem Projekt ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 30, nach 29). Bis dahin meldet die Seite einen Fehler und löscht nichts. Alte Sicherungen löscht das Skript jetzt selbst, **dafür muss Leandro die Sicherung auf seinem PC neu einrichten** (`docs/sicherung.md`). Gleichzeitiges Speichern, Anmelden und Löschen einmalig mit echtem Postgres 17 und mehreren Verbindungen geprüft, es blieb nichts übrig. Offen: Ausprobieren am echten `health-test`, Test auf dem iPhone, Justins Prüfung.
+  - Fund, nicht geändert: „Daten herunterladen“ brauchte bei 500.000 Werten 6 bis 13 Sekunden, Supabase bricht nach 8 ab. Gehört zu den Grenzen in 6.16.
 - [ ] **6.16 · Leandro · Datenschutz und Grenzen.** Entwürfe für Datenschutzerklärung und Impressum, Speichergrenze je Konto, Bremse für mehrere Nutzer. *Braucht: 6.14, 6.15*
   - Prüfen: Verbrauch je Konto gemessen. Der Text nennt jeden Dienst, der Daten bekommt.
   - Aus der Prüfung von 6.10: Es gibt noch keine Höchstzahl an Gruppen und offenen Einladungen je Person.

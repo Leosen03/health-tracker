@@ -21,17 +21,20 @@ const create = (person: string, ...codes: string[]) => as(person, `insert into p
 const everything = async () => (await db.query("select * from public.invite_codes order by code_hash")).rows;
 /** Lässt für alle Codes so viel Zeit vergehen. */
 const wait = (time: string) => db.query("update public.invite_codes set created_at = created_at - $1::interval, expires_at = expires_at - $1::interval, used_at = used_at - $1::interval", [time]);
-/** So viele Konten gibt es ab jetzt. */
+/** So viele Konten gibt es ab jetzt. A und B sind immer dabei, denn mit ihrem Konto verschwänden auch ihre Codes. */
 const accounts = async (count: number) => {
-  await db.exec("truncate auth.users");
-  await db.query("insert into auth.users (id) select gen_random_uuid() from generate_series(1, $1::int)", [count]);
+  await db.query("delete from auth.users where id not in ($1, $2)", [A, B]);
+  await db.query("insert into auth.users (id) select gen_random_uuid() from generate_series(3, $1::int)", [count]);
 };
 
 beforeAll(async () => {
   db = await createDatabase();
 });
 afterAll(() => db.close());
-beforeEach(() => db.exec("truncate public.invite_codes, auth.users"));
+beforeEach(async () => {
+  await db.exec("truncate public.invite_codes");
+  await accounts(2);
+});
 
 describe("einlösen", () => {
   test("ein Code gilt genau einmal, die anderen bleiben offen", async () => {
@@ -63,7 +66,7 @@ describe("einlösen", () => {
 });
 
 describe("höchstens 20 Konten", () => {
-  test.each([[0, "ok"], [18, "ok"], [19, "ok"], [20, "full"], [21, "full"]])("bei %i Konten: %s", async (count, answer) => {
+  test.each([[2, "ok"], [18, "ok"], [19, "ok"], [20, "full"], [21, "full"]])("bei %i Konten: %s", async (count, answer) => {
     await accounts(count);
     await create(A, hash(1));
     expect(await redeem(hash(1))).toBe(answer);

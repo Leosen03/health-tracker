@@ -10,6 +10,7 @@ const PERSON_B = "00000000-0000-4000-8000-00000000000b";
 const PERSON_C = "00000000-0000-4000-8000-00000000000c";
 const ENDED = "20270115000000_freigaben_entfallen";
 const ACCESS = "20270116000000_zugang";
+const ACCOUNT = "20270117000000_konto_loeschen"; // setzt den Zugang voraus
 const read = (file: string) => readFileSync(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), "utf8");
 
 let db: PGlite;
@@ -31,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 // Der Zugang muss da sein, bevor die App online geht, die alten Freigaben entfallen erst danach. Ein neues Projekt führt beide nach dem Datum aus. Das Ergebnis ist dasselbe.
-test.each([["vorher", [ACCESS, ENDED]], ["nachher", [ENDED, ACCESS]]])("bestehende Freigaben enden mit dem Umstieg, und kein Wert geht verloren, der Zugang kommt %s", async (_, files) => {
+test.each([["vorher", [ACCESS, ENDED, ACCOUNT]], ["nachher", [ENDED, ACCESS, ACCOUNT]], ["vorher und das Löschen von Konten auch", [ACCESS, ACCOUNT, ENDED]]])("bestehende Freigaben enden mit dem Umstieg, und kein Wert geht verloren, der Zugang kommt %s", async (_, files) => {
   const before = await definitions();
   await goBack();
   expect(await definitions()).not.toEqual(before);

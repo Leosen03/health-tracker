@@ -1,7 +1,7 @@
 // Sichert alle Werte verschlüsselt auf den eigenen Rechner und spielt sie zurück. Anleitung: docs/sicherung.md
 // Aufruf über supabase/sicherung.ps1, damit Schlüssel und Passwort nie im Klartext auf der Platte liegen.
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 
@@ -44,6 +44,12 @@ export const TABLES = [
  * Einladungscodes erstellt ebenfalls jeder neu, sonst gälte ein inzwischen benutzter oder zurückgezogener danach wieder.
  */
 export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members", "invite_codes"];
+
+/**
+ * Nach so vielen Tagen löscht die nächste gelungene Sicherung eine alte. Gelöschte Konten sollen nach spätestens 30 Tagen auch hier weg sein,
+ * und gesichert wird nur einmal pro Woche: 30 minus 7.
+ */
+const KEEP_DAYS = 23;
 
 const PAGE = 1000;
 // Aufbau der Datei: Kennung, Salz (16), Startwert (12), Prüfwert (16), verschlüsselter Inhalt.
@@ -119,7 +125,7 @@ function encrypt(data, password) {
 }
 
 /** @param {Buffer} bytes @param {string} password */
-function decrypt(bytes, password) {
+export function decrypt(bytes, password) {
   let position = 0;
   const take = (/** @type {number} */ length) => bytes.subarray(position, (position += length));
   if (!take(MAGIC.length).equals(MAGIC)) throw new Error("Das ist keine Sicherung des Health Trackers");
@@ -141,6 +147,8 @@ export async function backUp(access, folder) {
   /** @type {Record<string, object[]>} */
   const tables = {};
   for (const table of TABLES) tables[table.name] = await readTable(access, table);
+  // Sonst verdrängte eine leere Sicherung nach und nach alle, in denen noch etwas steht.
+  if (Object.values(tables).every((rows) => rows.length === 0)) throw new Error("In der Datenbank steht nichts. Es wurde nichts gesichert und keine alte Sicherung gelöscht.");
   // Entstand eine Gewohnheit erst, als ihre Tabelle schon gelesen war, fehlt sie hier. Ihre Haken würden das Zurückspielen abbrechen.
   const habits = new Set(tables.habits?.map((row) => /** @type {{ id: string }} */ (row).id));
   tables.habit_checks = tables.habit_checks?.filter((row) => habits.has(/** @type {{ habit_id: string }} */ (row).habit_id)) ?? [];
@@ -158,11 +166,38 @@ export async function backUp(access, folder) {
     writeFileSync(draft, bytes, { flag: "wx" });
     const counts = countAll(decrypt(readFileSync(draft), access.password).tables);
     renameSync(draft, file);
-    return { file, counts };
+    return { file, counts, removed: removeOld(folder, createdAt) };
   } catch (error) {
     rmSync(draft, { force: true });
     throw error;
   }
+}
+
+/**
+ * Es zählt der Zeitpunkt im Namen, denn beim Kopieren ändert sich der der Datei. „.teil“ bleibt übrig, wenn der PC mittendrin ausgeht.
+ * Alles, was anders heißt, bleibt liegen.
+ * @param {string} folder @param {string} now
+ */
+function removeOld(folder, now) {
+  const old = readdirSync(folder).filter((name) => {
+    const [, day, hour, minute, second] = name.match(/^health-tracker-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-\d{3}Z\.sicherung(?:\.teil)?$/) ?? [];
+    return day && Date.parse(now) - Date.parse(`${day}T${hour}:${minute}:${second}Z`) > KEEP_DAYS * 86_400_000;
+  });
+  for (const name of old) rmSync(join(folder, name));
+  return old.length;
+}
+
+/**
+ * Zu jeder alten Kennung die im Ziel. In demselben Projekt ist es dieselbe, in einem anderen das Konto mit derselben E-Mail-Adresse.
+ * Wer im Ziel kein Konto hat, fehlt hier: So holt Zurückspielen niemanden zurück, der sein Konto gelöscht hat.
+ * @param {Access} access @param {string} source @param {{ id: string, email: string }[]} accounts @returns {Promise<Map<string, string>>}
+ */
+async function matchAccounts(access, source, accounts) {
+  const existing = await readAccounts(access);
+  return new Map(accounts.flatMap(({ id, email }) => {
+    const match = existing.find((/** @type {{ id: string, email: string }} */ account) => (source === access.url ? account.id === id : account.email === email));
+    return match ? [[id, match.id]] : [];
+  }));
 }
 
 /** @param {Access} access @param {string} file @param {{ addMissing?: boolean }} [options] */
@@ -171,8 +206,17 @@ export async function restore(access, file, { addMissing = false } = {}) {
   if (!addMissing) {
     for (const { name } of TABLES) if (await countRows(access, name)) throw new Error(`Das Ziel ${access.url} enthält schon Daten (${name}). Kommen sie von einem abgebrochenen Versuch, mit -Ergaenzen fortsetzen.`);
   }
+  const people = await matchAccounts(access, source, accounts);
+  const missing = accounts.filter((/** @type {{ id: string }} */ { id }) => !people.has(id)).map((/** @type {{ email: string }} */ { email }) => email);
+  if (people.size === 0) throw new Error("Im Ziel gibt es keines der gesicherten Konten. Zuerst die Konten mit denselben E-Mail-Adressen anlegen.");
+  /** @type {Record<string, number>} */
+  const counts = {};
   for (const { name, page = PAGE, alone } of TABLES) {
-    const rows = tables[name] ?? [];
+    if (!tables[name]) continue; // Eine ältere Sicherung kennt neuere Tabellen nicht.
+    /** @type {{ person_id: string }[]} */
+    const saved = tables[name];
+    const rows = saved.flatMap((row) => (people.has(row.person_id) ? [{ ...row, person_id: people.get(row.person_id) }] : []));
+    counts[name] = rows.length;
     const step = alone ? 1 : page;
     let refused = 0;
     for (let start = 0; start < rows.length; start += step) {
@@ -182,11 +226,11 @@ export async function restore(access, file, { addMissing = false } = {}) {
         refused++;
       });
     }
-    if (refused) throw new Error(`${name}: ${refused} nicht zurückgespielt. Der Benutzername gehört inzwischen jemand anderem, oder das Konto fehlt im Ziel. Alles andere ist zurück.`);
+    if (refused) throw new Error(`${name}: ${refused} nicht zurückgespielt. Der Benutzername gehört inzwischen jemand anderem, oder das Konto fehlt im Ziel. Alles andere ist zurück${missing.length ? `, außer den Daten von Konten, die es im Ziel nicht gibt: ${missing.join(", ")}` : ""}.`);
     const total = await countRows(access, name);
     if (addMissing ? total < rows.length : total !== rows.length) throw new Error(`${name}: ${total} Zeilen im Ziel, ${rows.length} in der Sicherung`);
   }
-  return { createdAt, source, accounts, counts: countAll(tables) };
+  return { createdAt, source, missing, counts };
 }
 
 if (import.meta.main) {
@@ -197,11 +241,12 @@ if (import.meta.main) {
     if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/*$/.test(url)) throw new Error("Die Adresse muss die Form https://….supabase.co haben");
     const access = { url: url.replace(/\/+$/, ""), key, password };
     if (command === "sichern") {
-      const { file, counts } = await backUp(access, path);
-      console.log(`Gesichert: ${file}`, counts);
+      const { file, counts, removed } = await backUp(access, path);
+      console.log(`Gesichert: ${file}`, counts, `Alte Sicherungen gelöscht: ${removed}`);
     } else if (command === "zurueckspielen") {
-      const { createdAt, source, accounts, counts } = await restore(access, path, { addMissing: option === "--ergaenzen" });
-      console.log(`Zurückgespielt: Stand ${createdAt} aus ${source} nach ${access.url}`, counts, accounts);
+      const { createdAt, source, missing, counts } = await restore(access, path, { addMissing: option === "--ergaenzen" });
+      console.log(`Zurückgespielt: Stand ${createdAt} aus ${source} nach ${access.url}`, counts);
+      if (missing.length) console.log("Übersprungen, weil es im Ziel kein Konto gibt:", missing);
     } else throw new Error(`Unbekannter Befehl: ${command}`);
   } catch (error) {
     console.error(error instanceof Error ? error.message : "Unbekannter Fehler");

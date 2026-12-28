@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { createDatabase, queryAs } from "../support/supabase";
+import { addAccounts, createDatabase, queryAs } from "../support/supabase";
 
 // Erfundene Personen und Werte, nur für diese Tests.
 const PERSON_A = "00000000-0000-4000-8000-00000000000a";
@@ -194,15 +194,16 @@ beforeAll(async () => {
 
 afterAll(() => db.close());
 
-function insertSql(table: string, row: Row): [sql: string, params: unknown[]] {
+function insertSql(table: string, row: Row, schema = "public"): [sql: string, params: unknown[]] {
   const places = Object.keys(row).map((_, index) => `$${index + 1}`);
-  return [`insert into public.${table} (${Object.keys(row).join(", ")}) values (${places.join(", ")})`, Object.values(row)];
+  return [`insert into ${schema}.${table} (${Object.keys(row).join(", ")}) values (${places.join(", ")})`, Object.values(row)];
 }
 
 const everything = async (table: string) => (await db.query(`select * from public.${table} order by ${SHARED[table]?.order ?? "person_id"}`)).rows;
 
 beforeEach(async () => {
   await db.exec(`truncate ${Object.keys({ ...ALL_TABLES, ...SHARED }).join(", ")}`);
+  await addAccounts(db, [PERSON_A, PERSON_B, PERSON_C]); // Manche Tests löschen eins.
   for (const [table, { row }] of Object.entries(ALL_TABLES)) {
     for (const person of [PERSON_A, PERSON_B]) await db.query(...insertSql(table, row(person)));
   }
@@ -211,6 +212,17 @@ beforeEach(async () => {
 test("jede Tabelle ist hier erfasst und hat Zugriffsregeln eingeschaltet", async () => {
   const { rows } = await db.query("select relname as name, relrowsecurity as rules from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') order by relname");
   expect(rows).toEqual(Object.keys({ ...ALL_TABLES, ...SHARED }).sort().map((name) => ({ name, rules: true })));
+});
+
+test("jede Zeile hängt am Konto ihrer Person: Ohne Konto entsteht sie nicht, und mit ihm verschwindet sie", async () => {
+  // Eine neue Tabelle braucht: person_id uuid not null default public.current_person() references auth.users (id) on delete cascade
+  const { rows } = await db.query(`
+    select c.relname as name, (select string_agg(f.confrelid::regclass || case f.confdeltype when 'c' then ' cascade' else ' ohne cascade' end, ', ')
+      from pg_constraint f where f.conrelid = c.oid and f.contype = 'f' and f.conkey = array[a.attnum] and f.convalidated) as target
+    from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'person_id'
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') order by c.relname`);
+  // Mitglieder hängen am Profil und das Profil am Konto.
+  expect(rows).toEqual([...Object.keys(ALL_TABLES), "group_members"].sort().map((name) => ({ name, target: name === "group_members" ? "profiles cascade" : "auth.users cascade" })));
 });
 
 test("es gibt keine Sichten, die Zugriffsregeln umgehen könnten", async () => {
@@ -277,6 +289,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "compare_group", ...person },
     { name: "create_group", ...person },
     { name: "current_person", ...person },
+    { name: "delete_my_account", ...person },
     { name: "delete_my_data", ...person },
     { name: "drop_empty_group", ...nobody }, // läuft nur als Trigger
     { name: "export_my_data", ...person },
@@ -394,6 +407,26 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
 
   /** Nur diese Funktionen und die in SERVER_FUNCTIONS dürfen an den Zugriffsregeln vorbei. Zu jeder gehört ein Angriff vom Konto A auf das Konto B und einer ohne Person. */
   const OWNER_FUNCTIONS: Record<string, () => Promise<void>> = {
+    current_person: async () => {
+      const who = (person: string | null) => answerOf(person, "public.current_person()", []);
+      // Ein echtes Token zu einem Konto, das es nicht gibt, ist niemand.
+      expect([await who(PERSON_A), await who(PERSON_B), await who(null), await who(NEW_GROUP)]).toEqual([PERSON_A, PERSON_B, null, null]);
+      // Sie liest die Konten selbst, öffnet sie aber niemandem.
+      await expect(as(PERSON_A, "select email from auth.users")).rejects.toThrow("permission denied");
+    },
+    delete_my_account: async () => {
+      const accounts = async () => (await db.query<{ id: string }>("select id from auth.users order by id")).rows.map(({ id }) => id);
+      const before = await groupOthers();
+      const everyone = await accounts();
+      for (const nobody of [null, NEW_GROUP]) await as(nobody, "select public.delete_my_account()");
+      await expect(as(PERSON_A, "select public.delete_my_account($1)", [PERSON_B])).rejects.toThrow("does not exist"); // Wessen Konto, lässt sich nicht angeben.
+      expect(await accounts()).toEqual(everyone);
+      expect(await everything("profiles")).toHaveLength(3);
+      await as(PERSON_A, "select public.delete_my_account()");
+      expect(await accounts()).toEqual(everyone.filter((id) => id !== PERSON_A));
+      expect(await groups()).toEqual(before);
+      for (const table of Object.keys(TABLES)) expect(await everything(table), table).toMatchObject([{ person_id: PERSON_B }]);
+    },
     my_circle: async () => {
       const { data } = await circle(PERSON_A);
       const { id, picture } = CLOSED.profiles!.row(PERSON_A);
@@ -731,6 +764,7 @@ describe("Freundschaften", () => {
 
   test("höchstens 20 offene eigene Anfragen, Zusagen und fremde Anfragen zählen nicht", async () => {
     const people = Array.from({ length: 22 }, (_, index) => `00000000-0000-4000-8000-0000000001${String(index).padStart(2, "0")}`);
+    await addAccounts(db, people);
     for (const [index, person] of people.entries()) await db.query("insert into public.profiles (person_id, id, username) values ($1, $2, $3)", [person, idOf(person), `viele_${index}`]);
     for (const person of people.slice(0, 20)) expect(await ask(PERSON_A, person)).toBe("asked");
     expect(await ask(PERSON_A, people[20]!)).toBe("full");
@@ -763,6 +797,7 @@ describe("Freundschaften", () => {
 
   test("auch mit einer im selben Moment zurückgezogenen Anfrage bleibt es bei 20", async () => {
     const people = Array.from({ length: 20 }, (_, index) => `00000000-0000-4000-8000-0000000003${String(index).padStart(2, "0")}`);
+    await addAccounts(db, people);
     for (const [index, person] of people.entries()) await db.query("insert into public.profiles (person_id, id, username) values ($1, $2, $3)", [person, idOf(person), `viele_${index}`]);
     for (const person of people) await ask(PERSON_A, person);
     await ask(PERSON_B, PERSON_A);
@@ -780,7 +815,9 @@ describe("Freundschaften", () => {
 
   test("die Suche zeigt höchstens fünf Namen, die so beginnen, ein genauer Treffer steht oben", async () => {
     for (const [index, name] of ["zoe_9", "zoe", "zoe1", "zoex", "zoe_a", "azoe", "zoey"].entries()) {
-      await db.query("insert into public.profiles (person_id, username) values ($1, $2)", [`00000000-0000-4000-8000-00000000020${index}`, name]);
+      const person = `00000000-0000-4000-8000-00000000020${index}`;
+      await addAccounts(db, [person]);
+      await db.query("insert into public.profiles (person_id, username) values ($1, $2)", [person, name]);
     }
     const search = async (text: string) => ((await call(PERSON_A, "public.search_people($1)", [text])) as Row[]).map(({ username }) => username);
     expect(await search("zoe")).toEqual(["zoe", "zoe1", "zoe_9", "zoe_a", "zoex"]);
@@ -872,6 +909,14 @@ test("wer die angemeldete Person ist, darf nur ein angemeldetes Konto abfragen",
       has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
     from pg_proc where oid = 'public.current_person()'::regprocedure`);
   expect(rows).toEqual([{ config: ['search_path=""'], authenticated: true, anon: false, server: false }]);
+});
+
+test("jede Abfrage bestimmt die Person nur einmal, nie je Zeile", async () => {
+  // current_person() liest bei jedem Aufruf die Konten. In Abfragen steht deshalb immer (select public.current_person()), allein nur nach „:=“.
+  const { rows: functions } = await db.query("select proname from pg_proc where pronamespace = 'public'::regnamespace and regexp_replace(prosrc, '(\\(select |:= )public\\.current_person\\(\\)', '', 'g') ~ 'current_person\\('");
+  expect(functions).toEqual([]);
+  const { rows: rules } = await db.query("select tablename, policyname from pg_policies where schemaname = 'public' and regexp_replace(concat(qual, ' ', with_check), 'SELECT (public\\.)?current_person\\(\\)', '', 'g') ~ 'current_person\\('");
+  expect(rules).toEqual([]);
 });
 
 describe.each(["ingest_keys", "read_keys"])("eigene Schlüssel: %s", (table) => {
@@ -1441,6 +1486,231 @@ describe("alle eigenen Daten", () => {
     expect(Object.values((await exportOf(null)).data)).toEqual(EXPORTED.map(() => []));
     await as(null, "select public.delete_my_data()");
     expect(await Promise.all(Object.keys(ALL_TABLES).map(everything))).toEqual(before);
+  });
+});
+
+describe("Konto löschen", () => {
+  const as = (person: string, sql: string) => queryAs(db, "authenticated", signedIn(person), sql);
+  const remove = (person: string) => as(person, "select public.delete_my_account()");
+  const profileOf = (person: string) => CLOSED.profiles!.row(person) as Record<"id" | "username" | "picture", string>;
+  const emailOf = (person: string) => `${person.slice(-1)}@example.test`;
+  const circleOf = async (person: string) => ((await as(person, "select public.my_circle() as data")).rows[0] as { data: Record<string, Row[]> }).data;
+  const [ALONE, FOREIGN] = ["00000000-0000-4000-8000-0000000000ab", "00000000-0000-4000-8000-0000000000ac"];
+
+  /** Was die Anmeldung zu einer Person speichert. Eine neue Tabelle in auth muss hier stehen, sonst scheitert der erste Test. */
+  const AUTH: Record<string, (person: string) => Row> = {
+    identities: (user_id) => ({ user_id, identity_data: JSON.stringify({ sub: user_id, email: emailOf(user_id) }) }),
+    sessions: (user_id) => ({ id: user_id, user_id }),
+    refresh_tokens: (user_id) => ({ user_id, session_id: user_id }),
+    one_time_tokens: (user_id) => ({ user_id, relates_to: emailOf(user_id) }),
+    flow_state: (user_id) => ({ user_id }),
+    audit_log_entries: (actor_id) => ({ payload: JSON.stringify({ actor_id, actor_username: emailOf(actor_id), action: "login", log_type: "account" }) }),
+  };
+
+  const tableNames = async () => (await db.query<{ name: string }>("select schemaname || '.' || tablename as name from pg_tables where schemaname in ('public', 'auth') order by 1")).rows.map(({ name }) => name);
+  /** Jede Zeile aus public und auth als Text, davor ihre Tabelle. Neue Tabellen und Spalten sind von selbst dabei. */
+  const allRows = async () => {
+    const found = [];
+    for (const name of await tableNames()) found.push(...(await db.query<{ row: string }>(`select '${name} ' || t::text as row from ${name} t order by 1`)).rows.map(({ row }) => row));
+    return found;
+  };
+  /** Zeilen, in denen irgendetwas auf die Person hinweist: Konto, E-Mail, öffentliche Kennung, Name, Bild oder Schlüssel. */
+  const about = (person: string, rows: string[]) => {
+    const { id, username, picture } = profileOf(person);
+    return rows.filter((row) => [person, emailOf(person), id, username, picture, person.slice(-1).repeat(64)].some((trace) => row.includes(trace)));
+  };
+  const tablesIn = (rows: string[]) => [...new Set(rows.map((row) => row.split(" ")[0]))];
+
+  beforeEach(async () => {
+    await db.exec(`truncate ${Object.keys(AUTH).map((table) => `auth.${table}`).join(", ")}`);
+    for (const [table, row] of Object.entries(AUTH)) for (const person of [PERSON_A, PERSON_B]) await db.query(...insertSql(table, row(person), "auth"));
+    await db.query("insert into public.friendships (person_a, person_b, requested_by, accepted_at) values ($1, $2, $1, now())", [PERSON_A, PERSON_B]);
+    // A leitet, B ist dabei.
+    await db.query("insert into public.groups (id, name, metrics) values ($1, 'Lauftreff', '{steps}')", [GROUP]);
+    await db.query("insert into public.group_members (group_id, person_id, slot, joined_at) values ($1, $2, 1, now()), ($1, $3, 2, now())", [GROUP, PERSON_A, PERSON_B]);
+  });
+
+  test("danach ist die Person in keiner Tabelle mehr zu finden, und bei den anderen fehlt nichts", async () => {
+    const before = await allRows();
+    // Gegenprobe: Vorher stand sie in jeder. Fehlt hier eine neue Tabelle, braucht sie eine Zeile der Person, damit dieser Test sie wirklich prüft.
+    expect(tablesIn(about(PERSON_A, before))).toEqual((await tableNames()).filter((name) => name !== "public.groups"));
+    await remove(PERSON_A);
+    const traces = new Set(about(PERSON_A, before));
+    expect(await allRows()).toEqual(before.filter((row) => !traces.has(row)));
+  });
+
+  test("die Leitung geht über, eine Gruppe ohne Mitglieder verschwindet, und Einladungen von der Person nennen sie nicht mehr", async () => {
+    await db.query(...insertSql("profiles", CLOSED.profiles!.row(PERSON_C)));
+    await db.query("insert into public.groups (id, name, metrics) values ($1, 'Allein', '{steps}'), ($2, 'Fremde', '{steps}')", [ALONE, FOREIGN]);
+    await db.query(`insert into public.group_members (group_id, person_id, slot, invited_by, joined_at) values
+      ($1, $6, 3, $4, null), ($2, $4, 1, null, now()), ($2, $5, 2, $4, null), ($3, $5, 1, null, now()), ($3, $4, 2, $5, null)`, [GROUP, ALONE, FOREIGN, PERSON_A, PERSON_B, PERSON_C]);
+    const seen = async () => {
+      const { groups, invitations } = await circleOf(PERSON_B);
+      return { groups: groups!.map(({ name, lead, members, invited }) => [name, lead, (members as Row[]).length, (invited as Row[]).length]), invitations: invitations!.map(({ name }) => name) };
+    };
+    expect(await seen()).toEqual({ groups: [["Fremde", true, 1, 1], ["Lauftreff", false, 2, 1]], invitations: ["Allein"] });
+    await remove(PERSON_A);
+    expect(await seen()).toEqual({ groups: [["Fremde", true, 1, 0], ["Lauftreff", true, 1, 1]], invitations: [] });
+    expect((await circleOf(PERSON_C)).invitations).toMatchObject([{ name: "Lauftreff", by: null }]);
+    expect((await everything("groups")) as Row[]).toHaveLength(2);
+    expect(about(PERSON_A, await allRows())).toEqual([]);
+  });
+
+  test("zweimal gelöscht ist kein Fehler und trifft niemanden sonst", async () => {
+    await remove(PERSON_A);
+    const after = await allRows();
+    await remove(PERSON_A);
+    expect(await allRows()).toEqual(after);
+  });
+
+  test.each([["ohne Anmeldung", "anon"], ["mit dem Schlüssel des Servers", "service_role"]] as const)("geht nicht %s", async (_, role) => {
+    const before = await allRows();
+    await expect(queryAs(db, role, signedIn(PERSON_A), "select public.delete_my_account()")).rejects.toThrow("permission denied for function delete_my_account");
+    expect(await allRows()).toEqual(before);
+  });
+
+  // Der Reihe nach: das letzte Löschen in delete_my_data(), dann das Konto und die drei Tabellen, die nicht daran hängen.
+  test.each(["public.settings", "auth.users", "auth.refresh_tokens", "auth.flow_state", "auth.audit_log_entries"])("scheitert es bei %s, ist noch alles da", async (table) => {
+    const before = await allRows();
+    await db.exec(`create function public.refuse() returns trigger language plpgsql as $$ begin raise exception 'abgebrochen'; end $$;
+      create trigger refuse before delete on ${table} for each statement execute function public.refuse();`);
+    try {
+      await expect(remove(PERSON_A)).rejects.toThrow("abgebrochen");
+    } finally {
+      await db.exec("drop function public.refuse() cascade");
+    }
+    expect(await allRows()).toEqual(before);
+  });
+
+  test("fehlt bei Supabase eine Tabelle, wird nichts halb gelöscht", async () => {
+    const before = await allRows();
+    await db.exec("alter table auth.audit_log_entries rename to weg");
+    try {
+      await expect(remove(PERSON_A)).rejects.toThrow("does not exist");
+    } finally {
+      await db.exec("alter table auth.weg rename to audit_log_entries");
+    }
+    expect(await allRows()).toEqual(before);
+  });
+
+  test("aus dem Protokoll der Anmeldung verschwindet nur, was die Person betrifft, auch wenn der Server gehandelt hat", async () => {
+    const SERVER = { actor_id: "00000000-0000-0000-0000-000000000000", actor_username: "service_role" };
+    const gone = [
+      { ...SERVER, traits: { user_id: PERSON_A, user_email: "alt@example.test" } }, // vor einer neuen E-Mail-Adresse
+      { ...SERVER, traits: { user_email: emailOf(PERSON_A) } },
+      { actor_id: FOREIGN, actor_username: emailOf(PERSON_A) }, // ein früheres Konto mit derselben Adresse
+    ];
+    // Adressen, in denen die gelöschte nur vorkommt, und Einträge ohne Inhalt.
+    const others = [{ ...SERVER, traits: { user_id: PERSON_B, user_email: emailOf(PERSON_B) } }, { actor_id: FOREIGN, actor_username: "aa@example.test" }, { ...SERVER, traits: { user_email: "a@example.test.example" } }, { ...SERVER, traits: "a" }, [], null];
+    await db.exec("truncate auth.audit_log_entries");
+    for (const payload of [...gone, ...others]) await db.query("insert into auth.audit_log_entries (payload) values ($1)", [payload && JSON.stringify(payload)]);
+    await remove(PERSON_A);
+    const { rows } = await db.query<{ payload: unknown }>("select payload from auth.audit_log_entries");
+    expect(rows.map(({ payload }) => payload)).toEqual(others);
+  });
+
+  test("auch eine angefangene Verknüpfung mit dem Konto und ein Token ohne Sitzung verschwinden", async () => {
+    await db.query("insert into auth.flow_state (linking_target_id) values ($1), ($2)", [PERSON_A, PERSON_B]);
+    await db.query("insert into auth.refresh_tokens (user_id) values ($1), ($2)", [PERSON_A, PERSON_B]);
+    await remove(PERSON_A);
+    expect((await db.query("select coalesce(user_id, linking_target_id) as person from auth.flow_state union all select user_id::uuid from auth.refresh_tokens")).rows).toEqual(Array(4).fill({ person: PERSON_B }));
+  });
+
+  test("wartet zuerst auf laufende Übertragungen, dann kommt das Konto und erst danach das Protokoll", async () => {
+    // Sonst bliebe von einer Übertragung oder Anmeldung im selben Moment etwas übrig. Mit einer Verbindung ist das nicht zu sehen, nur die Sperre und der Quelltext.
+    // Von Hand mit mehreren Verbindungen in Postgres 17 geprüft: Übertragung, Import, Anmeldung und zweites Löschen, jeweils kurz davor und mittendrin.
+    const locks = await db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(signedIn(PERSON_A))]);
+      await tx.exec("set local role authenticated; select public.delete_my_account()");
+      return (await tx.query("select mode from pg_locks where relation = 'public.ingest_keys'::regclass and granted and mode = 'AccessExclusiveLock'")).rows;
+    });
+    expect(locks).toHaveLength(1);
+    const { rows } = await db.query("select prosrc ~ 'delete_my_data\\(\\);.*delete from auth\\.users .*delete from auth\\.refresh_tokens .*delete from auth\\.flow_state .*delete from auth\\.audit_log_entries ' as sorted from pg_proc where proname = 'delete_my_account'");
+    expect(rows).toEqual([{ sorted: true }]);
+  });
+
+  test("löscht der Betreiber das Konto von Hand, bleibt nur etwas, wo auch bei Supabase nichts am Konto hängt", async () => {
+    await db.query("delete from auth.users where id = $1", [PERSON_A]);
+    expect(tablesIn(about(PERSON_A, await allRows()))).toEqual(["auth.audit_log_entries", "auth.flow_state"]);
+    expect((await circleOf(PERSON_B)).groups).toMatchObject([{ name: "Lauftreff", lead: true }]);
+  });
+
+  test("ruft der Betreiber die Funktion im Namen der Person auf, bleibt gar nichts", async () => {
+    await db.exec(`select set_config('request.jwt.claims', '{"sub":"${PERSON_A}"}', true); select public.delete_my_account();`);
+    expect(about(PERSON_A, await allRows())).toEqual([]);
+    expect(about(PERSON_B, await allRows())).not.toEqual([]);
+  });
+
+  describe("ein altes Zugriffstoken", () => {
+    let left: string[];
+    beforeEach(async () => {
+      await remove(PERSON_A);
+      left = await allRows();
+    });
+
+    test.each(Object.keys(TABLES))("%s: nichts zu lesen, zu speichern, zu ändern oder zu löschen", async (table) => {
+      const { rows } = await db.query<{ name: string; right: string }>("select column_name as name, privilege_type as right from information_schema.column_privileges where table_schema = 'public' and table_name = $1 and grantee = 'authenticated'", [table]);
+      const allowed = (right: string) => rows.filter((column) => column.right === right).map(({ name }) => name);
+      expect((await as(PERSON_A, `select * from public.${table}`)).rows).toEqual([]);
+      expect((await as(PERSON_A, `delete from public.${table}`)).affectedRows).toBe(0);
+      for (const column of allowed("UPDATE")) expect((await as(PERSON_A, `update public.${table} set ${column} = ${column}`)).affectedRows).toBe(0);
+      // So wie die App es schickt: nur erlaubte Spalten, ohne Person. Was sie nie selbst anlegt, geht ohnehin nicht.
+      const row = TABLES[table]!.row(PERSON_A);
+      const sent = Object.fromEntries(Object.entries(row).filter(([column]) => allowed("INSERT").includes(column)));
+      const insert = queryAs(db, "authenticated", signedIn(PERSON_A), ...insertSql(table, Object.keys(sent).length ? sent : row));
+      await expect(insert).rejects.toThrow(/row-level security|null value|permission denied/);
+      expect(await allRows()).toEqual(left);
+    });
+
+    const { id, picture } = profileOf(PERSON_B);
+    const item = JSON.stringify([{ id: ALONE, food: PERSON_B, amount: 1 }]);
+    /** Jede Funktion für Angemeldete: womit das Token sie aufruft und was es bekommt, null oder leer heißt nichts. Neue müssen hier stehen. */
+    const FUNCTIONS: Record<string, [args: string, answer: unknown]> = {
+      answer_friend: [`'${id}', true`, false],
+      answer_invite: [`'${GROUP}', true, '{steps}'`, false],
+      compare_group: [`'${GROUP}'`, null],
+      create_group: [`'${ALONE}', 'Neu', '{steps}'`, "no_name"],
+      current_person: ["", null],
+      delete_my_account: ["", ""],
+      delete_my_data: ["", ""],
+      export_my_data: ["", Object.fromEntries(EXPORTED.map((name) => [name, []]))],
+      invite_to_group: [`'${GROUP}', '${id}'`, "gone"],
+      leave_group: [`'${GROUP}'`, ""],
+      my_circle: ["", { profile: null, friends: [], incoming: [], outgoing: [], groups: [], invitations: [] }],
+      my_habits: ["", []],
+      picture_of: [`'${picture}'`, null],
+      remove_friend: [`'${id}'`, null],
+      remove_member: [`'${GROUP}', '${id}'`, false],
+      rename_group: [`'${GROUP}', 'Gekapert'`, false],
+      request_friend: [`'${id}'`, "no_name"],
+      save_recipe: [`'${ALONE}', 'Suppe', 2, '${item}'`, "42501"], // abgelehnt von der Zugriffsregel
+      search_people: ["'per'", []],
+      set_picture: [`'${ALONE}', 'neu'`, false],
+      set_username: ["'neu'", "23502"], // abgelehnt, weil die Person fehlt
+    };
+
+    test("jede Funktion für Angemeldete steht in der Liste", async () => {
+      const { rows } = await db.query("select proname as name from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'execute') order by proname");
+      expect(rows).toEqual(Object.keys(FUNCTIONS).sort().map((name) => ({ name })));
+    });
+
+    test.each(Object.entries(FUNCTIONS))("%s verrät nichts und ändert nichts", async (name, [args, answer]) => {
+      const answered = await as(PERSON_A, `select public.${name}(${args}) as answer`).then(({ rows }) => (rows[0] as { answer: unknown }).answer, (error: { code: string }) => error.code);
+      expect(answered).toEqual(answer);
+      expect(await allRows()).toEqual(left);
+    });
+
+    test("auch der Server kann für die Person nichts mehr speichern, weder beim Import noch mit ihrem alten Schlüssel", async () => {
+      const { rows } = await db.query<{ name: string }>("select table_name as name from information_schema.role_table_grants where table_schema = 'public' and grantee = 'service_role' and privilege_type = 'INSERT' order by 1");
+      expect(rows).not.toHaveLength(0);
+      for (const { name } of rows) await expect(queryAs(db, "service_role", null, ...insertSql(name, ALL_TABLES[name]!.row(PERSON_A))), name).rejects.toMatchObject({ code: "23503" });
+      const key = PERSON_A.slice(-1).repeat(64);
+      const asServer = async (sql: string) => ((await queryAs(db, "service_role", null, `select public.${sql} as answer`, [key])).rows[0] as { answer: unknown }).answer;
+      expect(await asServer("save_ingest($1, 'Europe/Berlin', '[]', 0)")).toBeNull();
+      expect(await asServer("ask_health_values($1, '2026-01-15', '{heart_rate}')")).toBe(false);
+      expect(await asServer("save_health_values($1, 'Europe/Berlin', 'heart_rate', '2026-01-15', 'count/min', '[]')")).toBe(false);
+      expect(await allRows()).toEqual(left);
+    });
   });
 });
 

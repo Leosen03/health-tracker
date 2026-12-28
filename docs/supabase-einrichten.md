@@ -508,3 +508,53 @@ select (select count(*) from pg_class where oid in ('public.invite_codes'::regcl
 **Vor dem ersten Einladungscode muss auch die Datei aus Abschnitt 28 gelaufen sein.** Sonst sähe ein neues Konto, was die alten Freigaben noch öffnen. Bis dahin bleibt `REGISTRIERUNG` in „Production“ leer (`docs/anmeldung-einrichten.md`, Schritt 5).
 
 Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt schon die Einwilligungen und bricht ab, solange es die Tabelle nicht gibt. Danach die Sicherung auf dem PC neu einrichten, sonst fehlt darin, wer wann welcher Fassung zugestimmt hat. Einladungscodes stehen absichtlich nicht darin, sonst machte das Zurückspielen einen benutzten oder zurückgezogenen wieder gültig.
+
+## 30. Konto löschen (6.15)
+
+**Noch nirgends ausgeführt.** Setzt Abschnitt 29 voraus. Bis dahin meldet „Konto löschen“ in der App einen Fehler und löscht nichts, alles andere läuft normal. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`.
+
+**1. Vorabfrage.** Erwartet wird überall `0`:
+
+```sql
+select c.relname as tabelle, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from public.%I t where not exists (select from auth.users u where u.id = t.person_id)', c.relname), false, true, '')))[1]::text::int as ohne_konto
+from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'person_id'
+where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by ohne_konto desc, tabelle;
+```
+
+Steht irgendwo mehr als `0`, gehören dort Zeilen zu keinem Konto, etwa von früher gelöschten Testkonten. Erst klären, ob sie weg dürfen. Die Datei bricht sonst ab, nennt die Tabellen und ändert nichts.
+
+**2. Ausführen.** Den ganzen Inhalt von `supabase/migrations/20270117000000_konto_loeschen.sql` im SQL Editor. Sie löscht keine Zeile und ändert keinen Wert. Ab jetzt hängt jede Zeile am Konto ihrer Person: **Wer im Dashboard ein Konto löscht, löscht damit auch alle Daten dieser Person.**
+
+**3. Kontrolle.** Erwartet wird genau eine Zeile mit `30`, `0`, `2`, `true`, `0`, `flow_state, refresh_tokens`:
+
+```sql
+select (select count(*) from pg_constraint where connamespace = 'public'::regnamespace and contype = 'f' and confrelid = 'auth.users'::regclass and confdeltype = 'c' and convalidated) as am_konto,
+  (select count(*) from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'person_id' where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+    and not exists (select from pg_constraint f where f.conrelid = c.oid and f.contype = 'f' and f.confdeltype = 'c' and f.conkey = array[a.attnum])) as ohne,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""'] and proname in ('current_person', 'delete_my_account')
+    and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute') and not has_function_privilege('service_role', oid, 'execute')) as funktionen,
+  (select bool_and(has_table_privilege(proowner, t, 'select') and has_table_privilege(proowner, t, 'delete') and (rolsuper or rolbypassrls))
+    from pg_proc join pg_roles on pg_roles.oid = proowner, unnest(array['auth.users', 'auth.refresh_tokens', 'auth.flow_state', 'auth.audit_log_entries']) t
+    where pg_proc.oid = 'public.delete_my_account()'::regprocedure) as rechte,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and regexp_replace(prosrc, '(\(select |:= )public\.current_person\(\)', '', 'g') ~ 'current_person\(') as je_zeile,
+  (select string_agg(distinct c.relname, ', ' order by c.relname) from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'user_id' where c.relnamespace = 'auth'::regnamespace and c.relkind in ('r', 'p')
+    and not exists (select from pg_constraint f where f.conrelid = c.oid and f.contype = 'f' and f.confrelid = 'auth.users'::regclass and f.conkey = array[a.attnum])) as anmeldung;
+```
+
+Nennt `anmeldung` weitere Tabellen, bliebe dort nach dem Löschen etwas stehen. Dann `REGISTRIERUNG` geschlossen lassen und die Funktion zuerst ergänzen.
+
+**4. In `health-test` wirklich ausprobieren.** Ein Testkonto anlegen, Werte eintragen, einer Gruppe beitreten, Kennung (Authentication > Users) notieren, in der App löschen. Danach hier Kennung und E-Mail einsetzen, erwartet wird `keine`:
+
+```sql
+select coalesce(string_agg(tabelle || '=' || zeilen, ', ' order by tabelle) filter (where zeilen > 0), 'keine') as reste from (
+  select n.nspname || '.' || c.relname as tabelle, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I t where strpos(t::text, %L) > 0 or strpos(t::text, %L) > 0', n.nspname, c.relname, '<Kennung>', '<E-Mail>'), false, true, '')))[1]::text::int as zeilen
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'auth') and c.relkind in ('r', 'p')) t;
+```
+
+**Jemand kann sein Konto nicht selbst löschen**, etwa weil das Passwort weg ist: Zuerst sicher sein, dass die Bitte wirklich von dieser Person kommt. Dann beide Befehle zusammen im SQL Editor ausführen. Nicht das Dashboard nehmen: Es scheitert, wenn die Person in einer Gruppe ist, und lässt sonst Reste im Protokoll der Anmeldung.
+
+```sql
+select set_config('request.jwt.claims', '{"sub":"<Kennung des Kontos>"}', true); select public.delete_my_account();
+```
+
+**Erst danach zusagen, dass gelöscht ist:** Die Abfrage aus Schritt 4 muss mit Kennung und E-Mail `keine` zeigen. Bei einer falschen Kennung meldet der SQL Editor sonst Erfolg, obwohl nichts gelöscht wurde.

@@ -72,7 +72,7 @@ beforeAll(async () => {
 });
 afterAll(() => state.db.close());
 beforeEach(async () => {
-  await state.db.exec("truncate public.invite_codes, public.consents, auth.users");
+  await state.db.exec("truncate public.invite_codes, public.consents; delete from auth.users where email is null"); // ohne E-Mail sind nur die Konten, die ein Test selbst anlegt
   Object.assign(state, { person: PERSON_A, marked: false, broken: false, signIn: session, refreshed: 0 });
   admin = () => Response.json({ id: PERSON_B });
   logged.length = 0;

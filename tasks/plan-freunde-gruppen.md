@@ -84,6 +84,7 @@ Der Browser schneidet quadratisch zu und verkleinert auf 256 Pixel. Der Server n
 - Die E-Mail-Adresse wird nicht bestätigt, weil wir keine Mails verschicken. Das steht bei der Registrierung dabei.
 - Die Fassung der Einwilligung steht zusätzlich in der Anmeldung. So braucht keine Seite eine weitere Abfrage.
 - Nach dem Löschen gilt ein altes Zugriffstoken noch bis zu einer Stunde. Deshalb erkennt `current_person()` künftig nur Konten an, die es noch gibt.
+- *(Ergänzung, 6.15)* Jede Zeile hängt zusätzlich per Fremdschlüssel am Konto. Sonst käme der Datei-Import, der mit dem Schlüssel des Servers schreibt, daran vorbei.
 
 ### Umstieg ohne Ausfall
 
@@ -114,7 +115,7 @@ Die bestätigte Richtung gilt weiter: Karten, eine Aussage pro Karte, Werte auch
 | Zurück-Knopf | Gemerkte Seite zeigt Werte nach dem Austritt | `RefreshWhenRemembered` wie bisher | 6.12 |
 | Registrierung | Codes erraten oder doppelt einlösen | Lange Zufallscodes, nur als Prüfsumme gespeichert, in einem Schritt eingelöst, Bremse | 6.14 |
 | Registrierung | Jemand nutzt eine fremde E-Mail-Adresse | Bekannte Grenze, nur mit Einladung möglich | 6.14 |
-| Löschen | Altes Token schreibt nach dem Löschen | `current_person()` prüft das Konto | 6.15 |
+| Löschen | Altes Token oder laufender Import schreibt nach dem Löschen | `current_person()` prüft das Konto, Fremdschlüssel auf das Konto | 6.15 |
 | Verwaltung | Leandro und Justin können technisch alles lesen | Offen in Datenschutzerklärung und Einwilligung | 6.16 |
 
 ## Teststrategie
