@@ -9,9 +9,19 @@ const PORT = Number(process.argv[2]);
 const PASSWORD = "richtiges-passwort";
 
 const database = await createDatabase();
+// Jeder Test legt eigene Konten an, zusammen weit mehr als 20. Die Grenze selbst prüft einladungscodes.test.ts.
+await database.exec("do $$ begin execute replace(pg_get_functiondef('public.redeem_invite_code(text)'::regprocedure), '>= 20 ', '>= 100000 '); end $$");
 const asServer = supabaseFetch(database, "sb_secret_test");
 
 const users = new Map(); // E-Mail -> { id, email, consent }
+const deleted = new Set(); // E-Mail von gelöschten Konten. Sie entstehen beim Anmelden nicht von selbst neu, nur über die Registrierung.
+async function addUser(user) {
+  await database.query("insert into auth.users (id, email) values ($1, $2)", [user.id, user.email]);
+  users.set(user.email, user);
+  deleted.delete(user.email);
+}
+/** Ein Token gilt weiter, auch wenn es das Konto nicht mehr gibt. Nur die Anmeldung selbst weiß davon. */
+const exists = (user) => users.get(user.email) === user;
 const tokens = new Map(); // Zugriffstoken -> { user, id }
 const refreshTokens = new Map(); // Erneuerungstoken -> { user, id }, id ist die Sitzung eines Geräts
 
@@ -91,7 +101,7 @@ const server = createServer(async (request, response) => {
   if (request.headers.apikey === "sb_secret_test" && route === "POST /admin/users") {
     if (body.email.startsWith("unklar")) return fail(500, "unexpected_failure");
     if (users.has(body.email)) return fail(422, "email_exists");
-    users.set(body.email, { id: randomUUID(), email: body.email });
+    await addUser({ id: randomUUID(), email: body.email });
     return send(200, describe(users.get(body.email)));
   }
   if (request.headers.apikey === "sb_secret_test" && route.startsWith("PUT /admin/users/")) {
@@ -107,14 +117,14 @@ const server = createServer(async (request, response) => {
     if (url.searchParams.get("grant_type") === "refresh_token") {
       const known = refreshTokens.get(body.refresh_token);
       if (known?.user.broken === true) return fail(503, "unexpected_failure");
-      return known ? send(200, createSession(known.user, known.id)) : fail(400, "refresh_token_not_found");
+      return known && exists(known.user) ? send(200, createSession(known.user, known.id)) : fail(400, "refresh_token_not_found");
     }
     if (body.email.startsWith("gesperrt")) return fail(429, "over_request_rate_limit");
     if (body.email.startsWith("stoerung")) return fail(500, "unexpected_failure");
-    if (body.password !== PASSWORD) return fail(400, "invalid_credentials");
+    if (body.password !== PASSWORD || deleted.has(body.email)) return fail(400, "invalid_credentials");
     if (body.email.startsWith("unklar")) return fail(400, "invalid_credentials");
     // Die übrigen Tests haben schon zugestimmt. Nur Konten aus der Registrierung und „neu-…“ fragt die App danach.
-    if (!users.has(body.email)) users.set(body.email, { id: randomUUID(), email: body.email, consent: body.email.startsWith("neu-") ? undefined : CONSENT_VERSION });
+    if (!users.has(body.email)) await addUser({ id: randomUUID(), email: body.email, consent: body.email.startsWith("neu-") ? undefined : CONSENT_VERSION });
     return send(200, createSession(users.get(body.email)));
   }
 
@@ -125,8 +135,13 @@ const server = createServer(async (request, response) => {
 
   if (url.pathname.startsWith("/rest/v1/")) {
     const { status, data } = await restAs(database, { sub: user.id, role: "authenticated", aal: "aal1" }, request.method, url, body);
+    if (status === 200 && url.pathname === "/rest/v1/rpc/delete_my_account") {
+      users.delete(user.email);
+      deleted.add(user.email);
+    }
     return send(status, data);
   }
+  if (!exists(user)) return fail(403, "user_not_found");
   if (route === "GET /user") return send(200, describe(user));
   if (route === "POST /logout") {
     const all = url.searchParams.get("scope") !== "local";

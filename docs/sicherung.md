@@ -37,6 +37,8 @@ Für Leandro. Der Gratis-Tarif von Supabase sichert nicht selbst. Deshalb holt e
 
 In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie etwas und bricht ab, wenn das Ziel schon Daten enthält.
 
+**Wohin die Zeilen gehören:** Das Skript ordnet sie den Konten im Ziel zu, in demselben Projekt nach der Kennung, in einem anderen nach der E-Mail-Adresse. In `health-test` braucht es deshalb Konten mit denselben Adressen. Wer im Ziel kein Konto hat, wird übersprungen und am Ende genannt. So kommt niemand zurück, der sein Konto gelöscht hat.
+
 1. `health-test` leeren. **Vorher oben links prüfen, dass wirklich `health-test` ausgewählt ist:**
 
    `truncate public.daily_metrics, public.sync_runs, public.sleep_segments, public.entries, public.entry_fields, public.weight_profile, public.weight_entries, public.weight_photos, public.settings, public.habits, public.habit_checks, public.foods, public.food_log, public.workouts, public.training_plans, public.training_goals, public.training_exercises, public.nutrition_goals, public.recipes, public.recipe_items, public.shopping_items, public.health_values, public.health_requests, public.reminders, public.push_devices, public.profiles, public.friendships, public.groups, public.group_members, public.consents, public.invite_codes;`
@@ -54,12 +56,19 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
 
 - **Einzelne Werte in `health-echt` fehlen:** wie oben zurückspielen, mit `-Ergaenzen` und den Angaben von `health-echt`. Vorhandene Werte bleiben unverändert. Achtung: Absichtlich gelöschte Werte kommen dabei zurück. Freundschaften und Gruppen stehen nicht in der Sicherung, die stellt jeder selbst wieder her. Endet es mit `profiles: … nicht zurückgespielt`, hat inzwischen jemand anderes einen der Benutzernamen gewählt. Alles Übrige ist dann schon zurück, auch die anderen Profile, und die Person wählt in der App einen neuen Namen und ein neues Bild.
 - **Das ganze Projekt ist weg.** Die Reihenfolge ist wichtig, sonst mischen sich alte und neue Werte:
-  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6 bis 22, danach 23 bis 29 der Reihe nach. 26 bis 28 nur, wenn Freunde und Gruppen online sind, nach Schritt 11 zusätzlich `supabase/migrations/20261229000000_gewicht.sql`), aber den Server noch nicht verbinden.
+  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6 bis 22, danach 23 bis 30 der Reihe nach. 26 bis 28 nur, wenn Freunde und Gruppen online sind, nach Schritt 11 zusätzlich `supabase/migrations/20261229000000_gewicht.sql`), aber den Server noch nicht verbinden.
   2. Konten anlegen ([anmeldung-einrichten.md](anmeldung-einrichten.md), Schritte 1 und 2).
-  3. Zurückspielen. Das Skript zeigt, welche alte Kennung zu welcher E-Mail gehört.
-  4. Kennungen umstellen, für jede Person und in allen vierundzwanzig Tabellen (`daily_metrics`, `health_values`, `health_requests`, `sleep_segments`, `sync_runs`, `entries`, `entry_fields`, `weight_profile`, `weight_entries`, `weight_photos`, `settings`, `habits`, `foods`, `food_log`, `workouts`, `training_plans`, `training_goals`, `training_exercises`, `nutrition_goals`, `recipes`, `shopping_items`, `reminders`, `consents`, `profiles`): `update public.daily_metrics set person_id = '<neu>' where person_id = '<alt>';` Die Haken in `habit_checks` ziehen mit `habits` von selbst um, die Zutaten in `recipe_items` mit `recipes`. `push_devices` nicht umstellen, sondern leeren (`truncate public.push_devices;`): Die Geräte werden neu eingeschaltet.
-  5. Erst jetzt den Server verbinden und neue Schlüssel für den Kurzbefehl und den Lesezugang erzeugen.
+  3. Zurückspielen. Das Skript ordnet jede Zeile über die E-Mail-Adresse dem neuen Konto zu. Nennt es am Ende Übersprungene, fehlt deren Konto: anlegen und mit `-Ergaenzen` wiederholen, außer die Person hat es gelöscht.
+  4. Erst jetzt den Server verbinden und neue Schlüssel für den Kurzbefehl und den Lesezugang erzeugen.
 
 ## Löschen
 
-Alte Sicherungen löscht das Skript nicht, die Seite „Konto“ auch nicht. Löscht jemand dort alle Daten oder steigt aus, müssen auch die Sicherungen weg: alle Dateien löschen, Papierkorb leeren, neu sichern.
+Die App verspricht, dass Gelöschtes nach spätestens 30 Tagen auch aus den Sicherungen verschwunden ist. Dafür sorgt das Skript: Nach jeder gelungenen Sicherung löscht es im selben Ordner alle, die älter als 23 Tage sind. Eine Woche Abstand bis zur nächsten eingerechnet bleibt keine länger als 30 Tage. Scheitert eine Sicherung, löscht es nichts.
+
+**Das hält nur, wenn:**
+
+- die Sicherung wirklich jede Woche läuft. War der PC länger aus, zuerst von Hand sichern.
+- es keine weiteren Kopien gibt. Liegt der Ordner in OneDrive, bleiben gelöschte Dateien dort im Online-Papierkorb. Dann einen Ordner außerhalb von OneDrive nehmen, dasselbe gilt für andere Programme, die ihn mitsichern.
+- der wöchentliche Lauf die neue Fassung benutzt. Dafür nach dem Update einmal **neu einrichten** (oben, Schritt 2).
+
+Soll etwas sofort weg: alle Dateien löschen, Papierkorb leeren, neu sichern.

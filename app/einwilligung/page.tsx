@@ -25,7 +25,7 @@ export default async function ConsentPage({ searchParams }: PageProps<"/einwilli
       <h2>Wer sie lesen kann</h2>
       <p>Leandro und Justin betreiben die App. <strong>Sie könnten technisch alles lesen</strong>, auch Tagebuch und Fotos. Gespeichert wird bei Supabase in der EU, die App läuft bei Vercel auf Servern in Frankfurt.</p>
       <h2>Widerrufen</h2>
-      <p>Das geht jederzeit für die Zukunft: Mit „Alle Daten löschen“ unter „Konto“ endet auch diese Einwilligung. Verschlüsselte Sicherungen auf Leandros PC bleiben, bis sie dort gelöscht werden.</p>
+      <p>Das geht jederzeit für die Zukunft: Mit „Alle Daten löschen“ unter „Konto“ endet auch diese Einwilligung. Mit „Konto löschen“ verschwindet auch deine Anmeldung. Verschlüsselte Sicherungen auf Leandros PC verschwinden nach spätestens 30 Tagen.</p>
       <ConsentForm version={CONSENT_VERSION} />
       <h2>Nicht zustimmen</h2>
       <p>Dann bleibt die App für das Konto {email} geschlossen. Schon Gespeichertes kannst du mitnehmen oder löschen.</p>
@@ -33,6 +33,7 @@ export default async function ConsentPage({ searchParams }: PageProps<"/einwilli
       <ul className={styles.choices}>
         <li><a href="/konto/export">Daten herunterladen</a></li>
         <li><Link href="/konto/loeschen">Alle Daten löschen</Link></li>
+        <li><Link href="/konto/entfernen">Konto löschen</Link></li>
       </ul>
       <SignOut className={styles.form} />
     </main>

@@ -5,7 +5,7 @@ import { GET as exportData } from "../../app/konto/export/route";
 import { GET as getPicture } from "../../app/konto/profil/bild/[id]/route";
 import { answerFriend, askFriend, removeFriend, removePicture, savePicture, saveUsername, searchPeople, withdrawRequest } from "../../freunde/aktionen";
 import { getCircle } from "../../freunde/daten";
-import { createDatabase, restAs } from "../support/supabase";
+import { addAccounts, createDatabase, restAs } from "../support/supabase";
 
 // Erfundene Personen und Namen. Die Datenbank ist echtes Postgres mit den Zugriffsregeln aus den Migrationen.
 const PERSON_A = "00000000-0000-4000-8000-00000000000a";
@@ -286,6 +286,7 @@ test("was sich inzwischen geändert hat, wird erklärt", async () => {
 
 test("höchstens 20 offene Anfragen", async () => {
   await people();
+  await addAccounts(state.db, Array.from({ length: 21 }, (_, n) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`));
   await state.db.query("insert into public.profiles (person_id, id, username) select ('00000000-0000-4000-8000-0000000001' || lpad(n::text, 2, '0'))::uuid, ('00000000-0000-4001-8000-0000000001' || lpad(n::text, 2, '0'))::uuid, 'viele_' || n from generate_series(0, 20) n");
   const idOf = (n: number) => `00000000-0000-4001-8000-0000000001${String(n).padStart(2, "0")}`;
   for (let n = 0; n < 20; n++) await askFriend(idOf(n));

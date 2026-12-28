@@ -58,6 +58,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
               <Row name="Zum Tagebuch" badge={{ icon: "book", color: "#b84f14" }} href="/tagebuch" />
               <Row name="Daten herunterladen" detail="Alles, was hier über dich gespeichert ist, als Datei" badge={{ icon: "down", color: "#1a7f44" }} href="/konto/export" standalone />
               <Row name="Alle Daten löschen" detail="Mit Rückfrage, dein Konto bleibt" badge={{ icon: "close", color: "#b3001b" }} href="/konto/loeschen" />
+              <Row name="Konto löschen" detail="Alle Daten und die Anmeldung" badge={{ icon: "close", color: "#b3001b" }} href="/konto/entfernen" />
             </List>
           </div>
         </Section>

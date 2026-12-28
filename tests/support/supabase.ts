@@ -6,10 +6,21 @@ const migrations = new URL("../../supabase/migrations/", import.meta.url);
 // Die Data API liefert ein Datum als Text „2026-12-22“, nicht als Zeitpunkt, und `numeric` als Zahl. 1082 und 1700 sind ihre Kennungen in Postgres.
 const parsers = { 1082: (day: string) => day, 1700: Number };
 
-/** Echtes Postgres im Arbeitsspeicher, mit denselben Rollen und Vorgaben wie bei Supabase. In Einzeltests eine Kopie aus vorlage.ts. */
+/** Die erfundenen Personen a bis e, so heißen sie in fast allen Tests. */
+const PEOPLE = ["a", "b", "c", "d", "e"].map((end) => `00000000-0000-4000-8000-00000000000${end}`);
+
+/** Legt fehlende Konten an, die E-Mail ist das Ende der Kennung: a@example.test. Ohne Konto nimmt die Datenbank für niemanden etwas an. */
+export const addAccounts = (db: PGlite, people: string[]) =>
+  db.query("insert into auth.users (id, email) select id, ltrim(right(id::text, 12), '0') || '@example.test' from unnest($1::uuid[]) id on conflict (id) do nothing", [people]);
+
+/** Echtes Postgres im Arbeitsspeicher, mit denselben Rollen und Vorgaben wie bei Supabase. In Einzeltests eine Kopie aus vorlage.ts mit Konten für PEOPLE. */
 export async function createDatabase() {
   const template = process.env.TESTDATENBANK;
-  if (template) return PGlite.create({ parsers, loadDataDir: new Blob([readFileSync(template)]) });
+  if (template) {
+    const copy = await PGlite.create({ parsers, loadDataDir: new Blob([readFileSync(template)]) });
+    await addAccounts(copy, PEOPLE);
+    return copy;
+  }
   const db = new PGlite({ parsers });
   await db.exec(`
     create role anon;
@@ -19,8 +30,23 @@ export async function createDatabase() {
     alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
     create schema auth;
     grant usage on schema auth to anon, authenticated, service_role;
-    -- Die Konten. Wie bei Supabase darf sie keine der drei Rollen lesen, auch der Server nicht.
+    -- Die Konten und was die Anmeldung sonst zu einer Person speichert, nur mit den Spalten, auf die es hier ankommt.
+    -- Wie bei Supabase darf das keine der drei Rollen lesen, auch der Server nicht. Dort hängt ebenfalls nicht alles am Konto:
+    -- refresh_tokens nur über die Sitzung, flow_state und audit_log_entries gar nicht.
     create table auth.users (id uuid primary key, email text);
+    create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade, identity_data jsonb not null);
+    create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade);
+    create table auth.refresh_tokens (id bigserial primary key, user_id varchar(255), session_id uuid references auth.sessions on delete cascade);
+    create table auth.one_time_tokens (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade, relates_to text not null);
+    create table auth.flow_state (id uuid primary key default gen_random_uuid(), user_id uuid, linking_target_id uuid);
+    create table auth.audit_log_entries (id uuid primary key default gen_random_uuid(), payload json);
+    alter table auth.users enable row level security; -- ohne eine einzige Regel, bei den anderen auch
+    alter table auth.identities enable row level security;
+    alter table auth.sessions enable row level security;
+    alter table auth.refresh_tokens enable row level security;
+    alter table auth.one_time_tokens enable row level security;
+    alter table auth.flow_state enable row level security;
+    alter table auth.audit_log_entries enable row level security;
     create function auth.jwt() returns jsonb language sql stable
       return nullif(current_setting('request.jwt.claims', true), '')::jsonb;
     create function auth.uid() returns uuid language sql stable
@@ -113,7 +139,8 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
       const range = rows.length ? `${offset}-${offset + rows.length - 1}` : "*";
       return Response.json(rows.map(({ row }) => row), { headers: { "content-range": `${range}/${total}` } });
     }).catch((error) => {
-      if (error.code !== "23505") throw error;
+      // Schon vorhanden, oder das Konto fehlt.
+      if (error.code !== "23505" && error.code !== "23503") throw error;
       return Response.json({ code: error.code }, { status: 409 });
     });
   };

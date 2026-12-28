@@ -1,6 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { DELETED_COOKIE } from "./geloescht";
 import { isConsentRequired } from "./einwilligung";
 import { explain } from "./fehler";
 import { getAuthClient, requirePerson } from "./sitzung";
@@ -26,4 +29,34 @@ export async function deleteData(form: FormData): Promise<{ error: string } | { 
   }
   revalidatePath("/konto");
   return { done: true };
+}
+
+/** Löscht das Konto samt Anmeldung und allen Daten. Das Passwort schützt vor jemandem, der nur das entsperrte Gerät in der Hand hat. */
+export async function deleteAccount(form: FormData): Promise<{ error: string }> {
+  try {
+    const { id, email } = await requirePerson({ withoutConsent: true });
+    // In einem anderen Fenster kann sich jemand anderes angemeldet haben. Gelöscht wird nur das Konto, das auf der Seite stand.
+    if (form.get("username") !== email) return { error: "Hier ist inzwischen ein anderes Konto angemeldet. Lade die Seite neu." };
+    const password = form.get("password");
+    const supabase = await getAuthClient();
+    const { error: refused } = await answerInTime(supabase.auth.signInWithPassword({ email, password: typeof password === "string" ? password : "" }));
+    if (refused?.code === "invalid_credentials" || refused?.code === "validation_failed") return { error: "Das Passwort stimmt nicht." };
+    if (refused?.status === 429) return { error: "Zu viele Versuche. Warte ein paar Minuten." };
+    if (refused) return explain("Konto löschen", refused);
+    // Ein einziger Schritt in der Datenbank: Scheitert er, ist noch alles da.
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error?.code) return explain("Konto löschen", error);
+    if (error) {
+      explain("Konto löschen", error);
+      return { error: "Es kam keine Antwort. Versuch es noch einmal. Kommst du dabei zur Anmeldung oder gilt dein Passwort nicht mehr, ist dein Konto schon gelöscht." };
+    }
+    // Abmelden ginge nur über die Anmeldung bei Supabase, und die kennt das Konto nicht mehr.
+    const store = await cookies();
+    for (const { name } of store.getAll()) if (name.startsWith("sb-")) store.delete(name);
+    // Sagt der Anmeldeseite, dass es geklappt hat und wessen Reste sie auf diesem Gerät entfernen soll.
+    store.set(DELETED_COOKIE, id, { path: "/anmelden", maxAge: 60, httpOnly: true, sameSite: "lax" });
+  } catch (error) {
+    return explain("Konto löschen", error);
+  }
+  redirect("/anmelden");
 }
