@@ -269,6 +269,7 @@ Teilen, vergleichen und gegeneinander antreten.
   - „Daten herunterladen“ mit 500.000 Werten bleibt unverändert: So viel käme erst nach mehr als zwölf Jahren zusammen.
 - [ ] **6.17 · Beide · Freischaltung.** Rechtliche Prüfung (die Fragen stehen in `SPEC-freunde-gruppen.md` unter „Offen“), Tarife, Überwachung, Startliste. Danach das erste fremde Konto. *Braucht: 6.2, 6.13, 6.16*
   - Prüfen: Alle Punkte unter „Fertig, wenn“ in `SPEC-freunde-gruppen.md` sind erfüllt.
+  - Stand 28.12.2026: vorbereitet, nichts geöffnet. Startliste, Ablauf, Rückweg und Datenpanne stehen in `docs/freischaltung.md`, die Fragen für die rechtliche Prüfung in `docs/rechtsfragen.md`. Gebaut sind `/api/status` und die stündliche Abfrage über GitHub (`.github/workflows/status.yml`, gemeinsamer Ordner, Justin prüft). **Hält alles auf:** Vercels Vertrag zum Datenschutz gilt nicht für den Gratis-Tarif und schließt Gesundheitsdaten aus. Offen ist alles in der Startliste.
 
 **Fertig, wenn:** Alle Freigabe-Tests bestehen. Eine Rücknahme wirkt sofort.
 **Stopp-Regel:** Ohne bestandenen Angriffstest geht keine Freigabe online.

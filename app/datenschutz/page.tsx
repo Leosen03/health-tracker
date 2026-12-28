@@ -34,9 +34,9 @@ export default function PrivacyPage() {
       <h2>Welche Dienste beteiligt sind</h2>
       <ul className={styles.points}>
         <li><strong>Supabase</strong> speichert alles in Frankfurt.</li>
-        <li><strong>Vercel</strong> betreibt die App auf Servern in Frankfurt. Jede Seite und jede Eingabe läuft dort durch, und Vercel sieht deine IP-Adresse.</li>
+        <li><strong>Vercel</strong> betreibt die App auf Servern in Frankfurt. Jede Seite und jede Eingabe läuft dort durch, und Vercel sieht deine IP-Adresse. Wir nutzen den kostenlosen Tarif. Vercels Vertrag zum Schutz personenbezogener Daten nennt ihn nicht.</li>
         <li><strong>Open Food Facts</strong> bekommt Suchwort oder Barcode, wenn du nach einem Lebensmittel suchst. Die Anfrage kommt von unserem Server, wer du bist, erfährt der Dienst nicht.</li>
-        <li><strong>Apple, Google oder Mozilla</strong> wecken dein Gerät, wenn du die Erinnerung einschaltest. Werte stehen darin nie.</li>
+        <li><strong>Apple, Google, Microsoft oder Mozilla</strong> wecken dein Gerät, wenn du die Erinnerung einschaltest. Werte stehen darin nie.</li>
       </ul>
       <p>Die Firmen hinter Supabase und Vercel sitzen außerhalb der EU. Dass jemand von dort auf die Server in Frankfurt zugreift, lässt sich nicht ganz ausschließen.</p>
       <p>Einmal pro Woche sichert Leandro die Daten verschlüsselt auf seinem PC.</p>
