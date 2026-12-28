@@ -108,6 +108,16 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, key_hash: person_id.slice(-1).repeat(64) }),
     change: "last_read_at = now()", // Das Sperren prüft ein eigener Test.
   },
+  invite_codes: {
+    readable: true,
+    row: (person_id) => ({ person_id, code_hash: person_id.slice(-1).repeat(64) }),
+    change: "used_at = now()", // Einlösen kann nur der Server, siehe SERVER_FUNCTIONS.
+  },
+  consents: {
+    readable: true,
+    row: (person_id) => ({ person_id, version: "2027-01-01" }),
+    change: "agreed_at = now()",
+  },
   reminders: {
     readable: true,
     row: (person_id) => ({ person_id, remind_at: "20:00", time_zone: "Europe/Berlin" }),
@@ -213,6 +223,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     select table_name as table, string_agg(privilege_type, ' ' order by privilege_type) as rights
     from information_schema.role_table_grants where table_schema = 'public' and grantee = 'service_role' group by table_name`);
   expect(Object.fromEntries(rows.map(({ table, rights }) => [table, rights]))).toEqual({
+    consents: "INSERT SELECT",
     daily_metrics: "INSERT SELECT UPDATE",
     entries: "INSERT SELECT",
     entry_fields: "INSERT SELECT",
@@ -273,10 +284,13 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "ingest_person", ...server },
     { name: "invite_to_group", ...person },
     { name: "leave_group", ...person },
+    { name: "limit_open_invite_codes", ...nobody }, // läuft nur als Trigger
     { name: "my_circle", ...person },
     { name: "my_habits", ...person },
     { name: "picture_of", ...person },
     { name: "read_values", ...server },
+    { name: "redeem_invite_code", ...server },
+    { name: "release_invite_code", ...server },
     { name: "remove_friend", ...person },
     { name: "remove_member", ...person },
     { name: "rename_group", ...person },
@@ -298,6 +312,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
   const entry = "alcohol_drinks breathing_minutes caffeine_mg custom energy";
   const food = "brand carbohydrates code fat fiber kcal name protein salt saturated_fat sugars unit";
   expect(rows).toEqual([
+    { right: "authenticated consents INSERT", columns: "version" },
     { right: "authenticated entries INSERT", columns: `${entry} id meditation_minutes mood note occurred_at stress time_zone` },
     { right: "authenticated entries UPDATE", columns: `${entry} meditation_minutes mood note occurred_at stress time_zone` },
     { right: "authenticated entry_fields INSERT", columns: "id name type" },
@@ -311,6 +326,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated habits UPDATE", columns: "archived_at name symbol weekly_goal" },
     { right: "authenticated ingest_keys INSERT", columns: "key_hash" },
     { right: "authenticated ingest_keys UPDATE", columns: "revoked_at" },
+    { right: "authenticated invite_codes INSERT", columns: "code_hash" },
     { right: "authenticated nutrition_goals INSERT", columns: "carbohydrates fat kcal protein water" },
     { right: "authenticated nutrition_goals UPDATE", columns: "carbohydrates fat kcal protein water" },
     { right: "authenticated push_devices INSERT", columns: "endpoint" },
@@ -376,7 +392,7 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
   const addA = (joined: boolean) => db.query("insert into public.group_members (group_id, person_id, slot, invited_by, joined_at) values ($1, $2, 3, $3, case when $4 then now() end)", [GROUP, PERSON_A, PERSON_B, joined]);
   const answerOf = async (person: string | null, sql: string, params: unknown[]) => ((await as(person, `select ${sql} as answer`, params)).rows[0] as { answer: unknown }).answer;
 
-  /** Nur diese Funktionen dürfen an den Zugriffsregeln vorbei. Zu jeder gehört ein Angriff vom Konto A auf das Konto B und einer ohne Person. */
+  /** Nur diese Funktionen und die in SERVER_FUNCTIONS dürfen an den Zugriffsregeln vorbei. Zu jeder gehört ein Angriff vom Konto A auf das Konto B und einer ohne Person. */
   const OWNER_FUNCTIONS: Record<string, () => Promise<void>> = {
     my_circle: async () => {
       const { data } = await circle(PERSON_A);
@@ -562,15 +578,39 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
     },
   };
 
-  test("es gibt genau die erlaubten, jede mit festem Suchpfad und nur für Angemeldete", async () => {
+  /** Ruft die Funktion mit dem Code von B auf: Jedes Konto wird abgewiesen, auch das von B, dem der Code gehört. Danach darf es der Server, und nur dieser Code ändert sich. */
+  const attackInvite = async (name: string, change: Row) => {
+    const { code_hash } = TABLES.invite_codes!.row(PERSON_B);
+    const before = (await everything("invite_codes")) as Row[];
+    const call = (role: "authenticated" | "anon" | "service_role", claims: object | null) => queryAs(db, role, claims, `select public.${name}($1) as answer`, [code_hash]);
+    for (const claims of [signedIn(PERSON_A), signedIn(PERSON_B), { role: "authenticated" }, null]) await expect(call("authenticated", claims)).rejects.toThrow(`permission denied for function ${name}`);
+    await expect(call("anon", null)).rejects.toThrow(`permission denied for function ${name}`);
+    expect(await everything("invite_codes")).toEqual(before);
+    const { rows } = await call("service_role", null);
+    expect(await everything("invite_codes")).toEqual([before[0], { ...before[1], ...change }]);
+    return (rows[0] as { answer: unknown }).answer;
+  };
+
+  /** Auch diese dürfen an den Zugriffsregeln vorbei, aber nur der Server darf sie ausführen, nie ein angemeldetes Konto. Zu jeder gehört ein Angriff. */
+  const SERVER_FUNCTIONS: Record<string, () => Promise<void>> = {
+    redeem_invite_code: async () => {
+      expect(await attackInvite("redeem_invite_code", { used_at: expect.any(Date) })).toBe("ok");
+    },
+    release_invite_code: async () => {
+      await db.exec("update public.invite_codes set used_at = now()");
+      expect(await attackInvite("release_invite_code", { used_at: null })).toBe(true);
+    },
+  };
+
+  test("es gibt genau die erlaubten, jede mit festem Suchpfad und entweder nur für Angemeldete oder nur für den Server", async () => {
     const { rows } = await db.query(`
       select pronamespace::regnamespace || '.' || proname as name, proconfig as config, has_function_privilege('authenticated', oid, 'execute') as person,
         has_function_privilege('anon', oid, 'execute') as anon, has_function_privilege('service_role', oid, 'execute') as server
       from pg_proc where pronamespace not in ('pg_catalog'::regnamespace, 'information_schema'::regnamespace) and prosecdef order by 1`);
-    expect(rows).toEqual(Object.keys(OWNER_FUNCTIONS).sort().map((name) => ({ name: `public.${name}`, config: ['search_path=""'], person: true, anon: false, server: false })));
+    expect(rows).toEqual(Object.keys({ ...OWNER_FUNCTIONS, ...SERVER_FUNCTIONS }).sort().map((name) => ({ name: `public.${name}`, config: ['search_path=""'], person: name in OWNER_FUNCTIONS, anon: false, server: name in SERVER_FUNCTIONS })));
   });
 
-  test.each(Object.entries(OWNER_FUNCTIONS))("Angriff auf %s", (_, attack) => attack());
+  test.each(Object.entries({ ...OWNER_FUNCTIONS, ...SERVER_FUNCTIONS }))("Angriff auf %s", (_, attack) => attack());
 });
 
 describe.each(Object.entries({ ...CLOSED, ...SHARED }))("verschlossen: %s", (table, { row, change }) => {
@@ -1349,6 +1389,23 @@ describe("eigene Lebensmittel", () => {
     await wrong({ code: "20012348", name: "ü".repeat(100), brand: "x", unit: "ml", kcal: 900, fat: 100, saturated_fat: 100, carbohydrates: 0, sugars: 0, fiber: 0, protein: 100, salt: 0 });
     await db.query(...insertSql("foods", { person_id: PERSON_A, id: "00000000-0000-4000-8000-0000000000fe", code: "12345678901231", name: "x" }));
     expect((await db.query("select kcal, fat, saturated_fat, sugars from public.foods where id = $1", [NEW_ID])).rows).toEqual([{ kcal: 900, fat: 100, saturated_fat: 100, sugars: 0 }]);
+  });
+});
+
+describe("Einwilligung", () => {
+  const agree = (person: string | null, version: string | null) =>
+    queryAs(db, "authenticated", person ? signedIn(person) : { role: "authenticated" }, "insert into public.consents (version) values ($1) returning person_id, version, agreed_at = now() as now", [version]);
+
+  test("gilt für die eigene Person und ab jetzt, je Fassung einmal", async () => {
+    expect((await agree(PERSON_A, "2027-02-28")).rows).toEqual([{ person_id: PERSON_A, version: "2027-02-28", now: true }]);
+    const before = await everything("consents");
+    await expect(agree(PERSON_A, "2027-02-28")).rejects.toMatchObject({ code: "23505" }); // So erkennt die App, dass schon zugestimmt ist.
+    await expect(agree(null, "2027-02-28")).rejects.toThrow("row-level security");
+    expect(await everything("consents")).toEqual(before);
+  });
+
+  test.each(["", "neu", "2027-1-1", "2027-00-10", "2027-13-10", "2027-10-00", "2027-10-32", " 2027-01-10", "2027-01-10\n", "2027-01-10a", null])("Fassung wird abgelehnt: %j", async (version) => {
+    await expect(agree(PERSON_A, version)).rejects.toThrow(/violates (check|not-null) constraint/);
   });
 });
 

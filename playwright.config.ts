@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 3210;
 const authPort = 3211;
+/** Dieselbe App ohne REGISTRIERUNG, also wie vor der Freischaltung. Für tests/e2e/zugang-zu.spec.ts. */
+const closedPort = 3212;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -21,9 +23,9 @@ export default defineConfig({
   webServer: [
     { command: `node tests/support/anmeldung-server.mjs ${authPort}`, url: `http://localhost:${authPort}/auth/v1/bereit`, reuseExistingServer: false },
     // Prüft den fertigen Build. Vorher muss `npm run build` gelaufen sein.
-    {
-      command: `npm run start -- --port ${port}`,
-      port,
+    ...[{ at: port, REGISTRIERUNG: "offen" }, { at: closedPort, REGISTRIERUNG: "" }].map(({ at, REGISTRIERUNG }) => ({
+      command: `npm run start -- --port ${at}`,
+      port: at,
       reuseExistingServer: false,
       // Gilt vor .env.local: Browsertests erreichen nie ein echtes Projekt und nie Open Food Facts.
       // Vercel rechnet in UTC, der Rechner zu Hause nicht.
@@ -31,8 +33,9 @@ export default defineConfig({
         TZ: "UTC", SUPABASE_URL: `http://localhost:${authPort}`, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test", SUPABASE_SECRET_KEY: "sb_secret_test", OPEN_FOOD_FACTS_URL: `http://localhost:${authPort}`, FOTO_SCHLUESSEL: Buffer.alloc(32, "test").toString("base64"),
         // Testschlüssel, bei jedem Lauf neu erzeugt. Echte Push-Dienste erreichen die Tests nie.
         MITTEILUNGEN_SCHLUESSEL: generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "der", type: "pkcs8" }).toString("base64"),
+        REGISTRIERUNG,
         CRON_SECRET: "cron-geheimnis-nur-fuer-tests",
       },
-    },
+    })),
   ],
 });

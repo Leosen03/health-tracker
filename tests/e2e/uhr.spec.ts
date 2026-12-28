@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 import { localDay } from "../../diagramme/zeitraum";
 import { shiftDay } from "../../heute/rechnen";
-import { createKey, expectReadable, packet, problem, send, setBroken, signIn } from "../support/konto";
+import { agree, createKey, expectReadable, packet, problem, send, setBroken, signIn } from "../support/konto";
 
 const watch = (page: Page, name: string) => page.getByRole("radio", { name });
 const keys = (page: Page) => page.getByRole("region", { name: "Schlüssel für den Kurzbefehl" });
@@ -178,6 +178,8 @@ test("Alle Daten löschen vergisst auch die Uhr", async ({ page }) => {
   await page.getByLabel(/Tippe zur Bestätigung/).fill("löschen");
   await page.getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(page.getByRole("status")).toContainText("gelöscht");
+  await page.goto("/");
+  await agree(page);
   await page.goto("/konto");
   await expect(watch(page, "Garmin")).not.toBeChecked();
 });

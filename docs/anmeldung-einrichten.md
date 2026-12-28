@@ -37,6 +37,17 @@ $env:SUPABASE_URL = Read-Host "Adresse von health-echt"; $env:SUPABASE_PUBLISHAB
 
 Beide Male muss „In Ordnung“ erscheinen. Danach `npm run dev` starten und `http://localhost:3000/anmelden` öffnen: anmelden, abmelden, wieder anmelden. Danach dasselbe online und auf dem iPhone.
 
+## 5. Registrierung mit Einladungscode (6.14)
+
+**Erst mit der Freischaltung (6.17) für fremde Personen öffnen.** Bis dahin bleibt sie in „Production“ aus.
+
+- Die Sperre aus Schritt 1 bleibt **an**. Neue Konten legt nur unser Server an, mit `SUPABASE_SECRET_KEY` und nur mit gültigem Code. Schritt 4 muss deshalb auch danach „In Ordnung“ melden.
+- **Vercel (Justin):** `REGISTRIERUNG` mit dem Wert `offen` anlegen, zum Ausprobieren nur für „Preview“. Danach neu veröffentlichen. Jeder andere Wert oder keiner heißt: keine Codes, keine neuen Konten. **Vorher müssen die Dateien aus `docs/supabase-einrichten.md`, Abschnitte 28 und 29, in der Datenbank dahinter gelaufen sein**, sonst lässt sich die Einwilligung nicht speichern, und niemand kommt an seine Werte.
+- **Wieder schließen:** `REGISTRIERUNG` auf `zu` stellen, nicht löschen. Ohne Wert fragt die App auch nicht mehr nach der Einwilligung.
+- Codes entstehen unter „Konto“ > „Jemanden einladen“. Jeder gilt für ein Konto und sieben Tage. Bei 20 Konten ist Schluss.
+- **Einwilligung:** Die App fragt danach, sobald `REGISTRIERUNG` gesetzt ist, auch die beiden vorhandenen Konten. Der Text steht in `app/einwilligung/page.tsx` und ist ein Entwurf. Ändert er sich inhaltlich, bekommt `konto/einwilligung.ts` eine neue Fassung, dann fragt die App alle noch einmal.
+- Vergessenes Passwort: wie unter „Handy verloren“, Schritt 1.
+
 ## Handy verloren
 
 Auf dem Handy ist das Konto angemeldet, und oft liegt dort auch das Passwort. Deshalb in dieser Reihenfolge, am besten beide zusammen. Leandro sichert zuerst (`docs/sicherung.md`, Schritt 3 unter „Einrichten“), denn wer das Handy hat, kann auch alles löschen.

@@ -3,7 +3,8 @@ import { getCircle } from "../../../freunde/daten";
 import { NEEDS_NAME, Overview } from "../../../freunde/uebersicht";
 import { RefreshOnReturn } from "../../../heute/aktualisieren";
 import { requirePerson } from "../../../konto/sitzung";
-import { Page } from "../../../ui/bausteine";
+import { isRegistrationOpen } from "../../../konto/zugang";
+import { List, Page, Row, Section } from "../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Freunde – Health Tracker" };
 
@@ -14,6 +15,11 @@ export default async function FriendsPage() {
     <Page title="Freunde" back={{ href: "/wir", name: "Wir" }} intro={circle.profile ? undefined : NEEDS_NAME}>
       <RefreshOnReturn />
       <Overview circle={circle} />
+      {isRegistrationOpen() && (
+        <Section title="Noch nicht dabei?">
+          <List><Row name="Jemanden einladen" detail="Einladungscode für ein neues Konto" badge={{ icon: "plus", color: "#5856d6" }} href="/konto/einladen" /></List>
+        </Section>
+      )}
     </Page>
   );
 }

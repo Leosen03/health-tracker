@@ -1,5 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
-import { expectReadable, problem, setBroken, signIn } from "../support/konto";
+import { agree, expectReadable, problem, setBroken, signIn } from "../support/konto";
 
 /**
  * Echte Push-Dienste gibt es im Test nicht. Nachgebildet werden die Erlaubnis und die Anmeldung beim Dienst,
@@ -246,6 +246,8 @@ test("Alle Daten löschen vergisst auch die Erinnerung", async ({ page }) => {
   await page.getByLabel(/Tippe zur Bestätigung/).fill("löschen");
   await page.getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(page.getByRole("status")).toContainText("gelöscht");
+  await page.goto("/");
+  await agree(page);
   await page.goto("/konto");
   await expect(reminderSwitch(page)).not.toBeChecked();
   expect(await exported(page)).toMatchObject({ reminders: [], push_devices: [] });

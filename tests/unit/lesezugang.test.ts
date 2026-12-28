@@ -200,6 +200,8 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   ingest_keys: allFor("Schlüssel und Prüfsummen", ["key_hash", "created_at", "revoked_at"]),
   read_keys: allFor("Schlüssel und Prüfsummen", ["key_hash", "created_at", "revoked_at", "last_read_at", "window_start", "window_count"]),
   push_devices: allFor("Adressen der Geräte, damit ließen sich Mitteilungen schicken", ["id", "endpoint", "created_at"]),
+  invite_codes: allFor("gehört zum Zugang und ist kein Messwert", ["code_hash", "created_at", "expires_at", "used_at"]),
+  consents: allFor("gehört zum Zugang und ist kein Messwert", ["version", "agreed_at"]),
   sync_runs: allFor("nur Technik: wann der Kurzbefehl gesendet hat", ["id", "received_at", "accepted_count", "rejected_count"]),
   health_requests: allFor("nur Technik: wonach der Server den Kurzbefehl gefragt hat", ["metric", "day", "asked_at", "answered_at", "misses"]),
   profiles: allFor("gehört zu den Freunden und ist kein Messwert", ["id", "username", "created_at", "picture", "picture_content"]),

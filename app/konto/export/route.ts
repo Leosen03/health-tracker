@@ -7,8 +7,11 @@ const HEADERS = { "cache-control": "private, no-store" };
 
 /** Alle eigenen Daten als Datei. Welche das sind, entscheidet die Datenbank anhand der Anmeldung. */
 export async function GET() {
+  // Zurück zur Seite, denn als App auf dem Home-Bildschirm gibt es keinen Zurück-Knopf.
+  let back = "/konto?download=fehler#daten";
   try {
-    const { email } = await requirePerson();
+    const { email, consent } = await requirePerson({ withoutConsent: true });
+    if (!consent) back = "/einwilligung?download=fehler#download";
     const supabase = await getAuthClient();
     const { data, error } = await supabase.rpc("export_my_data");
     if (error) throw error;
@@ -22,7 +25,6 @@ export async function GET() {
     });
   } catch (error) {
     explain("Herunterladen", error);
-    // Zurück zur Seite, denn als App auf dem Home-Bildschirm gibt es keinen Zurück-Knopf.
-    return new Response(null, { status: 303, headers: { ...HEADERS, location: "/konto?download=fehler#daten" } });
+    return new Response(null, { status: 303, headers: { ...HEADERS, location: back } });
   }
 }

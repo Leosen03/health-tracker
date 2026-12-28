@@ -20,6 +20,7 @@ type State =
 
 const problems: Record<number, string> = {
   401: "Du bist nicht mehr angemeldet. Melde dich in einem zweiten Tab an und lade dann hier weiter.",
+  403: "Dafür braucht die App zuerst deine Einwilligung. Öffne sie in einem zweiten Tab, stimme zu und lade dann hier weiter.",
   409: "Inzwischen ist ein anderes Konto angemeldet. Lade diese Seite neu, bevor du weitermachst.",
   429: "Das waren zu viele Anfragen. Warte zehn Minuten und lade dann weiter.",
 };

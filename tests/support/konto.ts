@@ -21,6 +21,15 @@ export async function signIn(page: Page, email = `konto-${randomUUID()}@example.
   return email;
 }
 
+/** Stimmt auf /einwilligung zu. Nötig bei einem neuen Konto und nach „Alle Daten löschen“, weil damit auch die Einwilligung endet. */
+export async function agree(page: Page) {
+  await expect(page.getByRole("heading", { level: 1, name: "Deine Einwilligung" })).toBeVisible();
+  await page.getByRole("checkbox", { name: /mindestens 16 Jahre/ }).check();
+  await page.getByRole("checkbox", { name: /willige ausdrücklich ein/ }).check();
+  await page.getByRole("button", { name: "Zustimmen und weiter" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+}
+
 export async function createKey(page: Page) {
   await page.getByRole("button", { name: "Schlüssel erstellen" }).click();
   await expect(keyField(page)).toHaveValue(/^ht_[\w-]{43}$/);

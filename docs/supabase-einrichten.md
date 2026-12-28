@@ -413,9 +413,9 @@ select (select count(*) from pg_class where oid in ('public.profiles'::regclass,
 
 `offen` muss `false` sein: Angemeldete kommen nur über die acht Funktionen an diese Tabellen.
 
-**In einem neuen Projekt kommen zuletzt diese Datei und danach die aus den Abschnitten 27 und 28.** In 27 steht auch, was zu tun ist, wenn eine ältere Datei später noch einmal gelaufen ist.
+**In einem neuen Projekt kommen zuletzt diese Datei und danach die aus den Abschnitten 27 bis 29.** In 27 steht auch, was zu tun ist, wenn eine ältere Datei später noch einmal gelaufen ist.
 
-Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt schon die Profile und bricht ab, solange es die Tabelle nicht gibt. Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin Benutzernamen und Bilder. Freundschaften stehen absichtlich nicht darin.
+Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt schon die Profile und bricht ab, solange es die Tabelle nicht gibt. Danach die Sicherung auf dem PC neu einrichten, sonst fehlen darin Benutzernamen und Bilder. Seit 6.14 kennt sie auch die Einwilligungen und läuft erst, wenn die Datei aus Abschnitt 29 ausgeführt ist. Freundschaften stehen absichtlich nicht darin.
 
 ## 27. Gruppen und Vergleich (6.10, 6.12)
 
@@ -439,7 +439,7 @@ select (select count(*) from pg_class where oid in ('public.groups'::regclass, '
 
 `offen` muss `false` sein: An diese Tabellen kommt man nur über die Funktionen, auch der Server hat keine Rechte.
 
-**In einem neuen Projekt kommt danach nur noch die Datei aus Abschnitt 28.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, eigene Übungen, Profil, Freunde und Gruppen. Ist das doch passiert, die letzten Blöcke ab `do $do$` aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql`, `20270112000000_eigene_uebungen_startseite.sql`, `20270113000000_freunde.sql` und `20270114000000_gruppen.sql` in dieser Reihenfolge noch einmal ausführen. Lief die aus Abschnitt 28 schon einmal, sie zum Schluss ganz wiederholen. Alle lassen sich gefahrlos wiederholen.
+**In einem neuen Projekt kommen danach nur noch die Dateien aus den Abschnitten 28 und 29.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, eigene Übungen, Profil, Freunde, Gruppen, Einwilligung und Einladungscodes. Ist das doch passiert, die letzten Blöcke ab `do $do$` aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql`, `20270112000000_eigene_uebungen_startseite.sql`, `20270113000000_freunde.sql`, `20270114000000_gruppen.sql` und, falls Abschnitt 29 schon erledigt ist, `20270116000000_zugang.sql` in dieser Reihenfolge noch einmal ausführen. Lief die aus Abschnitt 28 schon einmal, sie zum Schluss ganz wiederholen. Alle lassen sich gefahrlos wiederholen.
 
 An der Sicherung ändert sich nichts. Gruppen stehen absichtlich nicht darin, sonst machte das Zurückspielen einen Austritt rückgängig.
 
@@ -470,3 +470,33 @@ select to_regclass('public.shares') is null as tabelle,
   pg_get_functiondef('public.export_my_data()'::regprocedure) not like '%shares%' and pg_get_functiondef('public.export_my_data()'::regprocedure) like '%''invitations''%' as herunterladen,
   pg_get_functiondef('public.delete_my_data()'::regprocedure) not like '%shares%' and pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.set_username(null)%' as loeschen;
 ```
+
+## 29. Zugang mit Einladungscode (6.14)
+
+**Noch nirgends ausgeführt.** Nach der Datei aus Abschnitt 27 und bevor auf dem Server `REGISTRIERUNG` gesetzt wird. Ab dann fragt die App zuerst nach der Einwilligung, und ohne diese Datei lässt sie sich nicht speichern: Dann käme niemand mehr an seine Werte. Solange `REGISTRIERUNG` leer ist, läuft die App auch ohne die Datei. Ob die Datei aus Abschnitt 28 vorher oder nachher läuft, ist egal, das Ergebnis ist dasselbe. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270116000000_zugang.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `6`, `false`, `2`, `true`, `1`, `true`, `true`, `true`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.invite_codes'::regclass, 'public.consents'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('invite_codes', 'consents')) as anzahl,
+  (select bool_or(has_column_privilege('anon', attrelid, attnum, 'select, insert, update') or has_table_privilege('anon', attrelid, 'delete, truncate')
+      or has_column_privilege('authenticated', attrelid, attnum, 'update') or has_table_privilege('authenticated', attrelid, 'truncate')
+      or attname not in ('code_hash', 'version') and has_column_privilege('authenticated', attrelid, attnum, 'insert')
+      or attrelid = 'public.invite_codes'::regclass and (has_column_privilege('service_role', attrelid, attnum, 'select, insert, update') or has_table_privilege('service_role', attrelid, 'delete, truncate')))
+    from pg_attribute where attrelid in ('public.invite_codes'::regclass, 'public.consents'::regclass) and attnum > 0) as offen,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""'] and proname in ('redeem_invite_code', 'release_invite_code')
+    and has_function_privilege('service_role', oid, 'execute') and not has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
+  (select has_table_privilege(proowner, 'auth.users', 'select') and (rolsuper or rolbypassrls) from pg_proc join pg_roles on pg_roles.oid = proowner
+    where pg_proc.oid = 'public.redeem_invite_code(text)'::regprocedure) as konten,
+  (select count(*) from pg_trigger where tgrelid = 'public.invite_codes'::regclass and tgname = 'limit_open_invite_codes' and tgenabled = 'O') as grenze,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.training_exercises%', '%public.my_circle()%', '%''invitations''%', '%public.consents%', '%public.invite_codes%']) as herunterladen,
+  pg_get_functiondef('public.delete_my_data()'::regprocedure) like all (array['%public.workouts%', '%public.training_plans%', '%public.training_exercises%', '%public.set_username(null)%', '%public.consents%', '%public.invite_codes%']) as loeschen,
+  has_table_privilege('service_role', 'public.consents', 'select') and has_table_privilege('service_role', 'public.consents', 'insert') as sicherung;
+```
+
+`offen` muss `false` sein: Angemeldete geben nur Prüfsumme oder Fassung an, den Rest legt die Datenbank fest, und an die Codes kommt der Server nur über die zwei Funktionen. `konten` muss `true` sein, sonst zählt die Datenbank die Konten nicht, und die Grenze von 20 gilt nicht.
+
+**Vor dem ersten Einladungscode muss auch die Datei aus Abschnitt 28 gelaufen sein.** Sonst sähe ein neues Konto, was die alten Freigaben noch öffnen. Bis dahin bleibt `REGISTRIERUNG` in „Production“ leer (`docs/anmeldung-einrichten.md`, Schritt 5).
+
+Vorher mit der bisher eingerichteten Sicherung sichern. Die neue Fassung kennt schon die Einwilligungen und bricht ab, solange es die Tabelle nicht gibt. Danach die Sicherung auf dem PC neu einrichten, sonst fehlt darin, wer wann welcher Fassung zugestimmt hat. Einladungscodes stehen absichtlich nicht darin, sonst machte das Zurückspielen einen benutzten oder zurückgezogenen wieder gültig.
