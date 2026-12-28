@@ -24,6 +24,7 @@ export default async function ConsentPage({ searchParams }: PageProps<"/einwilli
       <p>Um dir deine Werte zu zeigen und auszuwerten. Andere Nutzer sehen Werte nur, wenn du mit ihnen in einer Gruppe bist, und nur die dort genannten. Es gibt keine Werbung, und deine Daten werden nicht verkauft.</p>
       <h2>Wer sie lesen kann</h2>
       <p>Leandro und Justin betreiben die App. <strong>Sie könnten technisch alles lesen</strong>, auch Tagebuch und Fotos. Gespeichert wird bei Supabase in der EU, die App läuft bei Vercel auf Servern in Frankfurt.</p>
+      <p>Alles Weitere steht unter <Link href="/datenschutz">Datenschutz</Link>.</p>
       <h2>Widerrufen</h2>
       <p>Das geht jederzeit für die Zukunft: Mit „Alle Daten löschen“ unter „Konto“ endet auch diese Einwilligung. Mit „Konto löschen“ verschwindet auch deine Anmeldung. Verschlüsselte Sicherungen auf Leandros PC verschwinden nach spätestens 30 Tagen.</p>
       <ConsentForm version={CONSENT_VERSION} />

@@ -321,3 +321,26 @@ test("der Regler über den Fotos folgt dem Finger, wo man ihn auch anfasst", asy
   await page.keyboard.press("ArrowRight");
   await expect(slider).toHaveValue("60.5");
 });
+
+test("ist der Platz für Fotos voll, bleibt alles andere stehen und lässt sich ohne die Fotos speichern", async ({ page }) => {
+  await signIn(page);
+  await setUp(page);
+  // Das erste Foto passt noch, das zweite nicht mehr. Die Grenze selbst prüft grenzen.test.ts.
+  let sent = 0;
+  await page.route(`**${URL}/fotos/*`, (route) => (route.request().method() === "PUT" && ++sent > 1 ? route.fulfill({ status: 507, json: { error: "Dein Platz für Fotos ist voll." } }) : route.continue()));
+  await page.getByRole("button", { name: "Erste Messung eintragen" }).click();
+  await dialog(page).getByLabel("Gewicht in kg").fill("90");
+  await waist(page, "95");
+  await dialog(page).getByLabel("Foto Vorn").setInputFiles(file(await makePhoto(page, "red")));
+  await dialog(page).getByLabel("Foto Seite").setInputFiles(file(await makePhoto(page, "blue")));
+  await dialog(page).getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog(page)).toContainText("Dein Platz für Fotos ist voll. Die neuen Fotos sind abgewählt.");
+  await expect(dialog(page).getByLabel("Gewicht in kg")).toHaveValue("90");
+  await expect(dialog(page).getByLabel("Bauch")).toHaveValue("95");
+  await dialog(page).getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog(page)).toBeHidden();
+  const { entries } = await data(page);
+  expect(entries).toEqual([expect.objectContaining({ weight: 90, m: { waist: 95 } })]);
+  expect(Object.keys(entries[0].photos)).toEqual(["front"]);
+  expect(sent).toBe(2);
+});

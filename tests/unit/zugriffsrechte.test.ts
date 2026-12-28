@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { addAccounts, createDatabase, queryAs } from "../support/supabase";
+import { addAccounts, allowInvites, createDatabase, queryAs } from "../support/supabase";
 
 // Erfundene Personen und Werte, nur für diese Tests.
 const PERSON_A = "00000000-0000-4000-8000-00000000000a";
@@ -204,6 +204,7 @@ const everything = async (table: string) => (await db.query(`select * from publi
 beforeEach(async () => {
   await db.exec(`truncate ${Object.keys({ ...ALL_TABLES, ...SHARED }).join(", ")}`);
   await addAccounts(db, [PERSON_A, PERSON_B, PERSON_C]); // Manche Tests löschen eins.
+  await allowInvites(db, [PERSON_A, PERSON_B]); // Sonst scheiterten die Angriffe auf invite_codes schon daran.
   for (const [table, { row }] of Object.entries(ALL_TABLES)) {
     for (const person of [PERSON_A, PERSON_B]) await db.query(...insertSql(table, row(person)));
   }
@@ -297,7 +298,10 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "ingest_person", ...server },
     { name: "invite_to_group", ...person },
     { name: "leave_group", ...person },
+    { name: "limit_groups", ...nobody }, // läuft nur als Trigger
     { name: "limit_open_invite_codes", ...nobody }, // läuft nur als Trigger
+    { name: "limit_photos", ...nobody }, // läuft nur als Trigger
+    { name: "may_invite", ...person },
     { name: "my_circle", ...person },
     { name: "my_habits", ...person },
     { name: "picture_of", ...person },
@@ -413,6 +417,13 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
       expect([await who(PERSON_A), await who(PERSON_B), await who(null), await who(NEW_GROUP)]).toEqual([PERSON_A, PERSON_B, null, null]);
       // Sie liest die Konten selbst, öffnet sie aber niemandem.
       await expect(as(PERSON_A, "select email from auth.users")).rejects.toThrow("permission denied");
+    },
+    may_invite: async () => {
+      await db.query("update auth.users set raw_app_meta_data = null where id = $1", [PERSON_A]);
+      const may = (person: string | null) => answerOf(person, "public.may_invite()", []);
+      // B darf, A nicht. Ohne Konto darf niemand, und nach jemand anderem lässt sich nicht fragen.
+      expect([await may(PERSON_A), await may(PERSON_B), await may(null), await may(NEW_GROUP)]).toEqual([false, true, false, false]);
+      await expect(as(PERSON_A, "select public.may_invite($1)", [PERSON_B])).rejects.toThrow("does not exist");
     },
     delete_my_account: async () => {
       const accounts = async () => (await db.query<{ id: string }>("select id from auth.users order by id")).rows.map(({ id }) => id);
@@ -1676,6 +1687,7 @@ describe("Konto löschen", () => {
       export_my_data: ["", Object.fromEntries(EXPORTED.map((name) => [name, []]))],
       invite_to_group: [`'${GROUP}', '${id}'`, "gone"],
       leave_group: [`'${GROUP}'`, ""],
+      may_invite: ["", false],
       my_circle: ["", { profile: null, friends: [], incoming: [], outgoing: [], groups: [], invitations: [] }],
       my_habits: ["", []],
       picture_of: [`'${picture}'`, null],

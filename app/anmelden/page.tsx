@@ -19,6 +19,7 @@ export default async function SignInPage() {
       {deleted && <AccountDeleted person={deleted} />}
       <SignInForm />
       {isRegistrationOpen() && <p className={styles.note}>Du hast einen Einladungscode? <Link href="/registrieren">Konto anlegen</Link></p>}
+      <p className={styles.note}><Link href="/datenschutz">Datenschutz</Link></p>
     </main>
   );
 }

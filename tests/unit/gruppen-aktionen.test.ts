@@ -185,3 +185,28 @@ test("Störung und abgelaufene Anmeldung", async () => {
   state.person = "";
   expect(await goesTo(leaveGroup(id))).toBe("/anmelden");
 });
+
+test("an den Grenzen nennt die App den Grund, statt eine Störung zu melden", async () => {
+  for (let n = 0; n < 10; n++) expect(await goesTo(createGroup(randomUUID(), "Lauftreff", ["steps"]))).toMatch(/^\/wir\/gruppe\//);
+  const elfte = { error: "Mehr als zehn Gruppen gehen nicht. Tritt zuerst aus einer aus." };
+  expect(await createGroup(randomUUID(), "Lauftreff", ["steps"])).toEqual(elfte);
+  const id = randomUUID();
+  await as(PERSON_B, () => goesTo(createGroup(id, "Lauftreff", ["steps"])));
+  await as(PERSON_B, () => inviteFriend(id, ids[PERSON_A]!));
+  expect(await as(PERSON_A, () => answerInvite(id, true, ["steps"]))).toEqual(elfte);
+  expect(logged).toEqual([]);
+});
+
+test("bei der 21. offenen Einladung nennt die App den Grund", async () => {
+  for (let n = 0; n < 10; n++) await goesTo(createGroup(randomUUID(), "Lauftreff", ["steps"]));
+  const PERSON_D = PERSON_A.replace(/a$/, "d");
+  await state.db.query("insert into public.profiles (person_id, id, username) values ($1, $2, 'dora')", [PERSON_D, randomUUID()]);
+  // C und D sind in allen zehn Gruppen eingeladen, eingetragen am Recht vorbei, denn mit ihnen ist A nicht befreundet.
+  const fill = (person: string, slot: number, skip: number) => state.db.query("insert into public.group_members (group_id, person_id, slot, invited_by) select group_id, $2, $3::int, $1 from (select group_id from public.group_members where person_id = $1 and joined_at is not null order by group_id offset $4::int) g", [PERSON_A, person, slot, skip]);
+  await fill(PERSON_C, 2, 0);
+  await fill(PERSON_D, 3, 1);
+  const [first, second] = (await state.db.query<{ group_id: string }>("select group_id from public.group_members where person_id = $1 order by group_id", [PERSON_A])).rows.map((row) => row.group_id);
+  expect(await inviteFriend(first!, ids[PERSON_B]!)).toEqual({ said: "Die Einladung ist verschickt." }); // die 20.
+  expect(await inviteFriend(second!, ids[PERSON_B]!)).toEqual({ error: "Mehr als 20 offene Einladungen gehen nicht. Ziehe eine zurück oder warte auf eine Antwort." });
+  expect(logged).toEqual([]);
+});

@@ -222,6 +222,12 @@ function openForm(id){
 async function shrink(file){const b=await createImageBitmap(file),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise((y,n)=>c.toBlob(o=>o?y(o):n(Error('Bild')),'image/jpeg',.87))}
 const files=()=>Object.keys(V).map(v=>[v,$('fP-'+v).files[0]]).filter(x=>x[1]);
 const say=t=>$('fMsg').textContent=t;
+// Kein Platz mehr: Was nicht hochgeladen ist, wird abgewählt. Alles andere bleibt stehen und lässt sich so speichern.
+const noRoom=x=>{
+  if(x?.status!==507)throw x;
+  for(const[v,y]of files())if(up[v]?.file!==y||!up[v].done)$('fP-'+v).value='';
+  names();throw{t:x.t+' Die neuen Fotos sind abgewählt. Tippe noch einmal auf „Speichern“, dann wird alles andere gespeichert.'}
+};
 $('form').onsubmit=async ev=>{
   ev.preventDefault();const was=edit,d=$('fD').value,w=+$('fW').value;
   if(d!==was?.date&&raw.some(e=>e.date===d))return say('Für dieses Datum gibt es schon eine Messung. Bearbeite sie im Protokoll.');
@@ -232,7 +238,7 @@ $('form').onsubmit=async ev=>{
     for(const[v,x]of files()){
       // Beim zweiten Versuch dieselbe Kennung, damit kein Foto doppelt liegt.
       const u=up[v]?.file===x?up[v]:up[v]={file:x,id:crypto.randomUUID()};
-      if(!u.done){say(`Foto ${V[v]} wird hochgeladen …`);await sendPhoto(u.id,await shrink(x).catch(()=>{throw{t:`Das Foto „${V[v]}“ lässt sich nicht lesen. Wähl ein anderes.`}}));u.done=true}
+      if(!u.done){say(`Foto ${V[v]} wird hochgeladen …`);await sendPhoto(u.id,await shrink(x).catch(()=>{throw{t:`Das Foto „${V[v]}“ lässt sich nicht lesen. Wähl ein anderes.`}})).catch(noRoom);u.done=true}
       e.photos[v]=u.id;if(v==='front')delete e.marks}
     await send('PUT','daten',{entry:e,was:was?.date??null});
     raw=raw.filter(x=>x.date!==was?.date&&x.date!==d).concat(e);$('dlg').close();render();
@@ -283,7 +289,7 @@ const ro=new ResizeObserver(()=>{graphs();if(ready){spy();glass()}});ro.observe(
 async function api(path,o={}){
   const r=await fetch(BASE+path,{...o,redirect:'manual',cache:'no-store'}).catch(()=>{throw{t:'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.'}});
   if(r.type==='opaqueredirect')throw{out:true,t:'Du bist nicht mehr angemeldet. Melde dich neu an und versuch es noch einmal.'};
-  const b=await r.json().catch(()=>null);if(!r.ok||!b)throw{t:b?.error||'Das hat nicht geklappt. Versuch es noch einmal.'};
+  const b=await r.json().catch(()=>null);if(!r.ok||!b)throw{t:b?.error||'Das hat nicht geklappt. Versuch es noch einmal.',status:r.status};
   return b;
 }
 // Der Server lehnt ab, wenn inzwischen ein anderes Konto angemeldet ist.

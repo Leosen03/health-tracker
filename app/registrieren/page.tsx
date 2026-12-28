@@ -14,8 +14,9 @@ export default async function RegisterPage() {
       <h1>Konto anlegen</h1>
       {isRegistrationOpen() ? (
         <>
-          <p>Der Health Tracker ist ab 16 Jahren. Du brauchst einen Einladungscode von jemandem, der die App schon nutzt.</p>
+          <p>Der Health Tracker ist ab 16 Jahren. Du brauchst einen Einladungscode von Leandro oder Justin.</p>
           <RegisterForm />
+          <p className={styles.note}><Link href="/datenschutz">Datenschutz</Link></p>
         </>
       ) : (
         <>

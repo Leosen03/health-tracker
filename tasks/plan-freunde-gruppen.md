@@ -140,7 +140,7 @@ Die bestätigte Richtung gilt weiter: Karten, eine Aussage pro Karte, Werte auch
 | Ein Fehler in einer Funktion mit Besitzerrechten öffnet fremde Daten | Feste Liste, Angriffstests, unabhängige Prüfung, anfangs nur zwei Konten |
 | Justin lehnt etwas ab | Block A und B bleiben auf dem Branch. Er bekommt die Spezifikation jetzt |
 | Justin ändert gleichzeitig `ui` | Änderungen dort erst in 6.13, vorher absprechen |
-| Fotos füllen den Gratis-Speicher | In 6.16 messen und Grenze je Konto festlegen |
+| Fotos füllen den Gratis-Speicher | Gemessen in 6.16: höchstens 20 MB Fotos je Konto, Gesamtgröße monatlich nachsehen (`docs/supabase-einrichten.md`, Abschnitt 31) |
 | Rechtliches bleibt ungeklärt | 6.17 wartet. Für euch zwei ist der Umbau trotzdem nutzbar |
 | Tests brechen auf langsamen Rechnern ab | 6.6 behebt das zuerst |
 

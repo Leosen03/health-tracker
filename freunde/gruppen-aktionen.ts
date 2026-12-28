@@ -15,6 +15,12 @@ const BAD_NAME = { error: `Gib der Gruppe einen Namen mit höchstens ${MAX_GROUP
 /** Auch nach einem Fehler kann alles gespeichert sein, etwa wenn nur die Antwort zu spät kam. */
 const UNCLEAR = { error: "Das hat nicht geklappt. Lade die Seite neu und sieh nach, ob es trotzdem gespeichert ist." };
 
+/** Grenzen, die für jede Person gelten (20270118000000_grenzen.sql). */
+const LIMITS: Record<string, Told> = {
+  HT001: { error: "Mehr als zehn Gruppen gehen nicht. Tritt zuerst aus einer aus." },
+  HT002: { error: "Mehr als 20 offene Einladungen gehen nicht. Ziehe eine zurück oder warte auf eine Antwort." },
+};
+
 /**
  * Ruft eine Funktion der Datenbank auf. Alle Angaben kommen aus dem Browser, deshalb die Prüfung der Kennungen.
  * Was mit ihnen erlaubt ist, entscheidet die Datenbank. `next` ist die Seite danach, sonst bleibt man hier und sieht den neuen Stand.
@@ -25,8 +31,9 @@ async function change(name: string, ids: Record<string, string>, values: Record<
     await requirePerson();
     if (!Object.values(ids).every(isId)) throw new Error("Ungültige Kennung");
     const { data, error } = await answerInTime(Promise.resolve((await getAuthClient()).rpc(name, { ...ids, ...values })));
-    if (error) throw error;
-    told = tell(data);
+    const limit = LIMITS[error?.code ?? ""];
+    if (error && !limit) throw error;
+    told = limit ?? tell(data);
   } catch (error) {
     explain("Gruppen", error); // Protokolliert den Fehler und gibt Weiterleitungen weiter.
     told = unclear;

@@ -134,5 +134,5 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 | Rechtliche Prüfung durch jemanden vom Fach: Gilt die DSGVO für diesen privaten Freundeskreis? Wenn ja, reichen Einwilligung und Datenschutzseite, und was fehlt noch, etwa Verträge mit Supabase und Vercel oder eine Datenschutz-Folgenabschätzung? Stimmt es, dass kein Impressum nötig ist? | vor dem ersten fremden Konto |
 | Erlauben die kostenlosen Tarife diese Nutzung? | vor dem ersten fremden Konto |
 | Darf Leandro Garmin-Werte in einer Gruppe zeigen? Garmins Bedingungen dazu sind noch nicht gelesen | vor der Garmin-Anbindung (1.11) |
-| Speicher: Der Gratis-Tarif hat 500 MB. Ein Foto im Gewicht-Tracker darf bis zu 3 MB belegen, wenige Konten könnten ihn füllen. Wir messen den Verbrauch und legen eine Grenze je Konto fest | vor dem ersten fremden Konto |
+| Speicher: Der Gratis-Tarif hat 500 MB. Ein Foto im Gewicht-Tracker darf bis zu 3 MB belegen, wenige Konten könnten ihn füllen. *(Gelöst, 28.12.2026)* Höchstens 20 MB Fotos je Konto, die Gesamtgröße sieht Leandro monatlich nach | erledigt in 6.16 |
 | Die Bremse gegen Raten zählt alle Eingaben je Internetanschluss. Reicht sie für mehrere Nutzer im selben WLAN? | vor dem ersten fremden Konto |

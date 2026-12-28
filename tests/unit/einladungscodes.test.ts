@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { createDatabase, queryAs } from "../support/supabase";
+import { allowInvites, createDatabase, queryAs } from "../support/supabase";
 
 // Erfundene Personen und Codes. Die Datenbank ist echtes Postgres mit den Regeln aus den Migrationen.
 const A = "00000000-0000-4000-8000-00000000000a";
@@ -29,6 +29,7 @@ const accounts = async (count: number) => {
 
 beforeAll(async () => {
   db = await createDatabase();
+  await allowInvites(db, [A, B]); // Wer einladen darf, prüft grenzen.test.ts.
 });
 afterAll(() => db.close());
 beforeEach(async () => {

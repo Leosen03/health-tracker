@@ -6,7 +6,7 @@ import { requirePerson } from "../../konto/sitzung";
 import { getOverview } from "../../konto/uebersicht";
 import { getWatch } from "../../konto/uhr";
 import { WatchChoice } from "../../konto/uhr-auswahl";
-import { isRegistrationOpen } from "../../konto/zugang";
+import { mayInvite } from "../../konto/zugang";
 import { SignOut } from "../../mitteilungen/abmelden";
 import { getPublicKey, getReminder } from "../../mitteilungen/erinnerung";
 import { ReminderSetting } from "../../mitteilungen/einstellung";
@@ -18,7 +18,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
   const { email } = await requirePerson();
   // Ohne Schlüssel für Mitteilungen gibt es keine Erinnerung.
   const publicKey = getPublicKey();
-  const [{ keys, readKeys, transfers }, watch, reminder] = await Promise.all([getOverview(), getWatch(), publicKey ? getReminder() : undefined]);
+  const [{ keys, readKeys, transfers }, watch, reminder, inviting] = await Promise.all([getOverview(), getWatch(), publicKey ? getReminder() : undefined, mayInvite()]);
   const host = (await headers()).get("host");
   const downloadFailed = (await searchParams).download === "fehler";
   return (
@@ -27,7 +27,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
         <List>
           <Row name={email} detail="Angemeldet" badge={{ icon: "person", color: "#5856d6" }} />
           <Row name="Profil" detail="Benutzername und Bild" badge={{ icon: "pen", color: "#1b7d92" }} href="/konto/profil" />
-          {isRegistrationOpen() && <Row name="Jemanden einladen" detail="Einladungscode für ein neues Konto" badge={{ icon: "plus", color: "#5856d6" }} href="/konto/einladen" />}
+          {inviting && <Row name="Jemanden einladen" detail="Einladungscode für ein neues Konto" badge={{ icon: "plus", color: "#5856d6" }} href="/konto/einladen" />}
         </List>
       </div>
 
@@ -59,6 +59,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
               <Row name="Daten herunterladen" detail="Alles, was hier über dich gespeichert ist, als Datei" badge={{ icon: "down", color: "#1a7f44" }} href="/konto/export" standalone />
               <Row name="Alle Daten löschen" detail="Mit Rückfrage, dein Konto bleibt" badge={{ icon: "close", color: "#b3001b" }} href="/konto/loeschen" />
               <Row name="Konto löschen" detail="Alle Daten und die Anmeldung" badge={{ icon: "close", color: "#b3001b" }} href="/konto/entfernen" />
+              <Row name="Datenschutz" detail="Was gespeichert wird und wer es sehen kann" badge={{ icon: "book", color: "#5856d6" }} href="/datenschutz" />
             </List>
           </div>
         </Section>
