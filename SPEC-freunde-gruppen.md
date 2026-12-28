@@ -72,7 +72,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 
 ### 5. Zugang
 
-- Jeder Nutzer kann Einladungscodes erstellen. Ein Code gilt einmal und sieben Tage.
+- *(Geändert, 28.12.2026)* Nur Leandro und Justin können Einladungscodes erstellen, bisher war es jeder Nutzer. Alle anderen sehen das Einladen nicht. Ein Code gilt einmal und sieben Tage.
 - Bei Supabase bleiben Registrierungen gesperrt. Nur unser Server legt Konten an, und nur mit gültigem Code.
 - Vor der ersten Nutzung bestätigt jeder das Mindestalter von 16 Jahren und willigt ausdrücklich in die Verarbeitung der Gesundheitsdaten ein. Gespeichert werden Zeitpunkt und Fassung des Textes. Das gilt auch für die beiden vorhandenen Konten.
 - Jeder kann sein Konto selbst vollständig löschen. Aus den Sicherungen verschwinden die Daten spätestens nach 30 Tagen.
@@ -106,7 +106,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 3. Mit einem fremden Konto lässt sich kein Wert abrufen, weder als Freund ohne Gruppe noch als Eingeladener vor dem Annehmen noch nach dem Austritt.
 4. In einer Gruppe ohne Gewicht gibt die Datenbank kein Gewicht heraus, auch nicht direkt an der App vorbei.
 5. Mit Gewicht erscheinen nur Zahl und Datum.
-6. Ein Code funktioniert genau einmal und nach sieben Tagen nicht mehr.
+6. Ein Code funktioniert genau einmal und nach sieben Tagen nicht mehr. Erstellen können ihn nur Leandro und Justin, auch direkt an der App vorbei.
 7. Nach dem Löschen eines Kontos ist in der Datenbank nichts mehr von dieser Person zu finden.
 8. Wer keine Freunde hat, kann alles Übrige wie bisher benutzen.
 9. `npm run check` ist grün, kein vorhandener Test wurde abgeschwächt.

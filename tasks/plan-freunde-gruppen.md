@@ -27,7 +27,7 @@ Nach jedem Block prüft `pruefer`, danach empfiehlt sich eine neue Sitzung. Onli
 | `friendships` | Ein Paar, wer angefragt hat, wann angenommen | Jedes Paar nur einmal, auch bei gleichzeitigen Anfragen |
 | `groups` | Name, Messwerte, wer sie leitet | Mindestens ein bekannter Messwert |
 | `group_members` | Person, Platz 1 bis 4, eingeladen, beigetreten | **Jeder Platz nur einmal: Eine fünfte Person passt nie hinein** |
-| `invite_codes` | Prüfsumme des Codes, Ablauf, benutzt | Nur einmal einlösbar |
+| `invite_codes` | Prüfsumme des Codes, Ablauf, benutzt | Nur einmal einlösbar, anlegen dürfen nur Leandro und Justin (6.16) |
 | `consents` | Fassung und Zeitpunkt der Einwilligung | – |
 
 Offene Einladungen belegen schon einen Platz. So können auch zwei gleichzeitige Zusagen die Grenze nicht überschreiten.

@@ -262,6 +262,8 @@ Teilen, vergleichen und gegeneinander antreten.
 - [ ] **6.16 · Leandro · Datenschutz und Grenzen.** Kurze Datenschutzseite, Speichergrenze je Konto, Bremse für mehrere Nutzer. *Braucht: 6.14, 6.15*
   - Prüfen: Verbrauch je Konto gemessen. Der Text nennt jeden Dienst, der Daten bekommt.
   - Geändert am 28.12.2026: Die App bleibt privat und nur für Freunde, deshalb kein Impressum und keine lange Datenschutzerklärung (`docs/decisions.md`).
+  - Dazugekommen am 28.12.2026: **Nur Leandro und Justin laden ein.** Gebaut ist es seit 6.14 für alle. Zu ändern: die Regel fürs Anlegen in `invite_codes` in einer neuen Datenbankdatei, „Jemanden einladen“ auf `/konto`, `/wir/freunde` und `/konto/einladen`. Wer einladen darf, steht nur in der Datenbank und wird dort von Hand eingetragen, nie im Code, denn das Repo ist öffentlich. Muss fertig sein, bevor `REGISTRIERUNG` auf `offen` steht.
+  - Prüfen: Ein drittes Konto kann keinen Code anlegen, auch nicht direkt an der App vorbei, und sich nicht selbst zum Einladen berechtigen.
   - Aus der Prüfung von 6.10: Es gibt noch keine Höchstzahl an Gruppen und offenen Einladungen je Person.
 - [ ] **6.17 · Beide · Freischaltung.** Rechtliche Prüfung (die Fragen stehen in `SPEC-freunde-gruppen.md` unter „Offen“), Tarife, Überwachung, Startliste. Danach das erste fremde Konto. *Braucht: 6.2, 6.13, 6.16*
   - Prüfen: Alle Punkte unter „Fertig, wenn“ in `SPEC-freunde-gruppen.md` sind erfüllt.
