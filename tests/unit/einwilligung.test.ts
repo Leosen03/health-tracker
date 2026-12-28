@@ -22,9 +22,9 @@ test.each(["offen", "zu"].flatMap((value) => missing.map((metadata) => [value, m
   vi.stubEnv("REGISTRIERUNG", value);
   state.metadata = metadata;
   await expect(requirePerson()).rejects.toThrow("weiter zu /einwilligung");
-  expect(await requirePerson({ withoutConsent: true })).toMatchObject({ id: "a", consent: false });
+  expect(await requirePerson({ withoutConsent: true })).toMatchObject({ id: "a", consent: false, marked: Boolean(metadata?.consent) });
   state.metadata = { consent: CONSENT_VERSION };
-  expect(await requirePerson()).toMatchObject({ id: "a", consent: true });
+  expect(await requirePerson()).toMatchObject({ id: "a", consent: true, marked: true });
 });
 
 // Bis zur Freischaltung gibt es in health-echt die Tabelle dafür vielleicht noch nicht. Fragte die App trotzdem, käme niemand mehr an seine Werte.

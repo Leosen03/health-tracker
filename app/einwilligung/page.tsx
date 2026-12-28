@@ -10,9 +10,10 @@ import { SignOut } from "../../mitteilungen/abmelden";
 export const metadata: Metadata = { title: "Einwilligung – Health Tracker" };
 
 /** Entwurf, rechtlich noch nicht geprüft (6.17). Ändert sich der Inhalt, gehört eine neue Fassung in konto/einwilligung.ts. */
-export default async function ConsentPage() {
+export default async function ConsentPage({ searchParams }: PageProps<"/einwilligung">) {
   const { email, consent } = await requirePerson({ withoutConsent: true });
   if (consent) redirect("/");
+  const downloadFailed = (await searchParams).download === "fehler";
   return (
     <main className={styles.page}>
       <h1>Deine Einwilligung</h1>
@@ -28,6 +29,7 @@ export default async function ConsentPage() {
       <ConsentForm version={CONSENT_VERSION} />
       <h2>Nicht zustimmen</h2>
       <p>Dann bleibt die App für das Konto {email} geschlossen. Schon Gespeichertes kannst du mitnehmen oder löschen.</p>
+      {downloadFailed && <p id="download" className={styles.problem} role="alert">Das Herunterladen hat nicht geklappt. Versuch es später noch einmal.</p>}
       <ul className={styles.choices}>
         <li><a href="/konto/export">Daten herunterladen</a></li>
         <li><Link href="/konto/loeschen">Alle Daten löschen</Link></li>

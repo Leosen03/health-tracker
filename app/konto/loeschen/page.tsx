@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isConsentRequired } from "../../../konto/einwilligung";
 import { DeleteForm } from "../../../konto/daten-loeschen";
 import styles from "../../../konto/einstellungen.module.css";
 import { requirePerson } from "../../../konto/sitzung";
@@ -24,7 +25,7 @@ export default async function DeletePage() {
             <li>alle Übertragungen</li>
             <li>deine gewählte Uhr und die Auswahl für „Heute“</li>
             <li>deine Erinnerung und die Geräte dafür</li>
-            <li>deine Einladungscodes und deine Einwilligung, danach fragt die App neu danach</li>
+            {isConsentRequired() && <li>deine Einladungscodes und deine Einwilligung, danach fragt die App neu danach</li>}
             <li>alle Schlüssel und Lesezugänge, danach kann nichts mehr senden und kein Programm mehr lesen</li>
           </ul>
         </Card>

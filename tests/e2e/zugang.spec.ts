@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Browser, type Page, expect, test } from "@playwright/test";
-import { agree, expectReadable, problem, signIn } from "../support/konto";
+import { agree, expectReadable, problem, setBroken, signIn } from "../support/konto";
 
 const PASSWORD = "richtiges-passwort";
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
@@ -9,11 +9,11 @@ const linkField = (page: Page) => page.getByLabel("Link mit deinem neuen Code");
 /** Erstellt mit einem eigenen Konto einen Code. */
 async function invite(browser: Browser, baseURL: string | undefined) {
   const page = await (await browser.newContext({ baseURL })).newPage();
-  await signIn(page);
+  const email = await signIn(page);
   await page.getByRole("link", { name: "Jemanden einladen" }).click();
   await page.getByRole("button", { name: "Code erstellen" }).click();
   await expect(linkField(page)).toHaveValue(/\/registrieren#([0-9A-Z]{4}-){4}[0-9A-Z]{4}$/);
-  return { page, link: await linkField(page).inputValue() };
+  return { page, email, link: await linkField(page).inputValue() };
 }
 
 async function fill(page: Page, email: string, password = PASSWORD) {
@@ -70,7 +70,7 @@ test("einladen, registrieren, zustimmen: danach geht die App, und der Code ist v
 
 test("nach einem Fehler bleibt alles Eingetippte stehen, und der Code gilt noch", async ({ page, browser, baseURL }) => {
   const host = await invite(browser, baseURL);
-  const taken = await signIn(host.page);
+  const taken = host.email;
   await page.goto(host.link);
   await fill(page, taken);
   await expect(problem(page)).toHaveText("Mit dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich damit an.");
@@ -117,6 +117,14 @@ test("ohne Einwilligung gehen nur Herunterladen, Löschen und Abmelden", async (
   await expect(page.getByText(email)).toBeVisible();
   await page.getByRole("button", { name: "Abmelden" }).click();
   await expect(heading(page, "Anmelden")).toBeVisible();
+});
+
+test("auch ohne Einwilligung wird ein gescheitertes Herunterladen erklärt", async ({ page, request }) => {
+  const email = await signInNew(page);
+  await setBroken(request, email, "daten");
+  await page.getByRole("link", { name: "Daten herunterladen" }).click();
+  await expect(problem(page)).toHaveText("Das Herunterladen hat nicht geklappt. Versuch es später noch einmal.");
+  await expect(problem(page)).toBeInViewport();
 });
 
 test("ein Häkchen allein reicht nicht", async ({ page }) => {

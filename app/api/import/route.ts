@@ -3,6 +3,7 @@ import { StorageError } from "../../../empfang/speichern";
 import { PACKET } from "../../../import/paket";
 import { TIME_ZONE } from "../../../import/rechnen";
 import { saveImport, saveNights } from "../../../import/speichern";
+import { hasConsent } from "../../../konto/einwilligung";
 import { getAuthClient } from "../../../konto/sitzung";
 import { answerInTime } from "../../../konto/supabase";
 
@@ -16,8 +17,10 @@ const CONTRACT_LIMIT = 500;
 export async function POST(request: Request) {
   try {
     const supabase = await getAuthClient();
-    const personId = (await answerInTime(supabase.auth.getClaims())).data?.claims.sub;
-    if (!personId) return reply(401, { error: "Nicht angemeldet." });
+    const claims = (await answerInTime(supabase.auth.getClaims())).data?.claims;
+    if (!claims) return reply(401, { error: "Nicht angemeldet." });
+    if (!hasConsent(claims.app_metadata)) return reply(403, { error: "Die Einwilligung fehlt." });
+    const personId = claims.sub;
 
     const text = await request.text();
     if (text.length > 1_000_000) return reply(413, { error: "Das Paket ist zu groß." });

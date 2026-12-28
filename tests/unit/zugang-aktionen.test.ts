@@ -15,12 +15,12 @@ const FAILED = "Das hat nicht geklappt. Versuch es später noch einmal.";
 const INVALID = "Dieser Code gilt nicht oder nicht mehr. Hast du dich damit schon registriert? Dann melde dich an.";
 
 type Admin = (path: string, method: string, body: Record<string, unknown>) => Response | Promise<Response>;
-const state = vi.hoisted(() => ({ person: "", db: undefined as unknown as PGlite, broken: false, signIn: (): Response => Response.json({}), refreshed: 0 }));
+const state = vi.hoisted(() => ({ person: "", marked: false, db: undefined as unknown as PGlite, broken: false, signIn: (): Response => Response.json({}), refreshed: 0 }));
 vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("../../konto/sitzung", () => ({
   requirePerson: async () => {
     if (!state.person) throw Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/anmelden;307;" });
-    return { id: state.person, email: "a@example.test", consent: true };
+    return { id: state.person, email: "a@example.test", consent: true, marked: state.marked };
   },
   getAuthClient: async () => {
     const client = createClient("http://localhost:1", "sb_publishable_test", {
@@ -73,7 +73,7 @@ beforeAll(async () => {
 afterAll(() => state.db.close());
 beforeEach(async () => {
   await state.db.exec("truncate public.invite_codes, public.consents, auth.users");
-  Object.assign(state, { person: PERSON_A, broken: false, signIn: session, refreshed: 0 });
+  Object.assign(state, { person: PERSON_A, marked: false, broken: false, signIn: session, refreshed: 0 });
   admin = () => Response.json({ id: PERSON_B });
   logged.length = 0;
   calls.length = 0;
@@ -278,11 +278,19 @@ describe("Einwilligung", () => {
     expect(calls).toEqual([{ path: `users/${PERSON_A}`, method: "PUT", body: { app_metadata: { consent: null } } }]);
   });
 
-  test("vor der Freischaltung löscht es, ohne die Verwaltung der Konten anzusprechen", async () => {
+  test("vor der Freischaltung löscht es wie bisher, ohne Verwaltung der Konten und ohne neue Anmeldung", async () => {
     vi.stubEnv("REGISTRIERUNG", "");
     admin = () => refused(503, "unexpected_failure");
     expect(await deleteData(form({ word: "löschen" }))).toEqual({ done: true });
     expect(calls).toEqual([]);
+    expect(state.refreshed).toBe(0);
+  });
+
+  test("ein Vermerk von früher verschwindet beim Löschen auch, wenn die App gerade nicht danach fragt", async () => {
+    vi.stubEnv("REGISTRIERUNG", "");
+    state.marked = true;
+    expect(await deleteData(form({ word: "löschen" }))).toEqual({ done: true });
+    expect(calls).toEqual([{ path: `users/${PERSON_A}`, method: "PUT", body: { app_metadata: { consent: null } } }]);
   });
 
   test("scheitert das Löschen, ist noch alles da", async () => {

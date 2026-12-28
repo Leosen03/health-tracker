@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { CONSENT_VERSION, isConsentRequired } from "./einwilligung";
+import { hasConsent } from "./einwilligung";
 import { answerInTime, createAuthClient } from "./supabase";
 
 export async function getAuthClient() {
@@ -22,7 +22,9 @@ async function getPerson() {
   const supabase = await getAuthClient();
   // getClaims prüft die Echtheit des Tokens, getSession täte das nicht. Bei einer Störung erscheint app/error.tsx.
   const claims = (await answerInTime(supabase.auth.getClaims())).data?.claims;
-  return claims ? { id: claims.sub, email: claims.email ?? "", consent: !isConsentRequired() || claims.app_metadata?.consent === CONSENT_VERSION } : null;
+  if (!claims) return null;
+  // `marked`: In der Anmeldung steht irgendein Vermerk, auch ein veralteter.
+  return { id: claims.sub, email: claims.email ?? "", consent: hasConsent(claims.app_metadata), marked: Boolean(claims.app_metadata?.consent) };
 }
 
 /**

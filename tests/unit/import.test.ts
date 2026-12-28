@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { POST } from "../../app/api/import/route";
+import { CONSENT_VERSION } from "../../konto/einwilligung";
 import { createDatabase, supabaseFetch } from "../support/supabase";
 
 // Erfundene Personen und Werte, nur für diese Tests.
@@ -61,6 +62,18 @@ test("ohne Anmeldung oder mit einem anderen Konto wird nichts gespeichert", asyn
   session.claims = null;
   expect((await send({ person: PERSON_A, values: [steps(8000)] })).status).toBe(401);
   expect(await stored()).toEqual([]);
+});
+
+// Ein offener Tab könnte sonst nach „Alle Daten löschen“ einfach weiter speichern.
+test.each(["offen", "zu"])("ohne aktuelle Einwilligung wird nichts gespeichert: REGISTRIERUNG=%s", async (value) => {
+  vi.stubEnv("REGISTRIERUNG", value);
+  for (const app_metadata of [undefined, {}, { consent: "2026-01-01" }]) {
+    session.claims = { sub: PERSON_A, app_metadata };
+    expect((await send({ person: PERSON_A, values: [steps(8000)] })).status).toBe(403);
+  }
+  expect(await stored()).toEqual([]);
+  session.claims = { sub: PERSON_A, app_metadata: { consent: CONSENT_VERSION } };
+  expect((await send({ person: PERSON_A, values: [steps(8000)] })).status).toBe(200);
 });
 
 test("nimmt große Pakete an und bei doppelten Tagen den letzten Wert", async () => {
