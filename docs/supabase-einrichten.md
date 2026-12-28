@@ -441,6 +441,14 @@ select (select count(*) from pg_class where oid in ('public.groups'::regclass, '
 
 **In einem neuen Projekt kommen danach nur noch die Dateien aus den Abschnitten 28 und 29.** Die Dateien aus den Abschnitten 22 und 23 legen „Herunterladen“ und „Löschen“ neu an, danach fehlten dort Trainings, Trainingspläne, eigene Übungen, Profil, Freunde, Gruppen, Einwilligung und Einladungscodes. Ist das doch passiert, die letzten Blöcke ab `do $do$` aus `20270110000000_trainings.sql`, `20270111000000_trainingsplaene.sql`, `20270112000000_eigene_uebungen_startseite.sql`, `20270113000000_freunde.sql`, `20270114000000_gruppen.sql` und, falls Abschnitt 29 schon erledigt ist, `20270116000000_zugang.sql` in dieser Reihenfolge noch einmal ausführen. Lief die aus Abschnitt 28 schon einmal, sie zum Schluss ganz wiederholen. Alle lassen sich gefahrlos wiederholen.
 
+**Gleichzeitige Zugriffe, am 28.12.2026 in `health-test` ausprobiert.** Zwei SQL-Fenster, erfundene Personen, danach gelöscht. Das erste Fenster hielt seinen Befehl jeweils 12 bis 15 Sekunden offen, das zweite wartete so lange:
+
+| Zuerst | Währenddessen | Ergebnis |
+|---|---|---|
+| X fragt Y an: `asked` | Y fragt X an: `friends` | Eine angenommene Freundschaft |
+| X fragt Z an: `asked` | Z löscht alle Daten | Profil und Anfrage sind weg |
+| Z löscht alle Daten | Y fragt Z an: `gone` | Keine Anfrage gespeichert |
+
 An der Sicherung ändert sich nichts. Gruppen stehen absichtlich nicht darin, sonst machte das Zurückspielen einen Austritt rückgängig.
 
 ## Nach Stufe 0
