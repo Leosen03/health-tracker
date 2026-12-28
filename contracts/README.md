@@ -29,7 +29,10 @@ Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Quelle 
 | `habit_checks` | Ein Haken pro Gewohnheit und Tag | Person, Gewohnheit, Tag |
 | `entry_fields` | Eigene Felder für das Tagebuch: Name und Art (Zahl oder Ja/Nein) | Eigene Kennung |
 | `sync_runs` | Jede Übertragung mit Zeit und Ergebnis | Eigene Kennung |
-| `shares` | Wer wem welchen Wert zeigt | Person, Empfänger, Messwert |
+| `profiles` | Benutzername und Bild | Person |
+| `friendships` | Freundschaft oder offene Anfrage | Beide Personen |
+| `groups` | Gruppe mit Name und den vereinbarten Messwerten | Eigene Kennung |
+| `group_members` | Mitglieder und Eingeladene, zusammen höchstens vier | Gruppe, Person |
 
 Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stufe dazu.
 
@@ -49,7 +52,7 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 - **Zeit:** Zeitpunkte in UTC, dazu die Zeitzone als Name (`Europe/Berlin`). Ein Tag richtet sich nach dem Ort, an dem man war. Bekannte Grenze: Der Kurzbefehl kennt nur die aktuelle Zeitzone. Füllt er nach einer Reise ältere Tage auf, können Werte am falschen Tag landen.
 - **Fehlende Werte** werden weggelassen, nie als 0 gesendet. Deshalb beginnen die erlaubten Bereiche über 0.
 - **Quelle:** Jeder Wert merkt sich seine Quelle: `apple`, `garmin` oder `manual` (von Hand).
-- **Zwei Quellen, ein Wert:** Beide bleiben gespeichert. Anzeige und Auswertung nehmen `manual` vor der Uhr. Diese Auswahl steht an genau einer Stelle im Code.
+- **Zwei Quellen, ein Wert:** Beide bleiben gespeichert. Anzeige und Auswertung nehmen `manual` vor der Uhr. Diese Auswahl steht an zwei Stellen, in `heute/werte.ts` und für den Vergleich in der Gruppe in der Datenbank (`compare_group`). Ein Test hält beide gleich.
 - **Nicht verfügbar:** Was Garmin nicht liefert, wird nicht gespeichert, nicht geschätzt und in der App so benannt.
 
 ## Empfang
