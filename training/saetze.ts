@@ -16,11 +16,11 @@ export function lastSets(workouts: Workout[], exercise: string): DoneSet[] {
 export const isReady = (last: DoneSet[], { sets, to }: PlanItem) => last.length >= sets && last.every(({ reps }) => reps !== undefined && reps >= to);
 
 /** Womit der gerade geschaffte Satz vorausgefüllt ist: wie beim letzten Mal, oder wie eben, wenn das Gewicht heute ein anderes ist. */
-function suggest(before: Session["log"], step: Step, steps: Step[], item: PlanItem, last: DoneSet[], load?: number) {
+function suggest(before: Session["log"], step: Step, steps: Step[], item: PlanItem, last: DoneSet[], load?: number, aim = item.from) {
   const same = last.find(({ set }) => set === step.set) ?? last.at(-1);
   const previous = before.findLast((entry) => steps[entry.step]!.item === step.item);
-  // Mit einem neuen Gewicht beginnt es wieder bei der unteren Zahl. Danach gilt, was eben eingetragen wurde.
-  if (load !== undefined) return { reps: item.from, weight: previous?.weight ?? load };
+  // Mit einem neuen Gewicht gilt die berechnete Zahl, sonst die untere. Danach gilt, was eben eingetragen wurde.
+  if (load !== undefined) return { reps: aim, weight: previous?.weight ?? load };
   const reps = same?.reps ?? item.from;
   if (!isWeighted(step.exercise)) return { reps };
   const thenWeight = previous && last.find(({ set }) => set === steps[previous.step]!.set)?.weight;
@@ -34,7 +34,7 @@ export function fill(session: Session, steps: Step[], items: PlanItem[], workout
   const log: Session["log"] = [];
   for (const entry of session.log) {
     const step = steps[entry.step]!;
-    log.push(step.seconds || entry.reps !== undefined ? entry : { ...entry, ...suggest(log, step, steps, items[step.item]!, lastSets(workouts, step.exercise), session.loads?.[step.exercise]) });
+    log.push(step.seconds || entry.reps !== undefined ? entry : { ...entry, ...suggest(log, step, steps, items[step.item]!, lastSets(workouts, step.exercise), session.loads?.[step.exercise], session.aims?.[step.exercise]) });
   }
   return { ...session, log };
 }

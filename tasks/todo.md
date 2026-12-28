@@ -173,6 +173,7 @@ Trainings planen, erfassen und mit der Erholung verbinden. Läuft gleichzeitig m
   - Die Tabelle steht in `health-test` und `health-echt`. Offen: Test auf dem iPhone, Puls von der Apple Watch.
 - [ ] **4.3 · Justin · Fortschritt.** Bestleistungen, geschätztes Maximum, Volumen pro Muskelgruppe. *Braucht: 4.2*
   - Stand 27.12.2026, Wunsch von Leandro: Fortschritt je Übung über 90 oder 365 Tage mit geschätztem Maximum, bewegtes Gewicht pro Woche, Empfehlung fürs nächste Gewicht und Kacheln auf der Trainingsseite. Gebaut und automatisch getestet. Offen: Bestleistungen und Volumen pro Muskelgruppe über die Zeit, Test auf dem iPhone, Justin prüft.
+  - Stand 28.12.2026, Wunsch von Leandro: „Nächstes Mal“ nennt neben dem Gewicht auch Sätze und berechnete Wiederholungen, zum Beispiel „65 kg, 5 kg mehr, 3 × 8 Wdh.“. Das gilt für die Kachel, die Seite der Übung und das laufende Training. Gebaut und automatisch getestet. Offen: Test auf dem iPhone, Justin prüft.
 - [ ] **4.4 · Justin · Belastung und Strecken.** Wochenbelastung neben der Erholung, Laufstrecken aus dem Import. *Braucht: 4.3, 2.1*
 - [ ] **4.5 · Leandro · Eigene Übungen.** Übungen ohne Bild selbst anlegen und wie alle anderen benutzen. *Braucht: 4.1*
   - Stand 27.12.2026, Wunsch von Leandro: Gebaut und automatisch getestet. Anlegen geht in der Übungsliste und im Baukasten. Umbenennen und ausblenden geht auf der Seite der Übung. Braucht dieselbe SQL-Datei wie 1.14.

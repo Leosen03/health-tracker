@@ -9,7 +9,9 @@ export type Entry = { step: number; work: number; rest: number; reps?: number; w
 /** Zeiten in Millisekunden. `since` ist der Beginn des Abschnitts, Unterbrechungen verschieben ihn. */
 export type Session = { at: number; phase: "work" | "rest" | "done"; since: number; extra: number; started: number; ended?: number; paused?: number; log: Entry[];
   /** Empfohlene Gewichte, die heute angenommen wurden, je Übung. */
-  loads?: Record<string, number> };
+  loads?: Record<string, number>;
+  /** Die dazu berechneten Wiederholungen je Satz. Fehlen bei Trainings, die vor dieser Angabe begonnen haben. */
+  aims?: Record<string, number> };
 
 /** Zeit zum Umbauen, wenn der Plan zwischen zwei Übungen keine Pause nennt, und zum Seitenwechsel. */
 const CHANGE = 15, TURN = 6;
