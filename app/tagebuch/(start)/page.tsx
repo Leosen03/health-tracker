@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { requirePerson } from "../../konto/sitzung";
-import { typicalTimes } from "../../schlaf/phasen";
-import { getPhaseNights } from "../../schlaf/werte";
-import { PAGE, getCaffeine, getEntries, getFields } from "../../tagebuch/daten";
-import { EntryForm } from "../../tagebuch/formular";
-import { courseOf } from "../../tagebuch/koffein";
-import { EntryList, EntryPages } from "../../tagebuch/liste";
-import { CaffeineCourse } from "../../tagebuch/verlauf";
-import { Actions, ButtonLink, Page, Section } from "../../ui/bausteine";
+import { requirePerson } from "../../../konto/sitzung";
+import { typicalTimes } from "../../../schlaf/phasen";
+import { getPhaseNights } from "../../../schlaf/werte";
+import { PAGE, getCaffeine, getEntries, getFields } from "../../../tagebuch/daten";
+import { EntryForm } from "../../../tagebuch/formular";
+import { courseOf } from "../../../tagebuch/koffein";
+import { EntryList, EntryPages } from "../../../tagebuch/liste";
+import { CaffeineCourse } from "../../../tagebuch/verlauf";
+import { Actions, ButtonLink, Page, Section } from "../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Tagebuch – Health Tracker" };
 

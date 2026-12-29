@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getCircle } from "../../../freunde/daten";
 import { NEEDS_NAME, Overview } from "../../../freunde/uebersicht";
-import { RefreshOnReturn } from "../../../heute/aktualisieren";
 import { requirePerson } from "../../../konto/sitzung";
 import { mayInvite } from "../../../konto/zugang";
 import { List, Page, Row, Section } from "../../../ui/bausteine";
@@ -13,7 +12,6 @@ export default async function FriendsPage() {
   const [circle, inviting] = await Promise.all([getCircle(), mayInvite()]);
   return (
     <Page title="Freunde" back={{ href: "/wir", name: "Wir" }} intro={circle.profile ? undefined : NEEDS_NAME}>
-      <RefreshOnReturn />
       <Overview circle={circle} />
       {inviting && (
         <Section title="Noch nicht dabei?">
