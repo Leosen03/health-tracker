@@ -53,7 +53,8 @@ test("über Trends hin und zurück, die Kachel nennt keine Stufe mehr", async ({
   await link.click();
   await expect(page.getByRole("heading", { level: 1, name: "Schlaf" })).toBeVisible();
   await page.getByRole("link", { name: "Zurück zu Trends" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Trends" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  await expect(page).toHaveURL("/trends");
 });
 
 test("ein neues Konto sieht keine erfundenen Werte", async ({ page }) => {

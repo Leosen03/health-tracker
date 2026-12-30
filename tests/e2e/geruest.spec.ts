@@ -1,20 +1,22 @@
 import { type Page, expect, test } from "@playwright/test";
-import { areas, moduleHref } from "../../ui/bereiche";
+import { areaHref, areas, moduleHref } from "../../ui/bereiche";
 import { contrast } from "../support/contrast";
 import { expectReadable, signIn } from "../support/konto";
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Bereiche" });
 const tab = (page: Page, name: string) => nav(page).getByRole("link", { name, exact: true });
+const view = (page: Page, name: string) => page.getByRole("navigation", { name: "Ansichten" }).getByRole("link", { name, exact: true });
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const account = (page: Page) => page.getByRole("link", { name: "Konto", exact: true });
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const modulePages = areas.flatMap((area) => area.modules.filter(({ href }) => !href).map((module) => ({ area, module, path: moduleHref(area, module) })));
+const tabs = areas.flatMap((area) => area.tabs.map((tab) => ({ area, tab })));
+const modulePages = tabs.flatMap(({ area, tab }) => tab.modules.filter(({ href }) => !href).map((module) => ({ area, tab, module, path: moduleHref(tab, module) })));
 
 /** Die größte Schrift aus den Bedienungshilfen des iPhones macht aus 16 Punkten 51. */
 const LARGEST = "html { font-size: 51px !important; }";
 
 test("alle Bereiche und Module brauchen eine Anmeldung", async ({ request }) => {
-  for (const path of [...areas.map(({ href }) => href), ...modulePages.map(({ path }) => path)]) {
+  for (const path of [...tabs.map(({ tab }) => tab.href), "/eintragen", ...modulePages.map(({ path }) => path)]) {
     const answer = await request.get(path);
     expect(answer.url(), path).toMatch(/\/anmelden$/);
   }
@@ -24,11 +26,11 @@ test("alle fünf Bereiche sind erreichbar, und man sieht, wo man ist", async ({ 
   await signIn(page);
   await expect(nav(page).getByRole("link")).toHaveCount(5);
   await expect(nav(page).locator("[aria-current]")).toHaveCount(0);
-  for (const { name, href } of [...areas, areas[0]!]) {
+  for (const area of [...areas, areas[0]!]) {
+    const { name } = area;
     await tab(page, name).click();
     await expect(title(page, name)).toBeVisible();
-    await expect(page).toHaveURL(href);
-    await expect(page).toHaveTitle(`${name} – Health Tracker`);
+    await expect(page).toHaveURL(areaHref(area));
     await expect(tab(page, name)).toHaveAttribute("aria-current", "page");
     await expect(nav(page).locator("[aria-current]")).toHaveCount(1);
   }
@@ -36,9 +38,89 @@ test("alle fünf Bereiche sind erreichbar, und man sieht, wo man ist", async ({ 
   await expect(title(page, "Konto")).toBeVisible();
 });
 
+test("jeder Tab ist mit einem Tipp erreichbar und markiert, das Fenster heißt wie er", async ({ page }) => {
+  await signIn(page);
+  for (const area of areas.filter(({ tabs }) => tabs.length > 1)) {
+    await tab(page, area.name).click();
+    for (const { name, href } of [...area.tabs, area.tabs[0]]) {
+      await view(page, name).click();
+      await expect(page).toHaveURL(href);
+      await expect(title(page, area.name)).toBeVisible();
+      await expect(view(page, name)).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("navigation", { name: "Ansichten" }).locator("[aria-current]")).toHaveCount(1);
+      await expect(tab(page, area.name)).toHaveAttribute("aria-current", "page");
+      await expect(page).toHaveTitle(`${name === "Übersicht" ? area.name : name} – Health Tracker`);
+    }
+  }
+  await tab(page, "Wir").click();
+  await expect(title(page, "Wir")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Ansichten" })).toHaveCount(0);
+});
+
+test("die Tabs bleiben beim Scrollen oben stehen, und auf jeder Seite an derselben Stelle", async ({ page }) => {
+  await signIn(page);
+  for (const { name, tabs } of areas.filter(({ tabs }) => tabs.length > 1)) {
+    const heights = [];
+    for (const { href } of tabs) {
+      await page.goto(href);
+      // Wenn die Werte den Platzhalter ersetzen, sind die Tabs für einen Moment weg.
+      await expect(page.getByText("Lädt", { exact: true })).toHaveCount(0);
+      heights.push((await view(page, tabs[0].name).boundingBox())!.y);
+    }
+    expect(Math.max(...heights) - Math.min(...heights), name).toBeLessThan(1);
+  }
+  await page.goto("/trends");
+  await expect(page.locator("nav[data-stuck]")).toHaveCount(0);
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 420 });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(title(page, "Heute")).not.toBeInViewport();
+  await expect(view(page, "Übersicht")).toBeInViewport({ ratio: 1 });
+  // Am PC liegt die Leiste der Bereiche oben. Die Tabs kleben darunter, nicht dahinter.
+  const [bar, strip] = [(await nav(page).boundingBox())!, (await view(page, "Übersicht").boundingBox())!];
+  await expect(page.locator("nav[data-stuck]")).toHaveCount(1);
+  if (bar.y < 100) expect(strip.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  await view(page, "Übersicht").click();
+  await expect(page).toHaveURL("/");
+});
+
+test("Sprungziele und Fokus landen nicht hinter den Tabs", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/trends");
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 420 });
+  await expect(view(page, "Trends")).toBeVisible();
+  const gap = () => page.evaluate(() => {
+    const target = document.querySelector("main section:last-of-type")!;
+    // Platz darunter, damit der Browser das Ziel wirklich bis nach oben holt.
+    document.body.style.paddingBottom = "1000px";
+    target.scrollIntoView({ block: "start", behavior: "instant" });
+    return target.getBoundingClientRect().top - document.querySelector("nav[aria-label=Ansichten]")!.getBoundingClientRect().bottom;
+  });
+  expect(await gap()).toBeGreaterThanOrEqual(0);
+});
+
+test("mit der Tastatur bleibt der Fokus beim Wechseln auf dem Tab", async ({ page }) => {
+  await signIn(page);
+  // Vorher wäre Enter ein gewöhnlicher Seitenaufruf.
+  await page.goto("/tagebuch", { waitUntil: "networkidle" });
+  for (const name of ["Gewohnheiten", "Atemübung", "Tagebuch"]) {
+    await view(page, name).focus();
+    await page.keyboard.press("Enter");
+    await expect(view(page, name)).toHaveAttribute("aria-current", "page");
+    await expect(page.getByText("Lädt", { exact: true })).toHaveCount(0);
+    await expect(view(page, name)).toBeFocused();
+  }
+});
+
+test("die alte Seite „Eintragen“ führt zum Tagebuch", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/eintragen");
+  await expect(page).toHaveURL("/tagebuch");
+  await expect(title(page, "Einträge")).toBeVisible();
+});
+
 test("nach dem Zurückgehen ist kein falscher Bereich markiert", async ({ page }) => {
   await page.goto("/bausteine");
-  await tab(page, "Trends").click();
+  await tab(page, "Einträge").click();
   await expect(title(page, "Anmelden")).toBeVisible();
   await page.goBack();
   await expect(title(page, "Bausteine")).toBeVisible();
@@ -65,36 +147,24 @@ test("nur mit der Tastatur: direkt zum Inhalt und in jeden Bereich", async ({ pa
   }
 });
 
-for (const { area, module, path } of modulePages) {
+for (const { area, tab: from, module, path } of modulePages) {
   test(`Modul ${module.name}: hin und zurück`, async ({ page }) => {
     await signIn(page);
-    await page.goto(area.href);
+    await page.goto(from.href);
     await page.getByRole("main").getByRole("link", { name: module.name }).click();
     await expect(title(page, module.name)).toBeVisible();
     await expect(page).toHaveURL(path);
     await expect(tab(page, area.name)).toHaveAttribute("aria-current", "page");
     for (const point of module.points) await expect(page.getByText(point, { exact: true })).toBeVisible();
-    await page.getByRole("link", { name: `Zurück zu ${area.name}` }).click();
+    await page.getByRole("link", { name: `Zurück zu ${from.name}` }).click();
     await expect(title(page, area.name)).toBeVisible();
+    await expect(page).toHaveURL(from.href);
   });
 }
 
-test("fertige Module öffnen sich über ihre Kachel, der Bereich bleibt markiert", async ({ page }) => {
-  await signIn(page);
-  for (const [name, path] of [["Tagebuch", "/tagebuch"], ["Atemübung", "/eintragen/atemuebung"], ["Ernährung", "/eintragen/ernaehrung"]] as const) {
-    await page.goto("/eintragen");
-    const tile = page.getByRole("main").getByRole("link", { name, exact: true });
-    await expect(tile).not.toContainText("Stufe");
-    await tile.click();
-    await expect(title(page, name)).toBeVisible();
-    await expect(page).toHaveURL(path);
-    await expect(tab(page, "Eintragen")).toHaveAttribute("aria-current", "page");
-  }
-});
-
 test("unbekannte Adressen führen zurück in die App", async ({ page }) => {
   await signIn(page);
-  for (const path of ["/gibt-es-nicht", "/trends/gibt-es-nicht"]) {
+  for (const path of ["/gibt-es-nicht", "/trends/gibt-es-nicht", "/labor"]) {
     expect((await page.goto(path))!.status()).toBe(404);
     await expect(title(page, "Seite nicht gefunden")).toBeVisible();
   }
@@ -106,9 +176,12 @@ test("die Leiste bleibt sichtbar und verdeckt nichts", async ({ page }) => {
   await signIn(page);
   for (const path of ["/", "/trends", "/konto", "/trends/herz", "/trends/jahresrueckblick"]) {
     await page.goto(path);
-    const top = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-    const bar = (await nav(page).boundingBox())!;
-    expect(bar.y + bar.height <= top.y || bar.y >= top.y + top.height, path).toBe(true);
+    // Der Titel wird mit den Werten noch einmal neu gezeichnet. Mitten im Tausch lässt er sich nicht messen, dann kurz darauf noch einmal.
+    await expect(async () => {
+      const top = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+      const bar = (await nav(page).boundingBox())!;
+      expect(bar.y + bar.height <= top.y || bar.y >= top.y + top.height, path).toBe(true);
+    }).toPass({ timeout: 5_000 });
     // Werte ersetzen ihre Platzhalter erst nach dem Laden. Wird die Seite dabei länger, noch einmal ans Ende scrollen.
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -141,7 +214,7 @@ for (const width of [320, 393, 832, 1280]) {
   test(`größte Schrift bei ${width} Punkten Breite: nichts ragt heraus`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await signIn(page);
-    for (const path of [...areas.map(({ href }) => href), "/eintragen/gewohnheiten", "/labor/zusammenhaenge"]) {
+    for (const path of [...tabs.map(({ tab }) => tab.href), "/trends/jahresrueckblick"]) {
       await page.goto(path);
       await page.addStyleTag({ content: LARGEST });
       expect(await overflow(page), path).toBeLessThanOrEqual(0);
@@ -150,6 +223,7 @@ for (const width of [320, 393, 832, 1280]) {
         const cut = await tab(page, name).evaluate((link) => [link, ...link.querySelectorAll("*")].some((part) => part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).display !== "inline"));
         expect(cut, `${path}: ${name} ist abgeschnitten`).toBe(false);
       }
+      for (const link of await page.getByRole("navigation", { name: "Ansichten" }).getByRole("link").all()) await expect(link).toBeInViewport({ ratio: 0.99 });
     }
   });
 }
@@ -159,7 +233,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 320, height: 568 });
     await signIn(page);
-    for (const path of ["/trends", "/eintragen", "/labor", "/wir", "/trends/herz", "/trends/jahresrueckblick", "/gibt-es-nicht"]) {
+    for (const path of ["/trends", "/eintragen/atemuebung", "/wir", "/trends/herz", "/trends/jahresrueckblick", "/gibt-es-nicht"]) {
       await page.goto(path);
       // Werte ersetzen ihre Platzhalter erst nach dem Laden.
       await expect(page.getByRole("main").getByText("Lädt", { exact: true })).toHaveCount(0);
@@ -197,21 +271,21 @@ test("lädt ohne Fehler in der Konsole", async ({ page }) => {
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
   page.on("pageerror", (error) => errors.push(error.message));
   await signIn(page);
-  for (const { href, name } of areas) {
-    await page.goto(href, { waitUntil: "networkidle" });
-    await expect(title(page, name)).toBeVisible();
+  for (const { area, tab } of tabs) {
+    await page.goto(tab.href, { waitUntil: "networkidle" });
+    await expect(title(page, area.name)).toBeVisible();
   }
   expect(errors).toEqual([]);
 });
 
 test("wer von einem Bereich zum Anmelden geschickt wurde, kommt danach hinein", async ({ page }) => {
   await page.goto("/bausteine");
-  await tab(page, "Trends").click();
+  await tab(page, "Einträge").click();
   await expect(title(page, "Anmelden")).toBeVisible();
   await page.getByLabel("E-Mail").fill(`weiter-${Date.now()}-${Math.random()}@example.test`);
   await page.getByLabel("Passwort").fill("richtiges-passwort");
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await expect(title(page, "Heute")).toBeVisible();
-  await tab(page, "Trends").click();
-  await expect(title(page, "Trends")).toBeVisible();
+  await tab(page, "Einträge").click();
+  await expect(title(page, "Einträge")).toBeVisible();
 });

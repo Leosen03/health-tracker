@@ -1,13 +1,24 @@
 import Link from "next/link";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import styles from "./bausteine.module.css";
+import { tabAt } from "./bereiche";
 import { Button, type Look } from "./knopf";
 import { Icon, type IconName } from "./symbole";
+import { Tabs } from "./tabs";
 
-/** Kopf und Rand jeder Seite. `back` macht daraus eine Unterseite, `eyebrow` steht klein über dem Titel. */
-export function Page({ title, eyebrow, intro, back, badge, action, children }: {
-  title: string; eyebrow?: string; intro?: ReactNode; back?: { href: string; name: string }; badge?: { icon: IconName; color: string }; /** Steht rechts neben dem Titel. */ action?: ReactNode; children: ReactNode;
-}) {
+type Head = {
+  eyebrow?: string; intro?: ReactNode; back?: { href: string; name: string }; badge?: { icon: IconName; color: string };
+  /** Steht rechts neben dem Titel. */
+  action?: ReactNode; children: ReactNode;
+};
+
+/**
+ * Kopf und Rand jeder Seite. `back` macht daraus eine Unterseite, `eyebrow` steht klein über dem Titel.
+ * `tab` ist die Adresse eines Tabs: Dann heißt die Seite wie ihr Bereich, und darunter stehen seine Tabs.
+ */
+export function Page({ title, tab, eyebrow, intro, back, badge, action, children }: Head & ({ title: string; tab?: undefined } | { title?: undefined; tab: string })) {
+  const area = tab === undefined ? undefined : tabAt(tab).area;
+  const heading = <h1 className={styles.title}>{area?.name ?? title}</h1>;
   return (
     <main className={styles.page}>
       <div className={styles.toolbar}>
@@ -15,7 +26,8 @@ export function Page({ title, eyebrow, intro, back, badge, action, children }: {
         {eyebrow && <p>{eyebrow}</p>}
       </div>
       {badge && <Badge {...badge} large />}
-      {action ? <div className={styles.titleRow}><h1 className={styles.title}>{title}</h1>{action}</div> : <h1 className={styles.title}>{title}</h1>}
+      {action || area ? <div className={styles.titleRow}>{heading}{action}</div> : heading}
+      {area && area.tabs.length > 1 && <Tabs tabs={area.tabs} at={tab!} />}
       {intro && <p className={styles.intro}>{intro}</p>}
       {children}
     </main>

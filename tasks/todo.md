@@ -1,6 +1,6 @@
 # Aufgaben
 
-74 Aufgaben: 27 Justin, 41 Leandro, 6 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
+76 Aufgaben: 27 Justin, 43 Leandro, 6 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
@@ -277,6 +277,67 @@ Teilen, vergleichen und gegeneinander antreten.
 
 - [ ] **Stufe 6 bestanden**
 
+## Umbau: Neuer Aufbau
+
+Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ernährung und Trainingsübersicht. Siehe [Spezifikation](../SPEC-neuer-aufbau.md) und [Plan](plan-neuer-aufbau.md).
+
+**Stand 30.12.2026:** Von Leandro freigegeben, Block A ist gebaut. Er lässt alle Aufgaben bauen, auch die in Justins Ordnern. Fertige Blöcke führt er selbst zusammen, Justin sieht sie im Pull Request und kann auch danach widersprechen. Diese Aufgaben zählen nicht zur Roadmap der Stufen 0 bis 9. Für jede gilt zusätzlich: `npm run check` ist grün, Test auf dem iPhone, der andere prüft.
+
+**Block A: Navigation**
+
+- [ ] **U1 · Leandro · Leiste und Tabs.** Fünf neue Bereiche, Tabs oben, Weiterleitung von `/eintragen`, „Labor“ entfällt. *Braucht: nichts*
+  - Prüfen: Jede heutige Adresse führt noch zum richtigen Inhalt. Bereich und Tab sind auf jeder Seite richtig markiert, auch mit Tastatur und Screenreader. Ab 320 Pixel und bei größter Schrift läuft nichts über.
+  - Ordner: `ui`, `app`, `tests`.
+  - Stand 30.12.2026: Gebaut und automatisch getestet, auf dem Branch `l/u1-navigation`. „Rezepte“ und „Läufe“ erscheinen erst mit Block C und D, vorher führten die Tabs ins Leere. „Labor“ ist entfernt. Es fehlt der Test auf dem iPhone.
+- [ ] **U2 · Leandro · Texte und Wege.** Zurück-Links, Hinweise auf „Eintragen“, README und Entscheidung in `docs/decisions.md`. *Braucht: U1*
+  - Prüfen: „Eintragen“ steht nirgends mehr als Name eines Bereichs. Kein Zurück-Link führt über eine Weiterleitung.
+  - Stand 30.12.2026: Zurück-Links, Hinweise, README und Entscheidungen sind angepasst.
+- [ ] **Block A geprüft**
+  - Stand 30.12.2026: `pruefer` fand nichts Kritisches, seine Funde sind behoben. Offen sind der Test auf dem iPhone und Justins Blick darauf.
+  - Beim Zusammenführen klären: In `CLAUDE.md` steht noch der Ordner `labor`. Die Datei ändern wir nur gemeinsam.
+
+**Block B: Tagebuch**
+
+- [ ] **U3 · Leandro · Der Stand eines Tages.** Rechnet aus den Zeilen letzten Wert, Verlauf, Getränke und Summen. *Braucht: U1*
+  - Prüfen: Mehrere Stufen am Tag ergeben den letzten Wert mit Verlauf. Alte Einträge mit mehreren Werten in einer Zeile stimmen. Mitternacht, Zeitumstellung und andere Zeitzone sind getestet.
+- [ ] **U4 · Leandro · Sofort speichern.** Ein Speicherweg für alle Eingaben, dazu der Name des Getränks in der Datenbank. *Braucht: U3*
+  - Prüfen: Zweimal gesendet ergibt eine Zeile. Berichtigen innerhalb von zehn Minuten ändert die Zeile, danach entsteht eine neue. Ein fremdes Konto kommt an nichts. Herunterladen, Löschen, Sicherung und Lesezugang kennen den Namen.
+- [ ] **U5 · Leandro · Seite „Tagebuch“.** Der offene Tag, „Geändert“, letzte Tage, Ändern früherer Tage, passender Abend-Rückblick. *Braucht: U4*
+  - Prüfen: Morgens Kaffee, mittags Espresso, beide stehen ohne „Speichern“ im selben Tag. Um Mitternacht beginnt bei offener App ein leerer Tag. Ohne Internet steht „Noch nicht gespeichert“ da und verschwindet, sobald es wieder geht. Im Speicher des Browsers liegt nichts.
+- [ ] **Block B geprüft**, online
+
+**Block C: Ernährung**
+
+- [ ] **U6 · Leandro · Mahlzeiten.** Frühstück, Mittagessen, Abendessen und Snacks statt Tageszeiten. *Braucht: U1*
+  - Prüfen: Neue Einträge behalten ihre Mahlzeit, auch wenn die Uhrzeit nicht passt. Alte stehen nach Uhrzeit richtig. Kein Eintrag erscheint doppelt oder gar nicht.
+- [ ] **U7 · Leandro · Kalorientracker.** Woche, Ringe, Karte je Mahlzeit, Gewicht, Aktivität und Wasser wie im Entwurf. *Braucht: U6*
+  - Prüfen: Suche, Barcode, eigene Produkte und Ziele sind erreichbar. Ohne Ziel und ohne Werte ist die Seite verständlich, nichts Fehlendes erscheint als 0. Verbrannte Kalorien ändern das Ziel nicht.
+- [ ] **U8 · Leandro · Rezepte: neue Angaben.** Mahlzeit, Dauer und „Vegetarisch“ speichern. *Braucht: U6*
+  - Prüfen: Alte Rezepte bleiben, wie sie sind. Die laufende App funktioniert auch mit der neuen Datenbankdatei. Es gibt nie ein halb gespeichertes Rezept.
+- [ ] **U9 · Leandro · Rezepte: Seite.** Suche, Filter und Reihen nach Mahlzeit, Eintragen in eine Mahlzeit, Einkaufsliste. *Braucht: U7, U8*
+  - Prüfen: Rezepte ohne Angaben sind weiter zu finden. Ohne Treffer und ohne Rezepte steht da, was man tun kann.
+- [ ] **Block C geprüft**, online
+
+**Block D: Training**
+
+- [ ] **U10 · Leandro · Summen für Woche, Monat und Jahr.** Zeit, Workouts, Sätze und Wiederholungen. *Braucht: U1*
+  - Prüfen: Mit der Hand nachgerechnet an erfundenen Trainings, auch über den Jahreswechsel. Auf dem Gerät Wartendes zählt genau einmal. Ein Jahr mit 700 Trainings ist in einer Sekunde da.
+- [ ] **U11 · Leandro · Trainingsübersicht.** Summen, eigene Workouts mit dem nächsten, letzte Trainings. Der Aufbau eines Tages zieht auf eine eigene Seite. *Braucht: U10*
+  - Prüfen: Training starten, Plan wechseln, Tage und Ziel ändern gehen wie bisher. Alte Links mit Plan und Tag führen zum richtigen Workout.
+- [ ] **U12 · Leandro · Läufe.** Eigener Tab, Strecke freiwillig. *Braucht: U10*
+  - Prüfen: Ohne Strecke fehlen Distanz und Tempo, die Summe nennt, für wie viele Läufe sie gilt. Läufe, die schon auf dem Gerät warten, gehen weiter raus.
+- [ ] **U13 · Leandro · Übungen und Fortschritt.** Als dritter Tab. *Braucht: U11*
+  - Prüfen: Alle Übungen, eigene Übungen und Fortschritt sind von dort erreichbar.
+- [ ] **Block D geprüft**, online
+
+**Block E: Rezeptfotos**
+
+- [ ] **U14 · Leandro · Foto zum Rezept.** Hochladen, ersetzen, entfernen. *Braucht: U9*
+  - Prüfen: Das Foto liegt verschlüsselt in der Datenbank, ein Fremder bekommt es nicht. Falsche und zu große Dateien werden abgelehnt. Rezept- und Gewichtsfotos teilen sich 20 MB. Zurückspielen einer Sicherung klappt trotzdem.
+- [ ] **Block E geprüft**, online
+
+**Fertig, wenn:** Alle Punkte unter „Fertig, wenn“ in `SPEC-neuer-aufbau.md` sind erfüllt. Danach übernehmen wir das Ergebnis in `SPEC.md`.
+
 ## Stufe 7: Claude als Coach
 
 Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
@@ -293,9 +354,11 @@ Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
 
 - [ ] **Stufe 7 bestanden**
 
-## Stufe 8: Labor und Gesundheitsakte
+## Stufe 8: Zusammenhänge und Gesundheitsakte
 
-Eigene Experimente auswerten und Gesundheitsdaten ordnen.
+Werte vergleichen und Gesundheitsdaten ordnen.
+
+**Zurückgestellt, 30.12.2026:** Zusammenhänge (8.1, 8.3) und Gesundheitsakte (8.4 bis 8.6) bleiben geplant, werden aber vorerst nicht gebaut. Der Bereich „Labor“ ist aus der App entfernt. Wo die Module später stehen, klären wir vor dem Bau. Experimente (8.2) brauchen 8.1 und warten deshalb mit. Ob sie bleiben, ist noch nicht entschieden.
 
 - [ ] **8.1 · Justin · Zusammenhänge.** Zwei Werte vergleichen, immer mit Zahl der Tage. Hinweis statt Beweis. *Braucht: 7.4*
 - [ ] **8.2 · Justin · Experimente.** Zeitraum mit und ohne Änderung vergleichen. *Braucht: 8.1*

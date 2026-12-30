@@ -6,7 +6,7 @@ import { type Exercise, catalog, exerciseOf } from "./uebungen";
 
 const Known = createContext<Own[]>([]);
 
-/** Gibt den Trainingsseiten die eigenen Übungen. Steht im Layout, damit jede Seite darunter die Namen kennt. */
+/** Gibt den Trainingsseiten die eigenen Übungen, siehe `mit-namen.tsx`. */
 export const OwnExercises = ({ list, children }: { list: Own[]; children: ReactNode }) => <Known value={list}>{children}</Known>;
 
 /** Der Name einer Übung, auch einer eigenen. */

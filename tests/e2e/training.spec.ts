@@ -1,11 +1,11 @@
 import { type APIRequestContext, type Locator, type Page, expect, test } from "@playwright/test";
 import { expectReadable, problem, signIn } from "../support/konto";
+import { API } from "../support/ports";
 
 const PATH = "/eintragen/training";
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const canvas = (page: Page) => page.getByRole("main").locator("canvas");
 const picture = (page: Page) => page.locator("main canvas").screenshot();
-const API = "http://localhost:3211";
 
 /** Legt mit der Anmeldung der Person Gewicht, Profil und Gewohnheit an und liest die Haken. Alles erfunden. */
 async function data(request: APIRequestContext, email: string) {
@@ -55,8 +55,8 @@ async function open(page: Page, path = MONDAY) {
 
 test("beide Programme mit allen Tagen, und der Tag bleibt beim Zurückgehen", async ({ page }) => {
   await signIn(page);
-  await page.goto("/eintragen");
-  await page.getByRole("link", { name: "Training" }).click();
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Training" }).click();
   await page.getByRole("radio", { name: "Montag, Oberkörper A" }).check();
   await expect(heading(page, "Oberkörper A")).toBeVisible();
   await expect(page.getByRole("link", { name: /Bankdrücken/ })).toContainText("4 × 6–8, Pause 2:30");
@@ -93,6 +93,8 @@ test("eine unsinnige Adresse zeigt den ersten Tag, eine unbekannte Übung gibt e
 test("Übungen finden: Muskel am Körper, Knopf, Suche und ohne Geräte", async ({ page }) => {
   await open(page, `${PATH}/uebungen`);
   const list = page.getByRole("list", { name: "Übungen" });
+  // Bis der Platzhalter ersetzt ist, liegt der Körper unsichtbar bereit und hat keine Größe.
+  await expect(page.locator("[data-pick]")).toBeVisible();
   const box = (await page.locator("[data-pick]").boundingBox())!;
   // Die Brust der linken Figur, etwas neben der Mitte.
   const unit = box.height / 8.35;

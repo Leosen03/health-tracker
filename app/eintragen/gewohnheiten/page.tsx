@@ -13,7 +13,7 @@ const Habits = async () => <HabitsView habits={await getHabits()} today={localDa
 export default async function HabitsPage() {
   await requirePerson();
   return (
-    <Page title="Gewohnheiten" back={{ href: "/eintragen", name: "Eintragen" }}>
+    <Page tab="/eintragen/gewohnheiten">
       <Suspense fallback={<Loading><Skeleton height={640} /></Loading>}><Habits /></Suspense>
     </Page>
   );

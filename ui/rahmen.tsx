@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { useOpenRequests } from "../freunde/offen";
-import { activeArea, areas } from "./bereiche";
+import { areaHref, areas, placeOf } from "./bereiche";
 import styles from "./rahmen.module.css";
 import { Icon, Mark } from "./symbole";
 
@@ -22,7 +22,7 @@ const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine, 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const online = useOnline();
-  const current = areas.findIndex((area) => area === activeArea(path));
+  const current = areas.findIndex((area) => area === placeOf(path)?.area);
   // Die Markierung wandert sofort beim Antippen, nicht erst mit der Antwort des Servers.
   const [chosen, setChosen] = useState<number>();
   // Auch bei der Einwilligung: Bis dahin öffnet sich keine andere Seite. Die Datenschutzseite ist auch ohne Anmeldung zu lesen.
@@ -53,17 +53,16 @@ export function Shell({ children }: { children: ReactNode }) {
           <header className={styles.header}>
             <Link className={styles.brand} href="/" aria-label="Health Tracker"><Mark /></Link>
             <nav className={styles.nav} aria-label="Bereiche" style={{ "--index": Math.max(marked, 0) } as React.CSSProperties} data-none={marked < 0 || undefined}>
-              {areas.map(({ name, href, icon }, index) => (
+              {areas.map((area, index) => (
+                // Jeder Bereich zeigt eigene Werte, die frisch sein sollen. Vorgeladen wird deshalb nur sein Platzhalter.
                 <Link
-                  key={href}
-                  href={href}
-                  // Bereiche ohne eigene Werte liegen schon bereit und öffnen sofort. „Heute“ und die Gruppen unter „Wir“ sollen immer frisch sein.
-                  prefetch={href === "/" || href === "/wir" ? undefined : true}
+                  key={area.name}
+                  href={areaHref(area)}
                   aria-current={index === current ? "page" : undefined}
                   data-marked={index === marked || undefined}
                   onClick={(event) => !(event.metaKey || event.ctrlKey || event.shiftKey) && setChosen(index)}
                 >
-                  <Icon name={icon} /><span>{name}</span>
+                  <Icon name={area.icon} /><span>{area.name}</span>
                 </Link>
               ))}
             </nav>

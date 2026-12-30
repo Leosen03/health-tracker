@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1568" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Roadmap: 47 von 74 Aufgaben gebaut, davon 18 abgenommen</title><rect width="720" height="1568" rx="40" fill="#000000"/><text x="46" y="128" font-size="96" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-4">47</text>
-<text x="172" y="92" font-size="28" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">von 74 Aufgaben gebaut</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1568" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Roadmap: 53 von 76 Aufgaben gebaut, davon 18 abgenommen</title><rect width="720" height="1568" rx="40" fill="#000000"/><text x="46" y="128" font-size="96" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-4">53</text>
+<text x="172" y="92" font-size="28" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">von 76 Aufgaben gebaut</text>
 <text x="172" y="126" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Abgenommen ist, was auch im Alltag geprüft ist</text>
 <clipPath id="r"><rect x="48" y="172" width="624" height="22" rx="11"/></clipPath>
 <g clip-path="url(#r)"><rect x="48" y="172" width="624" height="22" fill="#3a3a3c"/>
-<rect x="48" y="172" width="396.3" height="22" fill="#40c8e0"/>
-<rect x="48" y="172" width="151.8" height="22" fill="#8e8cff"/></g>
+<rect x="48" y="172" width="435.2" height="22" fill="#40c8e0"/>
+<rect x="48" y="172" width="147.8" height="22" fill="#8e8cff"/></g>
 <circle cx="58" cy="253" r="10" fill="#8e8cff"/><text x="78" y="261" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0"><tspan fill="#ffffff" font-weight="700">18</tspan> abgenommen</text>
-<circle cx="292" cy="253" r="10" fill="#40c8e0"/><text x="312" y="261" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0"><tspan fill="#ffffff" font-weight="700">29</tspan> im Test</text>
-<circle cx="474" cy="253" r="10" fill="#3a3a3c"/><text x="494" y="261" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0"><tspan fill="#ffffff" font-weight="700">27</tspan> kommen noch</text>
+<circle cx="292" cy="253" r="10" fill="#40c8e0"/><text x="312" y="261" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0"><tspan fill="#ffffff" font-weight="700">35</tspan> im Test</text>
+<circle cx="474" cy="253" r="10" fill="#3a3a3c"/><text x="494" y="261" font-size="23" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0"><tspan fill="#ffffff" font-weight="700">23</tspan> kommen noch</text>
 <rect x="28" y="316" width="664" height="180" rx="34" fill="#1c1c1e"/>
 <text x="56" y="364" font-size="25" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.2">Fertig</text>
 <line x1="80" x2="80" y1="430" y2="430" stroke="#3a3a3c" stroke-width="4"/>
@@ -24,8 +24,8 @@
 <text x="80" y="638" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">1</text>
 <text x="124" y="627" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Fundament</text>
 <text x="124" y="657" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Konto, Heute, Sicherung</text>
-<text x="652" y="627" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">11/13</text>
-<rect x="456.0" y="642" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="471.5" y="642" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="486.9" y="642" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="502.4" y="642" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="517.8" y="642" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="533.3" y="642" width="10.5" height="10" rx="5" fill="#ffffff"/><rect x="548.8" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="564.2" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="579.7" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="595.2" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="610.6" y="642" width="10.5" height="10" rx="5" fill="#7fdcec"/><rect x="626.1" y="642" width="10.5" height="10" rx="5" fill="#ffffff3d"/><rect x="641.5" y="642" width="10.5" height="10" rx="5" fill="#ffffff3d"/>
+<text x="652" y="627" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">12/14</text>
+<rect x="456.0" y="642" width="9.4" height="10" rx="5" fill="#ffffff"/><rect x="470.4" y="642" width="9.4" height="10" rx="5" fill="#ffffff"/><rect x="484.7" y="642" width="9.4" height="10" rx="5" fill="#ffffff"/><rect x="499.1" y="642" width="9.4" height="10" rx="5" fill="#ffffff"/><rect x="513.4" y="642" width="9.4" height="10" rx="5" fill="#ffffff"/><rect x="527.8" y="642" width="9.4" height="10" rx="5" fill="#ffffff"/><rect x="542.1" y="642" width="9.4" height="10" rx="5" fill="#7fdcec"/><rect x="556.5" y="642" width="9.4" height="10" rx="5" fill="#7fdcec"/><rect x="570.9" y="642" width="9.4" height="10" rx="5" fill="#7fdcec"/><rect x="585.2" y="642" width="9.4" height="10" rx="5" fill="#7fdcec"/><rect x="599.6" y="642" width="9.4" height="10" rx="5" fill="#7fdcec"/><rect x="613.9" y="642" width="9.4" height="10" rx="5" fill="#7fdcec"/><rect x="628.3" y="642" width="9.4" height="10" rx="5" fill="#ffffff3d"/><rect x="642.6" y="642" width="9.4" height="10" rx="5" fill="#ffffff3d"/>
 <circle cx="80" cy="722" r="23" fill="#ffffff"/>
 <text x="80" y="730" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">2</text>
 <text x="124" y="719" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Schlaf, Herz und Archiv</text>
@@ -42,8 +42,8 @@
 <text x="80" y="914" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">4</text>
 <text x="124" y="903" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Training</text>
 <text x="124" y="933" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Pläne, Sätze, Bestwerte</text>
-<text x="652" y="903" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">3/4</text>
-<rect x="456.0" y="918" width="45.3" height="10" rx="5" fill="#7fdcec"/><rect x="506.3" y="918" width="45.3" height="10" rx="5" fill="#7fdcec"/><rect x="556.5" y="918" width="45.3" height="10" rx="5" fill="#7fdcec"/><rect x="606.8" y="918" width="45.3" height="10" rx="5" fill="#ffffff3d"/>
+<text x="652" y="903" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">4/5</text>
+<rect x="456.0" y="918" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="496.2" y="918" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="536.4" y="918" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="576.6" y="918" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="616.8" y="918" width="35.2" height="10" rx="5" fill="#ffffff3d"/>
 <circle cx="80" cy="998" r="23" fill="#ffffff"/>
 <text x="80" y="1006" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">5</text>
 <text x="124" y="995" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Ernährung</text>
@@ -54,8 +54,8 @@
 <text x="80" y="1098" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">6</text>
 <text x="124" y="1087" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Freunde und Gruppen</text>
 <text x="124" y="1117" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Teilen und Challenges</text>
-<text x="652" y="1087" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">10/17</text>
-<rect x="456.0" y="1102" width="6.8" height="10" rx="5" fill="#ffffff"/><rect x="467.8" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="479.6" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="491.5" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="503.3" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="515.1" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="526.9" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="538.8" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="550.6" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="562.4" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="574.2" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/><rect x="586.1" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/><rect x="597.9" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/><rect x="609.7" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/><rect x="621.5" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/><rect x="633.4" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/><rect x="645.2" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/>
+<text x="652" y="1087" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">14/17</text>
+<rect x="456.0" y="1102" width="6.8" height="10" rx="5" fill="#ffffff"/><rect x="467.8" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="479.6" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="491.5" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="503.3" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="515.1" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="526.9" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="538.8" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="550.6" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="562.4" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="574.2" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="586.1" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="597.9" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="609.7" y="1102" width="6.8" height="10" rx="5" fill="#7fdcec"/><rect x="621.5" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/><rect x="633.4" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/><rect x="645.2" y="1102" width="6.8" height="10" rx="5" fill="#ffffff3d"/>
 <rect x="28" y="1176" width="664" height="364" rx="34" fill="#1c1c1e"/>
 <text x="56" y="1224" font-size="25" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.2">Kommt noch</text>
 <line x1="80" x2="80" y1="1290" y2="1474" stroke="#3a3a3c" stroke-width="4"/>
@@ -67,8 +67,8 @@
 <rect x="456.0" y="1302" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="506.3" y="1302" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="556.5" y="1302" width="45.3" height="10" rx="5" fill="#3a3a3c"/><rect x="606.8" y="1302" width="45.3" height="10" rx="5" fill="#3a3a3c"/>
 <circle cx="80" cy="1382" r="23" fill="#3a3a3c"/>
 <text x="80" y="1390" font-size="23" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">8</text>
-<text x="124" y="1379" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Labor und Gesundheitsakte</text>
-<text x="124" y="1409" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Experimente, PDF für den Arzt</text>
+<text x="124" y="1379" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Zusammenhänge und Gesundheitsakte</text>
+<text x="124" y="1409" font-size="21" font-weight="400" fill="#a1a1a8" text-anchor="start" letter-spacing="0">Zurückgestellt</text>
 <text x="652" y="1379" font-size="22" font-weight="600" fill="#a1a1a8" text-anchor="end" letter-spacing="0">0/6</text>
 <rect x="456.0" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="489.5" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="523.0" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="556.5" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="590.0" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/><rect x="623.5" y="1394" width="28.5" height="10" rx="5" fill="#3a3a3c"/>
 <circle cx="80" cy="1474" r="23" fill="#3a3a3c"/>

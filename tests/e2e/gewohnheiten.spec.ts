@@ -3,10 +3,10 @@ import { localDay } from "../../diagramme/zeitraum";
 import { shiftDay } from "../../heute/rechnen";
 import { toInstant } from "../../tagebuch/zeit";
 import { expectReadable, problem, setBroken, signIn } from "../support/konto";
+import { API } from "../support/ports";
 
 // Alle Gewohnheiten und Haken sind erfunden.
 const PATH = "/eintragen/gewohnheiten";
-const API = "http://localhost:3211";
 const today = () => localDay(new Date(), "Europe/Berlin");
 /** So viele Tage in Folge, der letzte ist vor `ago` Tagen. */
 const run = (count: number, ago = 0) => Array.from({ length: count }, (_, index) => shiftDay(today(), -ago - index));

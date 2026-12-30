@@ -22,7 +22,7 @@ export default async function NutritionPage({ searchParams }: PageProps<"/eintra
   const tag = isDay(wanted) && wanted <= shiftDay(first, 1) && wanted >= "2000-01-02" ? wanted : undefined;
   const [entries, goals, foods, recent, recipes] = await Promise.all([getLog(tag ?? first), getGoals(), getFoods(), getRecent(), getRecipes()]);
   return (
-    <Page title="Ernährung" back={{ href: "/eintragen", name: "Eintragen" }}>
+    <Page tab="/eintragen/ernaehrung">
       <FoodSearch recent={recent} tag={tag} first={first} />
       <DayView entries={entries} goals={goals} tag={tag} first={first} />
       <Recipes recipes={recipes} tag={tag} first={first} />

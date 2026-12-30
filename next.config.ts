@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Früher ein eigener Bereich. Nur vorläufig umgeleitet, damit kein Browser sich das für immer merkt.
+  redirects: async () => [{ source: "/eintragen", destination: "/tagebuch", permanent: false }],
   async headers() {
     return [
       {

@@ -284,7 +284,8 @@ test("von Trends hin und wieder zurück", async ({ page }) => {
   await expect(page).toHaveURL(URL);
   await expect(page.getByRole("heading", { level: 1, name: "Gewicht" })).toBeVisible();
   await page.getByRole("link", { name: "Trends" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Trends" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  await expect(page).toHaveURL("/trends");
 });
 
 test("der Regler über den Fotos folgt dem Finger, wo man ihn auch anfasst", async ({ page }) => {

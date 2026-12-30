@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 import { expectReadable, setBroken, signIn } from "../support/konto";
+import { API } from "../support/ports";
 
 // Ohne Grafikkarte dauert jedes Bild der Figuren lange. Die Bewegung prüfen heute.spec.ts und training.spec.ts.
 const calm = { reducedMotion: "reduce" } as const;
 test.use({ contextOptions: calm });
 
-const API = "http://localhost:3211";
 const DAY = 86_400_000;
 const all = ["training", "food", "week", "weight", "recovery", "hints", "habits", "values", "transfer", "report"];
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });

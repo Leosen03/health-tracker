@@ -2,6 +2,7 @@
 
 **Status:** Freigegeben von beiden am 22.12.2026. Quelle: [SPEC.md](../SPEC.md). Aufgaben: [todo.md](todo.md).
 **Umbau von Stufe 6:** [Freunde und Gruppen](plan-freunde-gruppen.md), von Leandro freigegeben am 27.12.2026, Justins Freigabe steht aus.
+**Umbau der Navigation:** [Neuer Aufbau der App](plan-neuer-aufbau.md), von Leandro freigegeben am 30.12.2026, Justins Freigabe steht aus.
 
 ## Stufen
 
@@ -16,7 +17,7 @@ Jede Stufe endet mit einer Prüfung. Erst wenn sie bestanden ist, beginnt die n�
 | 4 Training / 5 Ernährung | Pläne, Sätze, Fortschritt | Barcode, Makros, Rezepte |
 | 6 Freunde und Gruppen | Angriffstest, Challenges | Freunde, Gruppen, Vergleich |
 | 7 Coach | Anweisungen, Kontrollfragen | Connector, Schalter |
-| 8 Labor, Gesundheitsakte | Zusammenhänge, Experimente | Blutwerte, PDF für den Arzt |
+| 8 Zusammenhänge, Gesundheitsakte (zurückgestellt, 30.12.2026) | Zusammenhänge, Experimente | Blutwerte, PDF für den Arzt |
 | 9 Ausbau | Jahresrückblick, Widgets | Erfolge, Daten für Widgets |
 
 **Stand 22.12.2026:** Stufe 0 läuft, 0.1, 0.2, 0.3, 0.5 und 0.7 sind erledigt. Den Fortschritt jeder Stufe zeigt das [README](../README.md).
@@ -68,7 +69,7 @@ Vor jeder neuen Bibliothek prüfen wir die Lizenz.
 
 ### Gestaltung
 
-Der Entwurf im Vorschlag zeigt fünf Bereiche: Heute, Trends, +, Labor, Wir. Karten auf hellgrauem Grund, eine Aussage pro Karte, Zahlen rechtsbündig, Bewertung als Wort („Gut“) und nicht nur als Farbe. Die endgültige Richtung legen wir vor Aufgabe 1.4 fest. Der Weight Tracker behält sein Aussehen.
+Der Entwurf im Vorschlag zeigt fünf Bereiche: Heute, Trends, +, Labor, Wir. Seit dem [neuen Aufbau](plan-neuer-aufbau.md) sind es Heute, Einträge, Ernährung, Training und Wir. Karten auf hellgrauem Grund, eine Aussage pro Karte, Zahlen rechtsbündig, Bewertung als Wort („Gut“) und nicht nur als Farbe. Die endgültige Richtung legen wir vor Aufgabe 1.4 fest. Der Weight Tracker behält sein Aussehen.
 
 ## Bedrohungsanalyse
 

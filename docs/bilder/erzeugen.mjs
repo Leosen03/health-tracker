@@ -10,7 +10,7 @@ const stages = [...todo.matchAll(/^## Stufe (\d): (.+?)\r?$/gm)].map(([, nr, nam
 const count = (list) => list.filter((task) => task.built).length;
 const done = count(tasks);
 const total = tasks.length;
-if (stages.length !== 10 || total !== 74) throw new Error(`todo.md anders als erwartet: ${stages.length} Stufen, ${total} Aufgaben`);
+if (stages.length !== 10 || total !== 76) throw new Error(`todo.md anders als erwartet: ${stages.length} Stufen, ${total} Aufgaben`);
 const isAccepted = (stage) => stage.tasks.every((task) => task.accepted);
 const accepted = tasks.filter((task) => task.accepted).length;
 const isTaskBuilt = (id) => {
@@ -35,7 +35,7 @@ const svg = (h, title, t, body, style = "") =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>${title}</title>${style}<rect width="${W}" height="${h}" rx="40" fill="${t.card}"/>${body}</svg>\n`;
 
 const check = (x, y, color, scale = 1) => `<path transform="translate(${x} ${y}) scale(${scale})" d="M-8 0.500L-2.500 6L8 -5.500" fill="none" stroke="${color}" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>`;
-const contents = ["Weg von der Uhr in die App", "Konto, Heute, Sicherung", "Trends und alte Health-Daten", "Alles, was die Uhr nicht misst", "Pläne, Sätze, Bestwerte", "Barcode, Makros, Rezepte", "Teilen und Challenges", "Fragen zu eigenen Daten", "Experimente, PDF für den Arzt", "Jahresrückblick und Widgets"];
+const contents = ["Weg von der Uhr in die App", "Konto, Heute, Sicherung", "Trends und alte Health-Daten", "Alles, was die Uhr nicht misst", "Pläne, Sätze, Bestwerte", "Barcode, Makros, Rezepte", "Teilen und Challenges", "Fragen zu eigenen Daten", "Zurückgestellt", "Jahresrückblick und Widgets"];
 
 /** Drei Blöcke: ganz abgenommene Stufen, angefangene Stufen und der Rest. */
 function roadmap(t) {
@@ -120,7 +120,7 @@ const modules = [
   ["5.2", "Ernährung", "Barcode und Makros", "L", "M4 6v12M8 6v12M11 6v12M15 6v12M17.500 6v12M20.500 6v12"],
   ["6.12", "Gruppen", "Vergleich, Challenges", "JL", "M9 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM15 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12z"],
   ["7.3", "Coach", "Fragen an Claude", "JL", "M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"],
-  ["8.2", "Labor", "Eigene Experimente", "J", "M9 3h6M10 3v6L5 19a1.500 1.500 0 0 0 1.300 2h11.400A1.500 1.500 0 0 0 19 19L14 9V3M7.500 15h9"],
+  ["8.1", "Zusammenhänge", "Zwei Werte vergleichen", "J", "M6 14a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM18 4a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM8.500 15l7-6"],
   ["8.6", "Gesundheitsakte", "PDF für den Arzt", "L", "M6 3h8l4 4v14H6zM12 10v6M9 13h6"],
 ];
 

@@ -12,7 +12,7 @@ test("ohne Freunde steht unter „Wir“ gleich die Suche, und alles Übrige geh
   await expect(page.getByRole("textbox", { name: "Benutzername" })).toBeVisible();
   await expect(symbol(page, "Freunde")).toBeVisible();
   await expect(page.getByRole("link", { name: /Gruppe erstellen/ })).toHaveCount(0);
-  for (const [path, title] of [["/", "Heute"], ["/trends", "Trends"], ["/trends/schlaf", "Schlaf"], ["/eintragen", "Eintragen"], ["/konto", "Konto"]] as const) {
+  for (const [path, title] of [["/", "Heute"], ["/trends", "Heute"], ["/trends/schlaf", "Schlaf"], ["/tagebuch", "Einträge"], ["/konto", "Konto"]] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(symbol(page, "Freunde")).toBeVisible();

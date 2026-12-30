@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Atemübung – Health Tracker" };
 export default async function ExercisePage() {
   const { id } = await requirePerson();
   return (
-    <Page title="Atemübung" intro="Ein paar ruhige Minuten. Lass die Seite offen, dann stehen sie am Ende im Tagebuch." back={{ href: "/eintragen", name: "Eintragen" }}>
+    <Page tab="/eintragen/atemuebung" intro="Ein paar ruhige Minuten. Lass die Seite offen, dann stehen sie am Ende im Tagebuch.">
       <ExerciseTimer key={id} owner={id} />
     </Page>
   );

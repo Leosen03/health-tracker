@@ -22,12 +22,12 @@ async function begin(page: Page, minutes: string, kind = "Atemübung") {
   await expect(left(page)).toBeVisible();
 }
 
-test("vom Bereich „Eintragen“ zur fertigen Übung: Sie steht von selbst im Tagebuch", async ({ page }) => {
+test("vom Bereich „Einträge“ zur fertigen Übung: Sie steht von selbst im Tagebuch", async ({ page }) => {
   await page.clock.install();
   await signIn(page);
-  await page.goto("/eintragen");
-  await page.getByRole("main").getByRole("link", { name: "Atemübung" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Atemübung" })).toBeVisible();
+  await page.goto("/tagebuch");
+  await page.getByRole("navigation", { name: "Ansichten" }).getByRole("link", { name: "Atemübung" }).click();
+  await expect(page).toHaveURL(PATH);
   await begin(page, "3 Minuten");
   await expect(page.getByText("Einatmen")).toBeVisible();
   await page.clock.runFor(4_500);
@@ -112,8 +112,8 @@ test("ging nur die Antwort verloren, bleibt ein inzwischen geänderter Eintrag, 
   await page.getByRole("button", { name: "Änderungen speichern" }).click();
   await expect(entries(page)).toContainText("hat gut getan");
 
-  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Eintragen" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Atemübung" }).click();
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Einträge" }).click();
+  await page.getByRole("navigation", { name: "Ansichten" }).getByRole("link", { name: "Atemübung" }).click();
   await expect(page.getByText("steht im Tagebuch.")).toBeVisible();
   await page.goto("/tagebuch");
   await expect(entries(page)).toHaveCount(1);
@@ -193,10 +193,10 @@ test("bei einer Störung bleiben die Minuten stehen, danach entsteht genau ein E
 test("wer zwischendurch woanders hingeht, findet die laufende Übung wieder", async ({ page }) => {
   await openTimer(page);
   await begin(page, "5 Minuten");
-  await page.getByRole("link", { name: "Zurück zu Eintragen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Eintragen" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Einträge" }).click();
+  await expect(page).toHaveURL("/tagebuch");
   await page.clock.fastForward("02:00");
-  await page.getByRole("main").getByRole("link", { name: "Atemübung" }).click();
+  await page.getByRole("navigation", { name: "Ansichten" }).getByRole("link", { name: "Atemübung" }).click();
   await expect(left(page)).toHaveText(/^[23]:\d\d$/);
 });
 
@@ -216,11 +216,11 @@ test("wer beim Speichern die Seite verlässt, sendet beim Zurückkehren nicht no
   const saved = page.waitForResponse((response) => response.request().method() === "POST");
   await page.clock.fastForward("01:00");
   await expect(button(page, "Im Tagebuch speichern")).toHaveAttribute("aria-disabled", "true");
-  await page.getByRole("link", { name: "Zurück zu Eintragen" }).click();
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Einträge" }).click();
   answer();
   await saved;
-  await expect(page.getByRole("heading", { level: 1, name: "Eintragen" })).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Atemübung" }).click();
+  await expect(page).toHaveURL("/tagebuch");
+  await page.getByRole("navigation", { name: "Ansichten" }).getByRole("link", { name: "Atemübung" }).click();
   await expect(button(page, "Starten")).toBeVisible();
   expect(sent).toBe(1);
 });
@@ -235,8 +235,8 @@ test("ein anderes Konto auf demselben Gerät sieht die laufende Übung nicht", a
   await page.getByLabel("E-Mail").fill(`anderes-${crypto.randomUUID()}@example.test`);
   await page.getByLabel("Passwort").fill("richtiges-passwort");
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
-  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Eintragen" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Atemübung" }).click();
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Einträge" }).click();
+  await page.getByRole("navigation", { name: "Ansichten" }).getByRole("link", { name: "Atemübung" }).click();
   await expect(button(page, "Starten")).toBeVisible();
 });
 

@@ -1,12 +1,12 @@
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 import { expectReadable, setBroken, signIn } from "../support/konto";
+import { API } from "../support/ports";
 
 // Ohne Grafikkarte dauert jedes Bild der Muskelfigur lange, und die Glut braucht viele. Die Bewegung prüft training.spec.ts.
 const calm = { reducedMotion: "reduce" } as const;
 test.use({ contextOptions: calm });
 
 const PATH = "/eintragen/training";
-const API = "http://localhost:3211";
 const DAY = 86_400_000;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });

@@ -8,8 +8,8 @@ export async function LastTransfer() {
   // Ist die Uhr nicht zu laden, reicht der allgemeine Hinweis.
   if (!last && (await getWatch().catch(() => undefined)) === "garmin") {
     return (
-      <Empty icon="sync" title="Garmin ist noch nicht verbunden" action={<ButtonLink look="primary" href="/eintragen">Zu Eintragen</ButtonLink>}>
-        Bis dahin kannst du unter „Eintragen“ schon loslegen.
+      <Empty icon="sync" title="Garmin ist noch nicht verbunden" action={<ButtonLink look="primary" href="/tagebuch">Zum Tagebuch</ButtonLink>}>
+        Bis dahin kannst du unter „Einträge“, „Ernährung“ und „Training“ schon loslegen.
       </Empty>
     );
   }

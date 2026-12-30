@@ -39,7 +39,8 @@ test("ohne Internet erscheint eine Erklärung, danach geht es weiter", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: "Keine Internetverbindung" })).toBeVisible();
   await context.setOffline(false);
   await page.getByRole("link", { name: "Noch einmal versuchen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Trends" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  await expect(page).toHaveURL("/trends");
 });
 
 test("auf dem Gerät bleibt nur die Offline-Seite gespeichert, keine persönliche", async ({ page, browserName }) => {

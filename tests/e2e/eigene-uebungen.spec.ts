@@ -1,11 +1,11 @@
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 import { expectReadable, signIn } from "../support/konto";
+import { API } from "../support/ports";
 
 const calm = { reducedMotion: "reduce" } as const;
 test.use({ contextOptions: calm });
 
 const PATH = "/eintragen/training";
-const API = "http://localhost:3211";
 const KEY = "eigen-00000000-0000-4000-8000-0000000000aa-dr-lm-n";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -187,7 +187,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("eine neue Übung steht gleich in der Liste, auch wenn der Trainingsbereich vorgeladen war", async ({ page }) => {
   await signIn(page);
-  await page.goto("/eintragen", { waitUntil: "networkidle" });
+  await page.goto("/trends", { waitUntil: "networkidle" });
   await page.locator(`a[href="${PATH}"]:visible`).last().click();
   await page.locator(`a[href="${PATH}/uebungen"]:visible`).first().click();
   await button(page, "Eigene Übung anlegen").click();
