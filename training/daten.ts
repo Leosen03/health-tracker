@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { localDay } from "../diagramme/zeitraum";
+import { type Period, localDay } from "../diagramme/zeitraum";
 import { type Goals, portion } from "../ernaehrung/protokoll";
 import { getGoals, getLog } from "../ernaehrung/protokoll-daten";
 import { type DayValue, shiftDay } from "../heute/rechnen";
@@ -14,6 +14,8 @@ import { type Progress, progressOf } from "./fortschritt";
 import type { Body } from "./kalorien";
 import { type Plan, type PlanDay, NAME, parseItem } from "./plaene";
 import type { PlanItem } from "./programme";
+import { type Kind, type Stored, rangeOf, totalsOf } from "./summen";
+import { RUN } from "./tafel";
 import type { TrainingGoals } from "./tagesziele";
 
 /** Eine Störung darf das Training nicht aufhalten: Dann fehlt nur dieser Teil. */
@@ -56,6 +58,29 @@ export const getWorkouts = cache(async (): Promise<Workout[] | null> => {
     console.error("Trainings nicht lesbar:", (error as { code?: string })?.code ?? "keine Antwort");
     return null;
   }
+});
+
+/** Mehr Zeilen schickt Supabase nicht auf einmal. */
+const PAGE = 1000;
+/** Ein Gerät wartet höchstens bei einem Training auf eine verlorene Antwort. 50 reichen also auch für mehrere Geräte. */
+const RECENT = 50;
+/** Die Summen eines Zeitraums. Gerechnet wird hier aus allen Trainings, aufs Handy gehen nur die Summen. */
+export const getTotals = (period: Period, kind: Kind) => orNull("Summen der Trainings", async (): Promise<Stored> => {
+  const supabase = await getAuthClient();
+  const { from, to } = rangeOf(period);
+  type Line = { id: string; started_at: string; time_zone: string; program: string; seconds: number; sets: Workout["sets"]; created_at: string };
+  const rows: Line[] = [];
+  for (let full = true; full;) {
+    const query = supabase.from("workouts").select("id, started_at, time_zone, program, seconds, sets, created_at").gte("started_at", from).lte("started_at", to);
+    const { data, error } = await answerInTime(Promise.resolve((kind === "runs" ? query.eq("program", RUN) : query.neq("program", RUN)).order("started_at").order("id").range(rows.length, rows.length + PAGE - 1)));
+    if (error) throw error;
+    rows.push(...(data as Line[]));
+    full = data.length === PAGE;
+  }
+  return {
+    totals: totalsOf(rows.map(({ started_at, time_zone, ...rest }) => ({ startedAt: started_at, timeZone: time_zone, ...rest })), period, kind),
+    saved: rows.toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, RECENT).map(({ id }) => id),
+  };
 });
 
 /** Eigene Pläne, der neueste zuerst. Übungen, die es nicht mehr gibt, fallen weg. */
