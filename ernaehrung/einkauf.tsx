@@ -9,7 +9,7 @@ import styles from "./ernaehrung.module.css";
 import { parseShoppingName } from "./rezept";
 import { addShopping, clearDone, setShoppingDone } from "./rezept-aktionen";
 import type { ShoppingItem } from "./rezept-daten";
-import { useAttempt } from "./tag";
+import { useAttempt } from "./gemeinsam";
 
 const amountText = ({ amount, unit }: ShoppingItem) => (amount === null ? undefined : `${amount.toLocaleString("de-DE", { maximumFractionDigits: 1 })} ${unit}`);
 

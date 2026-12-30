@@ -1,10 +1,11 @@
 import "server-only";
 import { localDay } from "../diagramme/zeitraum";
-import { shiftDay } from "../heute/rechnen";
+import { type DayValue, shiftDay } from "../heute/rechnen";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import { toInstant } from "../tagebuch/zeit";
 import { nutrientFields } from "./eigene";
+import type { Energy } from "./kalorientracker";
 import { type Meal, isMeal, toInstantOf } from "./mahlzeit";
 import type { Nutrients } from "./naehrwerte";
 import type { Goals } from "./protokoll";
@@ -60,6 +61,51 @@ export async function getLog(day: string): Promise<LogEntry[]> {
   if (error) throw new Error(`Tagesprotokoll nicht lesbar: ${error.code}`);
   return data.map(toEntry);
 }
+
+/** So viele Zeilen gibt Supabase höchstens auf einmal zurück. */
+const PAGE = 1000;
+
+/** Kalorien aller Einträge vom ersten bis zum letzten Tag, für die Ringe der Woche. Die Ränder sind weiter gefasst, wie bei getLog(). */
+export async function getEaten(first: string, last: string): Promise<Energy[]> {
+  const supabase = await getAuthClient();
+  const rows: Energy[] = [];
+  for (;;) {
+    const query = supabase.from("food_log").select("id, occurred_at, time_zone, amount, kcal").eq("water", false)
+      .gte("occurred_at", `${shiftDay(first, -1)}T00:00:00Z`).lte("occurred_at", `${shiftDay(last, 2)}T00:00:00Z`)
+      .order("occurred_at").order("id").range(rows.length, rows.length + PAGE - 1);
+    const { data, error } = await answerInTime(Promise.resolve(query));
+    if (error) throw new Error(`Woche nicht lesbar: ${error.code}`);
+    rows.push(...data.map(({ occurred_at, time_zone, amount, kcal }) => ({ occurredAt: occurred_at, timeZone: time_zone, kcal: kcal === null ? null : (kcal * amount) / 100 })));
+    if (data.length < PAGE) return rows;
+  }
+}
+
+/** Gewicht und Aktivität stehen nur daneben. Eine Störung dort darf das Eintragen nicht aufhalten, dann ist der Teil null. */
+async function orNull<Value>(what: string, load: () => Promise<Value>): Promise<Value | null> {
+  try {
+    return await load();
+  } catch (error) {
+    console.error(`${what} nicht lesbar:`, (error as { code?: string })?.code ?? "keine Antwort");
+    return null;
+  }
+}
+
+/** Die letzten Gewichte bis zum Folgetag von `day`. Drei genügen: Im Browser kann es schon morgen oder noch gestern sein. */
+export const getLatestWeights = (person: string, day: string) => orNull("Körpergewicht", async (): Promise<DayValue[]> => {
+  const supabase = await getAuthClient();
+  const { data, error } = await answerInTime(Promise.resolve(supabase.from("weight_entries").select("day, weight").eq("person_id", person).lte("day", shiftDay(day, 1)).order("day", { ascending: false }).limit(3)));
+  if (error) throw error;
+  return data.map(({ day, weight }) => ({ day, value: weight }));
+});
+
+/** Verbrannte Kalorien der Trainings rund um `day`, geschätzt. Welche zum Tag gehören, entscheidet der Browser mit onDay(). */
+export const getBurned = (day: string) => orNull("Trainings", async (): Promise<Energy[]> => {
+  const supabase = await getAuthClient();
+  const { data, error } = await answerInTime(Promise.resolve(supabase.from("workouts").select("started_at, time_zone, kcal")
+    .gte("started_at", `${shiftDay(day, -2)}T00:00:00Z`).lte("started_at", `${shiftDay(day, 3)}T00:00:00Z`)));
+  if (error) throw error;
+  return data.map(({ started_at, time_zone, kcal }) => ({ occurredAt: started_at, timeZone: time_zone, kcal }));
+});
 
 /** Ein eigener Eintrag, um ihn noch einmal einzutragen. Fremde findet die Abfrage nicht. */
 export async function getLogged(id: string): Promise<LogEntry | undefined> {

@@ -1,4 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
+import { closeSheets, expand, own, showOwn } from "../support/ernaehrung";
 import { expectReadable, signIn } from "../support/konto";
 
 // Rezepte und Einkaufsliste. Alle Produkte, Rezepte und Mengen sind erfunden, jedes Konto ist neu und leer.
@@ -6,10 +7,9 @@ const PATH = "/eintragen/ernaehrung";
 const LARGEST = "html { font-size: 51px !important; }";
 
 const day = (page: Page) => page.getByRole("region", { name: "Heute", exact: true });
-const entries = (page: Page) => day(page).getByRole("group", { name: "Einträge" });
+const entries = (page: Page) => day(page).getByRole("group", { name: "Mahlzeiten" });
 const total = (page: Page, name: string) => day(page).getByRole("group", { name, exact: true });
 const recipes = (page: Page) => page.getByRole("region", { name: "Rezepte" });
-const own = (page: Page) => page.getByRole("region", { name: "Eigene Produkte" });
 const item = (page: Page, number: number) => page.getByRole("group", { name: `Zutat ${number}`, exact: true });
 const shopping = (page: Page) => page.getByRole("list", { name: "Einkaufsliste" });
 
@@ -20,6 +20,7 @@ async function open(page: Page) {
 }
 
 async function createFood(page: Page, values: Record<string, string>, ml = false) {
+  await showOwn(page);
   await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
   for (const [label, text] of Object.entries(values)) await page.getByLabel(label, { exact: true }).fill(text);
   if (ml) await page.getByLabel("je 100 ml").check();
@@ -57,6 +58,7 @@ async function eat(page: Page, portions: string, name = "Porridge") {
   const toggle = recipes(page).getByRole("button", { name: `${name} eintragen` });
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
   await recipes(page).getByLabel("Portionen").fill(portions);
+  await recipes(page).getByRole("radio", { name: "Frühstück" }).check();
   await recipes(page).getByRole("button", { name: "Eintragen", exact: true }).click();
 }
 
@@ -115,6 +117,7 @@ test("anlegen und ändern: Meldungen je Feld, Fokus aufs erste, behaltene Zutate
   await expect(recipes(page).getByRole("link", { name: "Porridge" })).toHaveAccessibleDescription("1 Zutat, 296 kcal je Portion");
 
   // Ein geändertes Produkt ändert das gespeicherte Rezept nicht.
+  await showOwn(page);
   await own(page).getByRole("link", { name: "Haferflocken" }).click();
   await page.getByLabel("Energie in kcal", { exact: true }).fill("400");
   await page.getByRole("button", { name: "Änderungen speichern" }).click();
@@ -132,7 +135,7 @@ test("anlegen und ändern: Meldungen je Feld, Fokus aufs erste, behaltene Zutate
 test("eintragen: eine Zeile je Rezept, aufgeklappt die Zutaten, ändern, löschen und alles löschen", async ({ page }) => {
   await open(page);
   await porridge(page);
-  await day(page).getByRole("button", { name: "250 ml", exact: true }).click();
+  await day(page).getByRole("button", { name: "Ein Glas mehr" }).click();
   await expect(day(page).getByRole("status").filter({ hasText: "250 ml Wasser eingetragen." })).toBeVisible();
 
   const toggle = recipes(page).getByRole("button", { name: "Porridge eintragen" });
@@ -144,34 +147,34 @@ test("eintragen: eine Zeile je Rezept, aufgeklappt die Zutaten, ändern, lösche
   await eat(page, "1,5");
   await expect(recipes(page).getByRole("status")).toHaveText("1,5 Portionen „Porridge“ eingetragen.");
 
-  await expect(entries(page).getByRole("listitem")).toHaveCount(2);
+  await expect(entries(page).getByRole("listitem")).toHaveCount(1);
   const group = entries(page).getByRole("button", { name: /Porridge/ });
-  await expect(group).toContainText("2 Zutaten, mindestens 222 kcal");
-  await expect(total(page, "Energie")).toContainText("mindestens 222 kcal");
-  await expect(total(page, "Energie")).toContainText("1 Eintrag ohne Angabe");
-  await expect(total(page, "Wasser")).toContainText("250 ml");
+  await expect(group).toHaveText("Porridge2 Zutatenmindestens 222 kcal");
+  await expect(total(page, "Heute gegessen")).toContainText("mindestens 222 kcal");
+  await expect(total(page, "Heute gegessen")).toContainText("1 Eintrag ohne Angabe");
+  await expect(total(page, "Wasser")).toContainText("0,25 L");
 
   await group.click();
   await expect(group).toHaveAttribute("aria-expanded", "true");
   const parts = entries(page).getByRole("list", { name: "Zutaten von Porridge" });
   await expect(parts.getByRole("listitem")).toHaveCount(2);
-  await expect(parts.getByRole("button", { name: /Haferflocken/ })).toContainText("60 g, 222 kcal");
-  await expect(parts.getByRole("button", { name: /Hafermilch/ })).toContainText("225 ml, kcal: keine Angabe");
+  await expect(parts.getByRole("button", { name: /Haferflocken/ })).toHaveText("Haferflocken60 g222 kcal");
+  await expect(parts.getByRole("button", { name: /Hafermilch/ })).toHaveText("Hafermilch225 mlkcal: keine Angabe");
 
   const oats = parts.getByRole("button", { name: /Haferflocken/ });
   await oats.click();
   await parts.getByLabel("Menge in g").fill("100");
   await parts.getByRole("button", { name: "Speichern" }).click();
-  await expect(oats).toContainText("100 g, 370 kcal");
+  await expect(oats).toHaveText("Haferflocken100 g370 kcal");
   await expect(oats).toBeFocused();
-  await expect(group).toContainText("2 Zutaten, mindestens 370 kcal");
+  await expect(group).toHaveText("Porridge2 Zutatenmindestens 370 kcal");
 
   await parts.getByRole("button", { name: /Hafermilch/ }).click();
   page.once("dialog", (dialog) => void dialog.accept());
   await parts.getByRole("button", { name: "Löschen", exact: true }).click();
   await expect(day(page).getByRole("status").filter({ hasText: "„Hafermilch“ gelöscht." })).toBeVisible();
-  await expect(day(page).getByRole("heading", { name: "Einträge" })).toBeFocused();
-  await expect(group).toContainText("1 Zutat, 370 kcal");
+  await expect(entries(page).getByRole("button", { name: /^Frühstück(?!:)/ })).toBeFocused();
+  await expect(group).toHaveText("Porridge1 Zutat370 kcal");
 
   page.once("dialog", (dialog) => void dialog.dismiss());
   await entries(page).getByRole("button", { name: "Alles löschen" }).click();
@@ -182,9 +185,10 @@ test("eintragen: eine Zeile je Rezept, aufgeklappt die Zutaten, ändern, lösche
   });
   await entries(page).getByRole("button", { name: "Alles löschen" }).click();
   await expect(day(page).getByRole("status").filter({ hasText: "„Porridge“ gelöscht." })).toBeVisible();
-  await expect(day(page).getByRole("heading", { name: "Einträge" })).toBeFocused();
-  await expect(entries(page).getByRole("listitem")).toHaveCount(1);
-  await expect(total(page, "Energie")).toContainText("0 kcal");
+  await expect(entries(page).getByRole("button", { name: /^Frühstück(?!:)/ })).toBeFocused();
+  await expect(entries(page).getByRole("listitem")).toHaveCount(0);
+  await expect(total(page, "Wasser")).toContainText("0,25 L");
+  await expect(total(page, "Heute gegessen")).toContainText("0 kcal");
 });
 
 test("die Zutaten eines Rezepts stehen nicht einzeln unter „Zuletzt gegessen“", async ({ page }) => {
@@ -193,8 +197,11 @@ test("die Zutaten eines Rezepts stehen nicht einzeln unter „Zuletzt gegessen�
   await eat(page, "1");
   await expect(entries(page)).toContainText("Porridge");
   await page.goto(PATH);
+  await expand(page, "Frühstück");
   await expect(entries(page)).toContainText("Porridge");
+  await showOwn(page);
   await expect(page.getByRole("list", { name: "Zuletzt gegessen" })).toHaveCount(0);
+  await closeSheets(page);
 });
 
 test("Einkaufsliste: hinzufügen, abhaken, Abgehaktes unten und entfernen, ein Rezept auf die Liste", async ({ page }) => {
@@ -204,7 +211,7 @@ test("Einkaufsliste: hinzufügen, abhaken, Abgehaktes unten und entfernen, ein R
   await recipes(page).getByLabel("Portionen").fill("4");
   await recipes(page).getByRole("button", { name: "Auf die Einkaufsliste" }).click();
   await expect(recipes(page).getByRole("status")).toHaveText("4 Portionen „Porridge“ auf der Einkaufsliste.");
-  await expect(entries(page)).toHaveCount(0);
+  await expect(entries(page).getByText("Noch nichts eingetragen", { exact: true })).toHaveCount(4);
 
   await recipes(page).getByRole("link", { name: "Einkaufsliste" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Einkaufsliste" })).toBeVisible();
@@ -270,7 +277,7 @@ test("geht die Antwort beim Eintragen verloren: derselbe Versuch bleibt ein Eint
   await expect(recipes(page).getByRole("status")).toHaveText("1 Portion „Porridge“ eingetragen.");
   await expect(recipes(page).getByRole("alert")).toHaveCount(0);
   await expect(entries(page).getByRole("listitem")).toHaveCount(1);
-  await expect(entries(page).getByRole("button", { name: /Porridge/ })).toContainText("2 Zutaten, mindestens 148 kcal");
+  await expect(entries(page).getByRole("button", { name: /Porridge/ })).toHaveText("Porridge2 Zutatenmindestens 148 kcal");
 
   // Eine andere Menge ist ein neuer Eintrag.
   await eat(page, "2");
@@ -337,6 +344,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await createRecipe(page, "Gemüsesuppe mit sehr langem Namen", "4", [["Haferflocken", "120"], ["Hafermilch", "800"]]);
     await eat(page, "1", "Gemüsesuppe mit sehr langem Namen");
     await expect(recipes(page).getByRole("status")).toBeVisible();
+    // Nach dem Eintragen klappt die Mahlzeit von selbst auf.
     await entries(page).getByRole("button", { name: /Gemüsesuppe/ }).click();
     await expectReadable(page, 30);
     await page.addStyleTag({ content: LARGEST });

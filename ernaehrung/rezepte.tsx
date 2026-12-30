@@ -8,12 +8,11 @@ import { WhenReady } from "../tagebuch/bereit";
 import { Actions, ButtonLink, Empty, List, Notice, Section } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import styles from "./ernaehrung.module.css";
+import { PAGE, dayName, useAttempt, useDay, zone } from "./gemeinsam";
 import { type Meal, mealAt } from "./mahlzeit";
 import { MealChoice } from "./mahlzeit-wahl";
-import { type Recipe, parsePortions, recipeDetail, recipeShares } from "./rezept";
+import { type Recipe, parsePortions, recipeDetail } from "./rezept";
 import { logRecipe, shopRecipe } from "./rezept-aktionen";
-import { SmallSlice } from "./scheibe";
-import { PAGE, dayName, useAttempt, useDay, zone } from "./tag";
 import { NumberLine } from "./zeile";
 
 const NEW_RECIPE = `${PAGE}/rezept`;
@@ -84,7 +83,6 @@ function RecipeRow({ recipe, open, onToggle, ...use }: { recipe: Recipe; open: b
     <li>
       <div className={styles.own}>
         <Link className={styles.entry} href={`${NEW_RECIPE}/${recipe.id}`} aria-labelledby={`${id}n`} aria-describedby={`${id}d`}>
-          <SmallSlice shares={recipeShares(recipe.ingredients)} />
           <span className={styles.entryText}>
             <span className={styles.entryName} id={`${id}n`}>{recipe.name}</span>
             <span className={styles.entryDetail} id={`${id}d`}>{recipeDetail(recipe)}</span>

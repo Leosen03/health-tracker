@@ -313,6 +313,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Stand 30.12.2026: Gebaut und automatisch getestet. Braucht `20270120000000_mahlzeiten.sql` (`docs/supabase-einrichten.md`, Abschnitt 33), noch in keinem Projekt ausgeführt. Der Lesezugang nennt die Mahlzeit, Justin muss der Änderung in `contracts/` noch zustimmen.
 - [ ] **U7 · Leandro · Kalorientracker.** Woche, Ringe, Karte je Mahlzeit, Gewicht, Aktivität und Wasser wie im Entwurf. *Braucht: U6*
   - Prüfen: Suche, Barcode, eigene Produkte und Ziele sind erreichbar. Ohne Ziel und ohne Werte ist die Seite verständlich, nichts Fehlendes erscheint als 0. Verbrannte Kalorien ändern das Ziel nicht.
+  - Stand 30.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft, hell, dunkel, bei 320 Pixel und größter Schrift. Suche, Barcode und eigene Produkte liegen hinter dem Plus jeder Mahlzeit. Anders als im Entwurf steht unter jedem Tagesring die Zahl, und Pfeile führen in frühere Wochen. Die gezeichnete Scheibe ist entfernt. Offen: Test auf dem iPhone und neue Bilder fürs README (`node docs/bilder/aufnahmen.mjs`), wenn alle Blöcke zusammen sind.
 - [ ] **U8 · Leandro · Rezepte: neue Angaben.** Mahlzeit, Dauer und „Vegetarisch“ speichern. *Braucht: U6*
   - Prüfen: Alte Rezepte bleiben, wie sie sind. Die laufende App funktioniert auch mit der neuen Datenbankdatei. Es gibt nie ein halb gespeichertes Rezept.
 - [ ] **U9 · Leandro · Rezepte: Seite.** Suche, Filter und Reihen nach Mahlzeit, Eintragen in eine Mahlzeit, Einkaufsliste. *Braucht: U7, U8*

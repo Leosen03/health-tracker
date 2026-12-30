@@ -1,38 +1,38 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { type CSSProperties, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { send } from "../gewohnheiten/haken";
-import { localTime } from "../tagebuch/zeit";
-import { Notice } from "../ui/bausteine";
+import { Field, Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { lookUp } from "./aktionen";
+import type { Target } from "./eintragen";
 import styles from "./ernaehrung.module.css";
-import { type Meal, mealAt } from "./mahlzeit";
-import { MealChoice } from "./mahlzeit-wahl";
+import { dayName, useAttempt, useDay, zone } from "./gemeinsam";
 import type { Nutrients } from "./naehrwerte";
-import { macroShares, parseAmount } from "./protokoll";
-import { logFound } from "./protokoll-aktionen";
-import { SmallSlice } from "./scheibe";
-import { useAttempt, useDay } from "./tag";
+import { type Shares, macroShares, parseAmount } from "./protokoll";
+import { logFood, logFound } from "./protokoll-aktionen";
+import { format } from "./summe";
 import { NumberLine } from "./zeile";
 
 type Shown = Pick<Nutrients, "kcal" | "protein" | "fat" | "carbohydrates">;
 /** Ein Treffer. `key` ist je nach Quelle der BLS-Code, der Barcode oder die Kennung des früheren Eintrags. Bei `rough` lädt das Blatt die genauen Werte nach. */
 export type Choice = { source: "base" | "brand" | "log"; key: string; name: string; detail: string; unit: "g" | "ml"; nutrients: Shown; amount: number; rough?: boolean };
 
-const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const format = (value: number, digits = 0) => value.toLocaleString("de-DE", { maximumFractionDigits: digits });
+/** Wie sich Eiweiß, Fett und Kohlenhydrate verteilen. Die Zahlen stehen darunter, deshalb wird der Streifen nicht vorgelesen. */
+export const Split = ({ shares }: { shares: Shares | null }) => shares && (
+  <div className={styles.split} aria-hidden="true">
+    <i data-look="protein" style={{ flexGrow: shares.protein }} /><i data-look="fat" style={{ flexGrow: shares.fat }} /><i data-look="carbs" style={{ flexGrow: shares.carbohydrates }} />
+  </div>
+);
 
-/** Menge und Mahlzeit wählen. Die Scheibe wächst mit den Kalorien. */
-export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: string; first: string; onDone: (text: string) => void }) {
-  const id = useId();
+/** Menge zu einem Treffer wählen und eintragen. */
+export function Portion({ pick, meal, tag, first, onDone }: { pick: Choice; onDone: (text: string) => void } & Target) {
   const { day } = useDay(tag, first);
   const attempt = useAttempt();
   const form = useRef<HTMLFormElement>(null);
   const [exact, setExact] = useState<{ nutrients: Shown; unit: "g" | "ml" }>();
   const [amount, setAmount] = useState(String(pick.amount).replace(".", ","));
-  const [meal, setMeal] = useState<Meal>(() => mealAt(localTime(new Date(), zone())));
   const [error, setError] = useState<string>();
   const [failed, setFailed] = useState<string>();
   const [pending, start] = useTransition();
@@ -52,8 +52,6 @@ export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: stri
   const grams = "error" in checked ? 0 : checked.amount;
   const share = (value: number | null) => (value === null ? null : (value * grams) / 100);
   const kcal = share(nutrients.kcal);
-  // Fläche statt Durchmesser, sonst sähe doppelt so viel viermal so groß aus. 800 kcal füllen das Bild.
-  const size = 0.4 + 0.6 * Math.sqrt(Math.min((kcal ?? 0) / 800, 1));
 
   const submit = () => {
     setFailed(undefined);
@@ -74,13 +72,9 @@ export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: stri
       event.preventDefault();
       if (!pending) submit();
     }}>
-      <div className={styles.glass}>
-        <div className={styles.lead}>
-          <div className={styles.grow} style={{ "--size": size } as CSSProperties}><SmallSlice shares={macroShares(nutrients)} /></div>
-          <div className={styles.total} data-look="energy" role="group" aria-label="Energie">
-            <span className={styles.totalValue}>{kcal === null ? "kcal: keine Angabe" : <><strong>{format(kcal)}</strong><small> kcal</small></>}</span>
-          </div>
-        </div>
+      <div className={styles.card}>
+        <p className={styles.energy} role="group" aria-label="Energie">{kcal === null ? "kcal: keine Angabe" : <><strong>{format(kcal)}</strong> kcal</>}</p>
+        <Split shares={macroShares(nutrients)} />
         <div className={styles.totals}>
           {([["protein", "Eiweiß", nutrients.protein], ["fat", "Fett", nutrients.fat], ["carbs", "Kohlenhydrate", nutrients.carbohydrates]] as const).map(([look, name, value]) => (
             <div key={look} className={styles.total} data-look={look} role="group" aria-label={name}>
@@ -92,12 +86,50 @@ export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: stri
       </div>
       <div className={styles.card}>
         <NumberLine label={`Menge in ${unit}`} value={amount} error={error} inputMode="decimal" onChange={(event) => setAmount(event.target.value)} />
-        <input id={`${id}r`} className={styles.slider} type="range" aria-label="Menge mit dem Regler" aria-valuetext={`${format(grams, 1)} ${unit}`} min={0} max={Math.max(500, pick.amount)} step={5} value={grams}
+        <input className={styles.slider} type="range" aria-label="Menge mit dem Regler" aria-valuetext={`${format(grams, 1)} ${unit}`} min={0} max={Math.max(500, pick.amount)} step={5} value={grams}
           onChange={(event) => setAmount(event.target.value === "0" ? "5" : event.target.value)} />
       </div>
-      <MealChoice name={`${id}w`} chosen={meal} onChoose={setMeal} />
       {failed && <Notice tone="bad">{failed}</Notice>}
       <div className={styles.confirm}><Button look="primary" type="submit" pending={pending}>Eintragen</Button></div>
     </form>
+  );
+}
+
+/** Menge zu einem eigenen Produkt. */
+export function LogFood({ food, name, unit, meal, tag, first }: { food: string; name: string; unit: "g" | "ml" } & Target) {
+  const { today, day } = useDay(tag, first);
+  const attempt = useAttempt();
+  const [amount, setAmount] = useState("");
+  const [error, setError] = useState<string>();
+  const [done, setDone] = useState<string>();
+  const [pending, start] = useTransition();
+  const label = dayName(day, today);
+
+  const submit = () => {
+    setDone(undefined);
+    const checked = parseAmount(amount);
+    setError("error" in checked ? checked.error : undefined);
+    if ("error" in checked) return;
+    const entry = attempt.idFor(`${checked.amount} ${day} ${meal}`);
+    start(async () => {
+      const problem = await send(() => logFood(entry, food, amount, zone(), day, meal));
+      if (problem) return setError(problem);
+      setDone(`${format(checked.amount, 1)} ${unit} „${name}“ eingetragen.`);
+      attempt.finish();
+      setAmount("");
+    });
+  };
+  return (
+    <div className={styles.block}>
+      <form className={styles.form} noValidate onSubmit={(event) => {
+        event.preventDefault();
+        if (!pending) submit();
+      }}>
+        <Field label={`Menge in ${unit}`} hint={day === today ? undefined : `Für ${label === "Gestern" ? "gestern" : label}.`} value={amount} error={error}
+          inputMode="decimal" autoComplete="off" onChange={(event) => setAmount(event.target.value)} />
+        <Button type="submit" pending={pending}>Eintragen</Button>
+      </form>
+      {done && <Notice tone="good">{done}</Notice>}
+    </div>
   );
 }
