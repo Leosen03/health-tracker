@@ -1,12 +1,19 @@
 import { isId } from "../tagebuch/eintrag";
 import { isTimeZone } from "../tagebuch/zeit";
 import { exerciseOf } from "./uebungen";
+import { RUN } from "./programme";
 import { type Goal, isGoal } from "./ziel";
 
 export type DoneSet = { exercise: string; set: number; reps?: number; weight?: number; seconds?: number; side?: "links" | "rechts" };
-export type Workout = { id: string; startedAt: string; timeZone: string; seconds: number; name: string; program: string; goal: Goal; kcal: number | null; sets: DoneSet[] };
+export type Workout = { id: string; startedAt: string; timeZone: string; seconds: number; name: string; program: string; goal: Goal; kcal: number | null; sets: DoneSet[];
+  /** Nur bei einem Lauf, in Metern. Fehlt sie, wurde keine eingetragen. */ distance?: number };
 
 export const MAX_WEIGHT = 500, MAX_REPS = 200;
+/** Strecke eines Laufs in Metern. Dieselben Grenzen stehen in der Datenbank. */
+export const DISTANCE = { least: 100, most: 100_000 };
+/** 30 km/h. So schnell läuft niemand fünf Minuten lang, dann ist es ein Tippfehler. */
+const FASTEST = 30 / 3.6;
+export const isDistance = (meters: unknown, seconds: number): meters is number => isWhole(meters, DISTANCE.least, DISTANCE.most) && meters / seconds <= FASTEST;
 const MAX_SETS = 100, DAY = 86_400_000;
 /** So lange darf ein Training auf dem Gerät gewartet haben. */
 const MAX_AGE = 90 * DAY;
@@ -29,16 +36,24 @@ function parseSet(input: unknown): DoneSet | null {
 
 /** Prüft, was der Browser schickt. Danach gelten die Werte als sauber. */
 export function parseWorkout(input: unknown, now: Date): { workout: Workout } | { error: string } {
-  const { id, startedAt, timeZone, seconds, name, program, goal, kcal, sets } = (typeof input === "object" && input !== null ? input : {}) as Partial<Workout>;
+  const { id, startedAt, timeZone, seconds, name, program, goal, kcal, sets, distance } = (typeof input === "object" && input !== null ? input : {}) as Partial<Workout>;
   const start = typeof startedAt === "string" ? Date.parse(startedAt) : NaN;
   const age = now.getTime() - start;
   if (!isId(id) || !isTimeZone(timeZone) || !isGoal(goal) || !(age <= MAX_AGE && age >= -5 * 60_000)) return { error: RELOAD };
   if (!isWhole(seconds, 1, 43_200) || !(kcal === null || isWhole(kcal, 0, 5000))) return { error: RELOAD };
   if (typeof name !== "string" || !name.trim() || name.length > 60 || typeof program !== "string" || !/^[a-z]{1,20}$/.test(program)) return { error: RELOAD };
   if (!Array.isArray(sets) || sets.length < 1 || sets.length > MAX_SETS) return { error: RELOAD };
+  if (distance !== undefined && (program !== RUN || !isDistance(distance, seconds))) return { error: RELOAD };
   const parsed = sets.map(parseSet);
   if (parsed.includes(null)) return { error: RELOAD };
-  return { workout: { id, startedAt: new Date(start).toISOString(), timeZone, seconds, name: name.trim(), program, goal, kcal, sets: parsed as DoneSet[] } };
+  return { workout: { id, startedAt: new Date(start).toISOString(), timeZone, seconds, name: name.trim(), program, goal, kcal, sets: parsed as DoneSet[], ...(distance !== undefined && { distance }) } };
+}
+
+/** „6,2“ Kilometer als 6200 Meter. `null` bei leerem Feld, `undefined`, wenn es keine Zahl ist. */
+export function readKilometres(text: string): number | null | undefined {
+  const clean = text.trim().replace(/\s*km$/i, "").replace(",", ".");
+  if (!clean) return null;
+  return /^\d{1,3}(\.\d{1,3})?$/.test(clean) ? Math.round(Number(clean) * 1000) : undefined;
 }
 
 /** Eine Zahl aus dem Eingabefeld, mit Komma oder Punkt. `null` bei leerem Feld, `undefined`, wenn sie nicht passt. */

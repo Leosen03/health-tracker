@@ -47,11 +47,17 @@ test("ein Jahr mit 700 Trainings stimmt und ist in einer Sekunde da", async () =
   const found = await getTotals(year, "workouts");
   const took = performance.now() - start;
   console.info(`700 Trainings: ${Math.round(took)} ms`);
-  expect(found!.totals).toEqual({ count: 700, seconds: 2_520_000, sets: 18_200, reps: 145_600 });
+  expect(found!.totals).toEqual({ count: 700, seconds: 2_520_000, sets: 18_200, reps: 145_600, kcal: 210_000, meters: 0, known: { kcal: 700, meters: 0 } });
   expect((await getTotals(year, "runs"))!.totals.count).toBe(5);
   expect(took).toBeLessThan(1000);
   // Aufs Gerät geht nur wenig, egal wie viele es sind.
   expect(JSON.stringify(found).length).toBeLessThan(3000);
+});
+
+test("die Strecke kommt aus der Datenbank, ohne Strecke ist sie unbekannt", async () => {
+  await fill(PERSON_A, 3, "lauf");
+  await state.db.query("update public.workouts set distance_m = 6200 where id in (select id from public.workouts limit 2)");
+  expect((await getTotals(year, "runs"))!.totals).toMatchObject({ count: 3, meters: 12_400, known: { meters: 2 } });
 });
 
 test("mehr als 1000 zählen alle, obwohl die Datenbank nie mehr auf einmal schickt", async () => {

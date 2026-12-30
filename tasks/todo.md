@@ -325,10 +325,13 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Stand 30.12.2026: Gerechnet und getestet in `training/summen.ts`, auf dem Branch `l/u10-training`. 700 Trainings mit je 27 Sätzen brauchen in der Testdatenbank 0,13 Sekunden, ohne den Weg durchs Netz.
 - [ ] **U11 · Leandro · Trainingsübersicht.** Summen, eigene Workouts mit dem nächsten, letzte Trainings. Der Aufbau eines Tages zieht auf eine eigene Seite. *Braucht: U10*
   - Prüfen: Training starten, Plan wechseln, Tage und Ziel ändern gehen wie bisher. Alte Links mit Plan und Tag führen zum richtigen Workout.
+  - Stand 30.12.2026: Gebaut und getestet auf dem Branch `l/u10-training`. Der Aufbau eines Tages liegt unter `/eintragen/training/workout`, alte Links mit `plan` leiten dorthin um. Nebenbei behoben: In Wochen über einen Monatswechsel schrieben Server und iPhone verschiedene Leerzeichen, dadurch ging ein früher Tipp verloren. Offen: Test auf dem iPhone.
 - [ ] **U12 · Leandro · Läufe.** Eigener Tab, Strecke freiwillig. *Braucht: U10*
   - Prüfen: Ohne Strecke fehlen Distanz und Tempo, die Summe nennt, für wie viele Läufe sie gilt. Läufe, die schon auf dem Gerät warten, gehen weiter raus.
+  - Stand 30.12.2026: Gebaut und getestet auf demselben Branch. Vor dem Veröffentlichen muss `20270122000000_strecke.sql` laufen, siehe `docs/supabase-einrichten.md`, Abschnitt 35. Offen: Datenbank und Test auf dem iPhone.
 - [ ] **U13 · Leandro · Übungen und Fortschritt.** Als dritter Tab. *Braucht: U11*
   - Prüfen: Alle Übungen, eigene Übungen und Fortschritt sind von dort erreichbar.
+  - Stand 30.12.2026: Gebaut und getestet auf demselben Branch. Der Fortschritt steht als erste Zeile im Tab. Offen: Test auf dem iPhone.
 - [ ] **Block D geprüft**, online
 
 **Block E: Rezeptfotos**

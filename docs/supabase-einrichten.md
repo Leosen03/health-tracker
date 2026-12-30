@@ -600,3 +600,17 @@ select id, raw_app_meta_data -> 'einladen' as darf_einladen from auth.users orde
 ```sql
 select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select pg_size_pretty(sum(octet_length(content))::bigint) from public.weight_photos) as fotos, (select count(*) from auth.users) as konten;
 ```
+
+## 35. Strecke eines Laufs (U12)
+
+**Noch nicht ausgeführt.** Muss vor dem Veröffentlichen der neuen App laufen, sonst kann sie weder Trainings noch Läufe laden und speichern. Die alte App läuft danach unverändert weiter. Zuerst in `health-test`, danach in `health-echt`, dort nach einer Sicherung.
+
+**1. Ausführen.** Den ganzen Inhalt von `supabase/migrations/20270122000000_strecke.sql` im SQL Editor. Es kommt nur eine leere Spalte dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
+
+**2. Kontrolle.** Erwartet wird genau eine Zeile mit `true`, `true`, `true`:
+
+```sql
+select (select data_type = 'integer' and is_nullable = 'YES' from information_schema.columns where table_schema = 'public' and table_name = 'workouts' and column_name = 'distance_m') as spalte,
+  exists (select from pg_constraint where conrelid = 'public.workouts'::regclass and conname = 'workouts_distance' and convalidated) as grenzen,
+  has_column_privilege('authenticated', 'public.workouts', 'distance_m', 'insert') and not has_column_privilege('authenticated', 'public.workouts', 'distance_m', 'update') and not has_column_privilege('anon', 'public.workouts', 'distance_m', 'select') as rechte;
+```
