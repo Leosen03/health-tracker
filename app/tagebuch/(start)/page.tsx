@@ -41,7 +41,7 @@ export default async function DiaryPage({ searchParams }: PageProps<"/tagebuch">
 
   if (isDay(tag) && tag <= latest) {
     const [fields, rows] = await Promise.all([getFields(), getDay(tag)]);
-    return <Page title={longDay(tag, first)} back={back}><Diary {...lists} rows={rows} fields={fields} fixed={tag} /></Page>;
+    return <Page title={longDay(tag, first)} back={back}><Diary key={owner} {...lists} rows={rows} fields={fields} fixed={tag} /></Page>;
   }
 
   const before = isDay(vor) ? vor : undefined;
@@ -61,7 +61,8 @@ export default async function DiaryPage({ searchParams }: PageProps<"/tagebuch">
   const hadCaffeine = rows.some(({ caffeine_mg, occurred_at }) => caffeine_mg && Date.parse(occurred_at) >= now.getTime() - LOOK_BACK);
   return (
     <Page tab="/tagebuch" intro="Jeder Tag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress. Nichts ist Pflicht, und alles speichert von selbst.">
-      <Diary {...lists} rows={rows} fields={fields} bedtime={hadCaffeine ? await getBedtime() : undefined}>
+      {/* Meldet sich in einem anderen Tab jemand anderes an, bleibt vom Getippten nichts stehen. */}
+      <Diary key={owner} {...lists} rows={rows} fields={fields} bedtime={hadCaffeine ? await getBedtime() : undefined}>
         {next}
         <Form action="/tagebuch" className={`${styles.card} ${styles.other}`}>
           <label htmlFor="tag">Anderen Tag öffnen</label>

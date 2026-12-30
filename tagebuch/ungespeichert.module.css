@@ -1,0 +1,51 @@
+/* Klebt am unteren Rand, solange etwas nicht gespeichert ist, und liegt über der Leiste und ihrem Verlauf. Ganz unten auf der Seite verdeckt es nichts. */
+.waiting {
+  position: sticky;
+  bottom: calc(max(12px, env(safe-area-inset-bottom) - 12px) + 76px);
+  z-index: 11;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* Ohne Leiste ganz unten, damit bei der Anmeldung nichts verdeckt ist. */
+.waiting[data-low] {
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.waiting > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--low-soft);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  color: var(--low);
+}
+
+.waiting > div > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.waiting p {
+  margin: 0;
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: 0.9375rem;
+}
+
+.waiting strong {
+  display: block;
+  font-size: 1.0625rem;
+}
+
+@media (min-width: 52rem) {
+  .waiting {
+    bottom: 20px;
+  }
+}

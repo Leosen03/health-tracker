@@ -5,7 +5,6 @@ import { localDay } from "../diagramme/zeitraum";
 import { useToday } from "../gewohnheiten/haken";
 import { dateOf } from "../heute/texte";
 import { Section } from "../ui/bausteine";
-import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import { WhenReady } from "./bereit";
 import { applied, changes, parseInput } from "./eingabe";
@@ -14,12 +13,11 @@ import { LOOK_BACK, courseOf } from "./koffein";
 import { DayList } from "./liste";
 import { Paper } from "./papier";
 import styles from "./seite.module.css";
-import type { Snapshot } from "./senden";
 import { type DayState, stateOf } from "./tag";
 import { DaySheet, type Tell } from "./tagesblatt";
 import type { Drop } from "./tropfen";
 import { CaffeineCourse } from "./verlauf";
-import { add, useQueue, wake } from "./warten";
+import { add, dismiss, useQueue, waits } from "./warten";
 import { localTime } from "./zeit";
 
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -62,12 +60,11 @@ export function Diary({ owner, rows: read, fields, now, first, fixed, bedtime, c
   };
 
   const last = queue.inputs.findLast(({ savedAt }) => savedAt !== null);
-  const waits = queue.inputs.some(({ savedAt }) => savedAt === null);
   const sheet = (
     <div className={styles.form}>
       <div className={styles.sheet}>
         <Paper drops={dropsOf(state)} splash={queue.last} />
-        <p role="status" className={styles.done}>{!waits && queue.last !== null && last?.input.day === day && <><Icon name="check" />Gespeichert um {localTime(new Date(queue.last), zone()).slice(11)}</>}</p>
+        <p role="status" className={styles.done}>{!waits(queue) && queue.last !== null && last?.input.day === day && <><Icon name="check" />Gespeichert um {localTime(new Date(queue.last), zone()).slice(11)}</>}</p>
       </div>
       <WhenReady>
         <DaySheet key={day} state={state} fields={fields} live={day === today} tell={tell} />
@@ -81,7 +78,7 @@ export function Diary({ owner, rows: read, fields, now, first, fixed, bedtime, c
       {bedtime !== undefined && <Caffeine rows={rows} at={Math.max(now, ...queue.inputs.map(({ input }) => Date.parse(input.at)))} bedtime={bedtime} />}
       {!fixed && <Section title="Letzte Einträge"><DayList rows={rows} fields={fields} today={today} /></Section>}
       {children}
-      <Waiting queue={queue} problem={refused ?? queue.rejected ?? undefined} />
+      <Refused problem={refused ?? queue.rejected} onClose={() => (refused ? setRefused(undefined) : dismiss())} />
     </div>
   );
 }
@@ -102,22 +99,9 @@ function Caffeine({ rows, at, bedtime }: { rows: Entry[]; at: number; bedtime: n
   return course ? <CaffeineCourse course={course} timeZone={had[0]!.time_zone} bedtimeKnown={bedtime !== null} /> : null;
 }
 
-/** Schwebt über der Leiste, denn was nicht gespeichert ist, muss man sehen, egal wo auf der Seite. */
-function Waiting({ queue: { late, problem: stuck }, problem }: { queue: Snapshot; problem?: string }) {
-  const reason =
-    stuck === "offline" ? "Keine Verbindung. Lass die App offen, dann wird es gesendet, sobald es geht."
-    : stuck === "outdated" ? "Die App wurde erneuert. Schreib dir auf, was du zuletzt eingetragen hast, und lade die Seite neu."
-    : stuck === "signedOut" ? "Du bist nicht mehr angemeldet."
-    : (stuck ?? "Es dauert länger als sonst.");
-  return (
-    <div className={styles.waiting} role="status">
-      {late ? (
-        <div>
-          <Icon name="offline" />
-          <p><strong>Noch nicht gespeichert</strong> {reason}</p>
-          {stuck === "outdated" ? <Button look="plain" onClick={() => location.reload()}>Neu laden</Button> : stuck && stuck !== "signedOut" && <Button look="plain" onClick={wake}>Noch einmal versuchen</Button>}
-        </div>
-      ) : problem && <div data-bad=""><Icon name="warning" /><p>{problem}</p></div>}
-    </div>
-  );
-}
+/** Was nicht geht, muss man sehen, egal wo auf der Seite. Es bleibt stehen, bis es jemand schließt. */
+const Refused = ({ problem, onClose }: { problem: string | null; onClose: () => void }) => (
+  <div className={styles.refused} role="status">
+    {problem && <div><Icon name="warning" /><p>{problem}</p><button type="button" aria-label="Meldung schließen" onClick={onClose}><Icon name="close" /></button></div>}
+  </div>
+);

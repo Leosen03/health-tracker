@@ -13,7 +13,7 @@ export type Snapshot = {
   late: boolean;
   /** Warum es gerade nicht weitergeht. Text ist die Meldung des Servers. */
   problem: "offline" | "signedOut" | "outdated" | (string & {}) | null;
-  /** Eine Eingabe, die nie geht, und weshalb. Sie ist nicht mehr dabei. */
+  /** Eine Eingabe, die nie geht, und weshalb. Sie ist nicht mehr dabei. Die Meldung bleibt, bis sie jemand schließt. */
   rejected: string | null;
   /** Wann zuletzt etwas gespeichert wurde, nach der Uhr des Geräts. */
   last: number | null;
@@ -28,6 +28,14 @@ const KEPT = 100;
 /** Beim Tippen zählt nur der letzte Stand. Alles andere ist eine eigene Eingabe. */
 const slotOf = (input: Input) =>
   input.kind === "note" || input.kind === "total" ? `${input.day} ${input.kind}` : input.kind === "field" ? `${input.day} ${input.field}` : null;
+
+const nameOf = (input: Input) =>
+  input.kind === "rate" ? { mood: "Stimmung", energy: "Energie", stress: "Stress" }[input.scale]
+  : input.kind === "note" ? "Notiz"
+  : input.kind === "total" ? "Alkohol"
+  : input.kind === "add" ? (input.drink ?? (input.what === "caffeine_mg" ? "Koffein" : "Alkohol"))
+  : input.kind === "field" ? "Eigenes Feld"
+  : "Änderung";
 
 /**
  * Schickt Eingaben der Reihe nach und wartet, wenn es nicht geht. Alles steht nur im Arbeitsspeicher:
@@ -70,7 +78,7 @@ export function createQueue(send: (owner: string, input: Input) => Promise<Answe
       // Nur Gespeichertes fällt irgendwann weg, die Seite kennt es dann längst.
       set({ ...calm, inputs: inputs.filter(({ savedAt }, index) => savedAt === null || index >= inputs.length - KEPT), last: Date.now() });
     }
-    else set({ ...calm, inputs: answer.final === "all" ? [] : now.inputs.filter(({ input }) => input !== next), rejected: answer.error });
+    else set({ ...calm, inputs: answer.final === "all" ? [] : now.inputs.filter(({ input }) => input !== next), rejected: answer.final === "all" ? answer.error : `${nameOf(next)}: ${answer.error}` });
     void run();
   }
 
@@ -87,14 +95,20 @@ export function createQueue(send: (owner: string, input: Input) => Promise<Answe
         sending = null;
         failures = 0;
         set({ ...EMPTY, owner });
-      } else if (now.problem === "signedOut") set({ problem: null });
+      }
+      this.resume();
+    },
+    /** Jemand ist wieder angemeldet. Ob es dieselbe Person ist, prüft der Server bei jeder Eingabe. */
+    resume() {
+      if (now.problem === "signedOut") set({ problem: null });
       void run();
     },
+    dismiss: () => set({ rejected: null }),
     add(input: Input) {
       const last = now.inputs.at(-1);
       const slot = slotOf(input);
       const replaces = last && last.savedAt === null && last.input !== sending && slot !== null && slotOf(last.input) === slot;
-      set({ inputs: [...(replaces ? now.inputs.slice(0, -1) : now.inputs), { input, savedAt: null }], rejected: null });
+      set({ inputs: [...(replaces ? now.inputs.slice(0, -1) : now.inputs), { input, savedAt: null }] });
       // Läuft schon ein Abstand bis zum nächsten Versuch, bleibt es dabei. Sonst fragte jeder Tipp einen gestörten Server neu.
       if (!now.problem) void run();
     },

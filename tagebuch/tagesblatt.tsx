@@ -137,7 +137,7 @@ function ItemRow({ item, tell, onRemove }: { item: Item; tell: Tell; onRemove: (
 
 function FreeCaffeine({ tell }: { tell: Tell }) {
   // Nur Leerzeichen sind keine Menge und kein Fehler.
-  const draft = useDraft("", (text, at) => (text.trim() ? tell({ kind: "add", what: "caffeine_mg", amount: text, drink: null }, { at }) : undefined));
+  const draft = useDraft("", (text, at) => (text.trim() ? tell({ kind: "add", what: "caffeine_mg", amount: text, drink: null }, { at }) : undefined), { adds: true });
   return (
     <div className={styles.free}>
       <Line name="Andere Menge in mg" id="caffeine">
@@ -152,12 +152,15 @@ function Alcohol({ total, tell }: { total: number | null; tell: Tell }) {
   const draft = useDraft(typed(total), (text, at) => tell({ kind: "total", amount: text }, { at }));
   // Beim Tippen liest das Feld selbst vor, was darin steht. Nach Plus und Minus sagt es sonst niemand.
   const poured = total === null ? "" : `${typed(total)} ${total === 1 ? "Glas" : "Gläser"}`;
-  const less = () => void tell({ kind: "total", amount: stepped(typed(total), -1) });
+  const more = () => {
+    draft.commit(); // Was noch im Feld steht, kommt zuerst.
+    tell({ kind: "add", what: "alcohol_drinks", amount: 1, drink: null }, { fresh: true });
+  };
   return (
     <Line name="Alkohol in Gläsern" id="alcohol">
-      <button type="button" className={styles.step} aria-label="Ein Glas weniger" onClick={less}><Icon name="minus" /></button>
+      <button type="button" className={styles.step} aria-label="Ein Glas weniger" onClick={() => draft.step((text) => stepped(text, -1))}><Icon name="minus" /></button>
       <DraftInput draft={draft} id="alcohol" inputMode="decimal" placeholder="0" />
-      <button type="button" className={styles.step} aria-label="Ein Glas mehr" onClick={() => void tell({ kind: "add", what: "alcohol_drinks", amount: 1, drink: null }, { fresh: true })}><Icon name="more" /></button>
+      <button type="button" className={styles.step} aria-label="Ein Glas mehr" onClick={more}><Icon name="more" /></button>
       <span className={styles.spoken} aria-live="polite">{poured}</span>
     </Line>
   );
@@ -172,11 +175,11 @@ function NumberField({ field, value, tell }: { field: Field; value: number | und
 const PAUSE = 800;
 
 function Note({ saved, tell }: { saved: string; tell: Tell }) {
-  const { value, error, change, commit } = useDraft(saved, (text, at) => tell({ kind: "note", text }, { at }), PAUSE);
+  const { props, error } = useDraft<HTMLTextAreaElement>(saved, (text, at) => tell({ kind: "note", text }, { at }), { pause: PAUSE });
   return (
     <div className={`${styles.card} ${styles.noted}`}>
       <label htmlFor="note">Notiz</label>
-      <textarea id="note" rows={4} placeholder="Was war los?" value={value} aria-invalid={error ? true : undefined} aria-describedby={error && "note-problem"} onChange={(event) => change(event.target.value)} onBlur={commit} />
+      <textarea id="note" rows={4} placeholder="Was war los?" {...props} aria-invalid={error ? true : undefined} aria-describedby={error && "note-problem"} />
       {error && <p id="note-problem" role="alert" className={styles.problem}>{error}</p>}
     </div>
   );

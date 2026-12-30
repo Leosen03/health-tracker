@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { useOpenRequests } from "../freunde/offen";
+import { Unsaved } from "../tagebuch/ungespeichert";
 import { areaHref, areas, placeOf } from "./bereiche";
 import styles from "./rahmen.module.css";
 import { Icon, Mark } from "./symbole";
@@ -78,6 +79,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div id="inhalt" tabIndex={-1} className={signedOut ? undefined : styles.content}>
         {!signedOut && <div role="status" className={styles.offline}>{!online && <><Icon name="offline" />Keine Internetverbindung. Du siehst den letzten Stand.</>}</div>}
         {children}
+        <Unsaved signedOut={signedOut} />
       </div>
     </>
   );

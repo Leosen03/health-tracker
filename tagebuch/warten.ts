@@ -20,20 +20,20 @@ const queue = createQueue(async (owner, input): Promise<Answer> => {
   }
 });
 
-export const { add, wake } = queue;
+export const { add, wake, resume, dismiss } = queue;
+
+/** Etwas ist noch nicht gespeichert. */
+export const waits = ({ inputs }: Snapshot = queue.snapshot()) => inputs.some(({ savedAt }) => savedAt === null);
+
+/** Etwas wartet, und es gibt wohl keine Verbindung. Ein Wechsel der Seite scheitert dann, der Browser lädt neu, und der Arbeitsspeicher ist leer. */
+export const stranded = () => waits() && (!navigator.onLine || queue.snapshot().problem === "offline");
+
+/** Der Stand für alle Konten. Nur für Angaben, die nichts über den Inhalt verraten. */
+export const useAnyQueue = () => useSyncExternalStore(queue.subscribe, queue.snapshot, () => EMPTY);
 
 /** Was in diesem Konto noch unterwegs ist. */
 export function useQueue(owner: string): Snapshot {
-  const snapshot = useSyncExternalStore(queue.subscribe, queue.snapshot, () => EMPTY);
-  useEffect(() => {
-    queue.open(owner);
-    const returned = () => document.visibilityState === "visible" && wake();
-    window.addEventListener("online", wake);
-    document.addEventListener("visibilitychange", returned);
-    return () => {
-      window.removeEventListener("online", wake);
-      document.removeEventListener("visibilitychange", returned);
-    };
-  }, [owner]);
+  const snapshot = useAnyQueue();
+  useEffect(() => queue.open(owner), [owner]);
   return snapshot.owner === owner ? snapshot : EMPTY;
 }

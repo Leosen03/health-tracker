@@ -106,13 +106,28 @@ test("was nie geht, fliegt heraus und wird erklärt. Der Rest geht weiter", asyn
   queue.add(rate(4));
   queue.add(good);
   await sent[0]!.answer({ error: "Den Eintrag gibt es nicht mehr.", final: "input" });
-  expect(queue.snapshot().rejected).toBe("Den Eintrag gibt es nicht mehr.");
+  expect(queue.snapshot().rejected).toBe("Stimmung: Den Eintrag gibt es nicht mehr.");
   expect(waiting()).toEqual([good]);
   await sent[1]!.answer(DONE);
-  // Die Erklärung bleibt stehen, bis wieder jemand etwas tippt.
-  expect(queue.snapshot().rejected).toBe("Den Eintrag gibt es nicht mehr.");
+  // Die Erklärung bleibt stehen, bis jemand sie schließt. Beim nächsten Tippen hätte sie vielleicht noch niemand gesehen.
   queue.add(rate(2));
+  expect(queue.snapshot().rejected).toBe("Stimmung: Den Eintrag gibt es nicht mehr.");
+  queue.dismiss();
   expect(queue.snapshot().rejected).toBeNull();
+});
+
+test("nach dem Anmelden geht es weiter, auch ohne dass jemand das Tagebuch öffnet", async () => {
+  const { queue, sent } = setup();
+  const first = rate(4);
+  queue.add(first);
+  await sent[0]!.answer("signedOut");
+  await vi.advanceTimersByTimeAsync(120_000);
+  queue.wake();
+  expect(sent).toHaveLength(1);
+  queue.resume();
+  expect(sent.map(({ owner, input }) => [owner, input])).toEqual([[A, first], [A, first]]);
+  await sent[1]!.answer(DONE);
+  expect(queue.snapshot()).toMatchObject({ late: false, problem: null });
 });
 
 test("meldet der Server ein anderes Konto, wird alles Wartende verworfen", async () => {

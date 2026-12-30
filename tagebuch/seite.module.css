@@ -556,50 +556,53 @@
   flex: 1 1 9rem;
 }
 
-/* Klebt am unteren Rand, solange etwas nicht gespeichert ist, und liegt über der Leiste und ihrem Verlauf. Ganz unten auf der Seite verdeckt es nichts. */
-.waiting {
+/* Eine Eingabe, die nicht geht. Klebt über der Leiste, denn der Knopf dazu kann überall auf der Seite stehen. */
+.refused {
   position: sticky;
   bottom: calc(max(12px, env(safe-area-inset-bottom) - 12px) + 76px);
   z-index: 11;
 }
 
-.waiting > div {
+.refused > div {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 12px;
   margin-top: 16px;
-  padding: 12px 16px;
+  padding: 6px 6px 6px 16px;
   border-radius: var(--radius);
-  background: var(--low-soft);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
-  color: var(--low);
-}
-
-.waiting > [data-bad] {
   background: var(--bad-soft);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
   color: var(--bad);
 }
 
-.waiting > div > svg {
+.refused svg {
   flex: none;
   width: 24px;
   height: 24px;
 }
 
-.waiting p {
-  flex: 1 1 12rem;
+.refused p {
+  flex: 1;
   min-width: 0;
+  padding: 6px 0;
   font-size: 0.9375rem;
 }
 
-.waiting strong {
-  display: block;
-  font-size: 1.0625rem;
+.refused button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 
 @media (min-width: 52rem) {
-  .waiting {
+  .refused {
     bottom: 20px;
   }
 }
