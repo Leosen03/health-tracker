@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Einkaufsliste – Health Tracker" };
 export default async function ShoppingPage() {
   await requirePerson();
   return (
-    <Page title="Einkaufsliste" back={{ href: "/eintragen/ernaehrung", name: "Ernährung" }}>
+    <Page title="Einkaufsliste" back={{ href: "/eintragen/ernaehrung/rezepte", name: "Rezepte" }}>
       <ShoppingList items={await getShopping()} />
     </Page>
   );

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Rezept anlegen – Health Tracker" }
 export default async function NewRecipePage() {
   await requirePerson();
   return (
-    <Page title="Rezept anlegen" back={{ href: "/eintragen/ernaehrung", name: "Ernährung" }} intro="Aus deinen eigenen Produkten. Ein Rezept mit einer Portion ist eine Vorlage, etwa fürs Frühstück.">
+    <Page title="Rezept anlegen" back={{ href: "/eintragen/ernaehrung/rezepte", name: "Rezepte" }} intro="Aus deinen eigenen Produkten. Ein Rezept mit einer Portion ist eine Vorlage, etwa fürs Frühstück.">
       <RecipeForm foods={await getFoods()} />
     </Page>
   );

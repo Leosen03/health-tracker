@@ -10,7 +10,7 @@ import type { Target } from "./eintragen";
 import styles from "./ernaehrung.module.css";
 import { dayName, useAttempt, useDay, zone } from "./gemeinsam";
 import type { Nutrients } from "./naehrwerte";
-import { type Shares, macroShares, parseAmount } from "./protokoll";
+import { type DayTotal, type Shares, macroShares, parseAmount } from "./protokoll";
 import { logFood, logFound } from "./protokoll-aktionen";
 import { format } from "./summe";
 import { NumberLine } from "./zeile";
@@ -20,10 +20,25 @@ type Shown = Pick<Nutrients, "kcal" | "protein" | "fat" | "carbohydrates">;
 export type Choice = { source: "base" | "brand" | "log"; key: string; name: string; detail: string; unit: "g" | "ml"; nutrients: Shown; amount: number; rough?: boolean };
 
 /** Wie sich Eiweiß, Fett und Kohlenhydrate verteilen. Die Zahlen stehen darunter, deshalb wird der Streifen nicht vorgelesen. */
-export const Split = ({ shares }: { shares: Shares | null }) => shares && (
+const Split = ({ shares }: { shares: Shares | null }) => shares && (
   <div className={styles.split} aria-hidden="true">
     <i data-look="protein" style={{ flexGrow: shares.protein }} /><i data-look="fat" style={{ flexGrow: shares.fat }} /><i data-look="carbs" style={{ flexGrow: shares.carbohydrates }} />
   </div>
+);
+
+/** Eiweiß, Fett und Kohlenhydrate als Streifen und in Zahlen. Fehlt eine Angabe, ist die Summe nur eine Untergrenze. */
+export const Macros = ({ shares, amounts }: { shares: Shares | null; amounts: Record<keyof Shares, DayTotal> }) => (
+  <>
+    <Split shares={shares} />
+    <div className={styles.totals}>
+      {([["protein", "Eiweiß", amounts.protein], ["fat", "Fett", amounts.fat], ["carbs", "Kohlenhydrate", amounts.carbohydrates]] as const).map(([look, name, { value, missing }]) => (
+        <div key={look} className={styles.total} data-look={look} role="group" aria-label={name}>
+          <span className={styles.totalName}>{name}</span>
+          <span className={styles.totalValue}>{value === null ? "keine Angabe" : <>{missing > 0 && <small>mindestens </small>}<strong>{format(value, 1)}</strong><small> g</small></>}</span>
+        </div>
+      ))}
+    </div>
+  </>
 );
 
 /** Menge zu einem Treffer wählen und eintragen. */
@@ -51,6 +66,7 @@ export function Portion({ pick, meal, tag, first, onDone }: { pick: Choice; onDo
   const checked = parseAmount(amount);
   const grams = "error" in checked ? 0 : checked.amount;
   const share = (value: number | null) => (value === null ? null : (value * grams) / 100);
+  const known = (value: number | null) => ({ value: share(value), missing: 0 });
   const kcal = share(nutrients.kcal);
 
   const submit = () => {
@@ -74,15 +90,7 @@ export function Portion({ pick, meal, tag, first, onDone }: { pick: Choice; onDo
     }}>
       <div className={styles.card}>
         <p className={styles.energy} role="group" aria-label="Energie">{kcal === null ? "kcal: keine Angabe" : <><strong>{format(kcal)}</strong> kcal</>}</p>
-        <Split shares={macroShares(nutrients)} />
-        <div className={styles.totals}>
-          {([["protein", "Eiweiß", nutrients.protein], ["fat", "Fett", nutrients.fat], ["carbs", "Kohlenhydrate", nutrients.carbohydrates]] as const).map(([look, name, value]) => (
-            <div key={look} className={styles.total} data-look={look} role="group" aria-label={name}>
-              <span className={styles.totalName}>{name}</span>
-              <span className={styles.totalValue}>{value === null ? "keine Angabe" : <><strong>{format(share(value)!, 1)}</strong><small> g</small></>}</span>
-            </div>
-          ))}
-        </div>
+        <Macros shares={macroShares(nutrients)} amounts={{ protein: known(nutrients.protein), fat: known(nutrients.fat), carbohydrates: known(nutrients.carbohydrates) }} />
       </div>
       <div className={styles.card}>
         <NumberLine label={`Menge in ${unit}`} value={amount} error={error} inputMode="decimal" onChange={(event) => setAmount(event.target.value)} />

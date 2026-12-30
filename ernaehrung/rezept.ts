@@ -23,11 +23,11 @@ export type Recipe = { id: string; name: string; portions: number; ingredients: 
 /** Was das Formular je Zutat schickt. Ohne Produkt bleibt die gespeicherte Zutat mit dieser Kennung. Zahlen als getippter Text. */
 export type ItemDraft = { id: string; food?: string; amount: string };
 export type RecipeDraft = { id: string; name: string; portions: string; meal: string; minutes: string; /** „yes“, „no“ oder leer. */ vegetarian: string; items: ItemDraft[] };
-export type RecipeErrors = Partial<Record<"id" | "name" | "portions" | "meal" | "minutes" | "items" | `food${number}` | `amount${number}`, string>>;
+export type RecipeErrors = Partial<Record<"id" | "name" | "portions" | "meal" | "minutes" | "vegetarian" | "items" | `food${number}` | `amount${number}`, string>>;
 type Item = { id: string; food?: string; amount: number };
 
 /** Prüft, was der Browser schickt. Jedes falsche Feld bekommt seine eigene Meldung. */
-export function parseRecipe(input: unknown): { recipe: { id: string; name: string; portions: number; items: Item[] } & RecipeFacts } | { errors: RecipeErrors } {
+export function parseRecipe(input: unknown): { recipe: { id: string; name: string; portions: number; items: Item[]; /** Fehlt, wenn das Formular die Angaben noch nicht kennt. Dann bleiben die gespeicherten. */ facts?: RecipeFacts } } | { errors: RecipeErrors } {
   const draft = (typeof input === "object" && input !== null ? input : {}) as Partial<Record<keyof RecipeDraft, unknown>>;
   if (!isId(draft.id)) return { errors: { id: RELOAD } };
   const errors: RecipeErrors = {};
@@ -40,13 +40,17 @@ export function parseRecipe(input: unknown): { recipe: { id: string; name: strin
   const portions = Number(typed);
   if (!/^\d+$/.test(typed) || portions < 1 || portions > MAX_PORTIONS) errors.portions = PORTIONS;
 
+  // Ein Formular, das schon vor der Umstellung offen war, schickt die drei Felder gar nicht.
+  const known = [draft.meal, draft.minutes, draft.vegetarian].some((value) => value !== undefined);
   const meal = isMeal(draft.meal) ? draft.meal : null;
   if (!meal && (draft.meal ?? "") !== "") errors.meal = "Wähl eine Mahlzeit aus der Liste.";
-  const time = typeof draft.minutes === "string" ? draft.minutes.trim() : draft.minutes ?? "";
+  const time = typeof draft.minutes === "string" ? draft.minutes.trim() : draft.minutes === undefined ? "" : "?";
   const minutes = time === "" ? null : Number(time);
-  if (minutes !== null && (typeof time !== "string" || !/^\d+$/.test(time) || minutes < 1 || minutes > MAX_MINUTES)) {
+  if (minutes !== null && (!/^\d+$/.test(time) || minutes < 1 || minutes > MAX_MINUTES)) {
     errors.minutes = `Gib ganze Minuten von 1 bis ${MAX_MINUTES} ein oder lass das Feld leer.`;
   }
+  const vegetarian = draft.vegetarian === "yes" ? true : draft.vegetarian === "no" ? false : null;
+  if (vegetarian === null && (draft.vegetarian ?? "") !== "") errors.vegetarian = "Wähl eine Angabe aus der Liste.";
 
   const list = Array.isArray(draft.items) ? draft.items : [];
   if (list.length === 0) errors.items = "Füg mindestens eine Zutat hinzu.";
@@ -66,7 +70,7 @@ export function parseRecipe(input: unknown): { recipe: { id: string; name: strin
   }
 
   if (Object.keys(errors).length) return { errors };
-  return { recipe: { id: draft.id, name: name!, portions, meal, minutes, vegetarian: draft.vegetarian === "yes" ? true : draft.vegetarian === "no" ? false : null, items } };
+  return { recipe: { id: draft.id, name: name!, portions, items, facts: known ? { meal, minutes, vegetarian } : undefined } };
 }
 
 /** Gegessene Portionen, 0,1 bis 50. Mehr Stellen nach dem Komma lassen sich auf einem Teller nicht abmessen. */
@@ -113,10 +117,11 @@ export function recipeShares(items: { amount: number; nutrients: Nutrients }[]) 
   return macroShares({ protein: known("protein"), fat: known("fat"), carbohydrates: known("carbohydrates") });
 }
 
-/** Etwa „2 Zutaten, 320 kcal je Portion“. */
-export function recipeDetail({ portions, ingredients }: Recipe) {
-  const { kcal } = totalsOf(ingredients);
-  return `${countText(ingredients.length)}, ${kcalText({ ...kcal, value: kcal.value === null ? null : kcal.value / portions }, " je Portion")}`;
+/** Nährwerte einer Portion. Fehlt etwas, sind sie wie jede Summe nur eine Untergrenze. */
+export function perPortion({ portions, ingredients }: Recipe) {
+  const totals = totalsOf(ingredients);
+  const share = ({ value, missing }: DayTotal): DayTotal => ({ value: value === null ? null : value / portions, missing });
+  return { kcal: share(totals.kcal), protein: share(totals.protein), fat: share(totals.fat), carbohydrates: share(totals.carbohydrates) };
 }
 
 export type RecipeGroup<T> = { recipeLog: string; name: string; entries: T[] };

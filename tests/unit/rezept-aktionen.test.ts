@@ -25,7 +25,7 @@ const BERLIN = "Europe/Berlin";
 const NOW = new Date("2026-01-15T09:30:00Z");
 const FAILED = { error: "Das hat nicht geklappt. Versuch es später noch einmal." };
 const RELOAD = { error: "Lade die Seite neu und versuch es noch einmal." };
-const SAVED = "weiter zu /eintragen/ernaehrung";
+const SAVED = /weiter zu \/eintragen\/ernaehrung\/rezepte$/;
 
 const state = vi.hoisted(() => ({ person: "", db: undefined as unknown as PGlite, broken: false }));
 
@@ -124,6 +124,9 @@ describe("Rezept speichern", () => {
       errors: { meal: "Wähl eine Mahlzeit aus der Liste.", minutes: "Gib ganze Minuten von 1 bis 1440 ein oder lass das Feld leer." },
     });
     expect(await getRecipes()).toMatchObject([{ meal: "breakfast", minutes: 10, vegetarian: true }]);
+    // Ein Formular von vor der Umstellung kennt die Angaben nicht und löscht sie deshalb auch nicht.
+    await expect(saveRecipe({ ...draft, name: "Haferbrei" })).rejects.toThrow(SAVED);
+    expect(await getRecipes()).toMatchObject([{ name: "Haferbrei", meal: "breakfast", minutes: 10, vegetarian: true }]);
     await expect(saveRecipe({ ...draft, meal: "", minutes: "", vegetarian: "" })).rejects.toThrow(SAVED);
     expect(await getRecipes()).toMatchObject([{ meal: null, minutes: null, vegetarian: null }]);
   });

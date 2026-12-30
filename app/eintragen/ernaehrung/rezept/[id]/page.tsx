@@ -16,7 +16,7 @@ export default async function RecipePage({ params }: PageProps<"/eintragen/ernae
   const [recipe, foods] = await Promise.all([getRecipe(id), getFoods()]);
   if (!recipe) notFound();
   return (
-    <Page title="Rezept ändern" back={{ href: "/eintragen/ernaehrung", name: "Ernährung" }} intro="Gespeicherte Zutaten bleiben, wie sie sind, auch wenn sich das Produkt ändert.">
+    <Page title="Rezept ändern" back={{ href: "/eintragen/ernaehrung/rezepte", name: "Rezepte" }} intro="Gespeicherte Zutaten bleiben, wie sie sind, auch wenn sich das Produkt ändert.">
       <RecipeForm foods={foods} recipe={recipe} />
       <DeleteRecipe id={id} name={recipe.name} />
     </Page>

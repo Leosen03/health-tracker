@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Nutrients } from "../../ernaehrung/naehrwerte";
-import { type Recipe, byRecipe, kcalText, parsePortions, parseRecipe, parseShoppingName, recipeDetail, recipeShares, scale, scaleRecipe } from "../../ernaehrung/rezept";
+import { type Recipe, byRecipe, kcalText, parsePortions, parseRecipe, parseShoppingName, perPortion, recipeShares, scale, scaleRecipe } from "../../ernaehrung/rezept";
 
 // Erfundene Rezepte, Produkte und Mengen.
 const ID = "00000000-0000-4000-8000-0000000000d0";
@@ -17,13 +17,21 @@ describe("parseRecipe", () => {
   const draft = { id: ID, name: "  Porridge ", portions: "2", items: [{ id: ONE, food: FOOD, amount: "80,5" }, { id: TWO, amount: "250" }] };
 
   test("liest Name, Portionen und Zutaten, Mengen wie im Tagesprotokoll", () => {
-    expect(parseRecipe(draft)).toEqual({ recipe: { id: ID, name: "Porridge", portions: 2, meal: null, minutes: null, vegetarian: null, items: [{ id: ONE, food: FOOD, amount: 80.5 }, { id: TWO, amount: 250 }] } });
+    expect(parseRecipe({ ...draft, meal: "", minutes: "", vegetarian: "" })).toEqual({ recipe: { id: ID, name: "Porridge", portions: 2, facts: { meal: null, minutes: null, vegetarian: null }, items: [{ id: ONE, food: FOOD, amount: 80.5 }, { id: TWO, amount: 250 }] } });
   });
 
   test("Mahlzeit, Dauer und „Vegetarisch“ sind freiwillig, leer heißt nicht angegeben", () => {
-    expect(parseRecipe({ ...draft, meal: "dinner", minutes: " 25 ", vegetarian: "yes" })).toMatchObject({ recipe: { meal: "dinner", minutes: 25, vegetarian: true } });
-    expect(parseRecipe({ ...draft, meal: "", minutes: " ", vegetarian: "" })).toMatchObject({ recipe: { meal: null, minutes: null, vegetarian: null } });
-    expect(parseRecipe({ ...draft, minutes: "1440", vegetarian: "no" })).toMatchObject({ recipe: { minutes: 1440, vegetarian: false } });
+    expect(parseRecipe({ ...draft, meal: "dinner", minutes: " 25 ", vegetarian: "yes" })).toMatchObject({ recipe: { facts: { meal: "dinner", minutes: 25, vegetarian: true } } });
+    expect(parseRecipe({ ...draft, meal: "", minutes: " ", vegetarian: "" })).toMatchObject({ recipe: { facts: { meal: null, minutes: null, vegetarian: null } } });
+    expect(parseRecipe({ ...draft, minutes: "1440", vegetarian: "no" })).toMatchObject({ recipe: { facts: { meal: null, minutes: 1440, vegetarian: false } } });
+  });
+
+  test("kennt ein Formular die drei Angaben nicht, etwa eins von vor der Umstellung, fehlen sie auch im Ergebnis", () => {
+    expect(parseRecipe(draft)).toMatchObject({ recipe: { facts: undefined } });
+  });
+
+  test.each([true, false, "maybe", {}, 1])("Fehler: „Vegetarisch“ %s", (vegetarian) => {
+    expect(parseRecipe({ ...draft, vegetarian })).toEqual({ errors: { vegetarian: "Wähl eine Angabe aus der Liste." } });
   });
 
   test("40 Zutaten und 50 Portionen gehen", () => {
@@ -66,13 +74,13 @@ describe("parseRecipe", () => {
     expect(parseRecipe({ ...draft, ...change })).toEqual({ errors });
   });
 
-  test.each(["0", "1441", "12,5", "-5", "20 min", 20])("Fehler: Dauer %s", (minutes) => {
+  test.each<unknown>(["0", "1441", "12,5", "-5", "20 min", 20, {}, { toString: 1, valueOf: 1 }])("Fehler: Dauer %s", (minutes) => {
     expect(parseRecipe({ ...draft, minutes })).toEqual({ errors: { minutes: "Gib ganze Minuten von 1 bis 1440 ein oder lass das Feld leer." } });
   });
 
   test("Werte, die nicht ins Formular gehören, fallen weg", () => {
     expect(parseRecipe({ ...draft, items: [{ id: ONE, food: FOOD, amount: "10", name: "Anders", kcal: 1 }], person_id: FOOD })).toEqual({
-      recipe: { id: ID, name: "Porridge", portions: 2, meal: null, minutes: null, vegetarian: null, items: [{ id: ONE, food: FOOD, amount: 10 }] },
+      recipe: { id: ID, name: "Porridge", portions: 2, items: [{ id: ONE, food: FOOD, amount: 10 }] },
     });
   });
 });
@@ -122,11 +130,13 @@ describe("Texte", () => {
     expect(kcalText({ value: null, missing: 2 }, " je Portion")).toBe("kcal: keine Angabe");
   });
 
-  test("ein Rezept nennt seine Zutaten und die kcal je Portion", () => {
+  test("ein Rezept nennt die Nährwerte je Portion, mit fehlenden Angaben nur als Untergrenze", () => {
     const full = recipe([{ id: ONE, name: "Hafer", amount: 80, unit: "g", nutrients: oats }, { id: TWO, name: "Milch", amount: 300, unit: "ml", nutrients: milk }]);
-    expect(recipeDetail(full)).toBe("2 Zutaten, 217 kcal je Portion");
-    expect(recipeDetail(recipe([{ id: ONE, name: "Hafer", amount: 80, unit: "g", nutrients: oats }, { id: TWO, name: "Zimt", amount: 2, unit: "g", nutrients: none }], 1))).toBe("2 Zutaten, mindestens 296 kcal je Portion");
-    expect(recipeDetail(recipe([{ id: TWO, name: "Zimt", amount: 2, unit: "g", nutrients: none }], 1))).toBe("1 Zutat, kcal: keine Angabe");
+    const kcal = (from: Recipe) => kcalText(perPortion(from).kcal, " je Portion");
+    expect(kcal(full)).toBe("217 kcal je Portion");
+    expect(perPortion(full)).toMatchObject({ protein: { value: 6.9, missing: 0 }, fat: { value: 5.05 }, carbohydrates: { value: 32.95 } });
+    expect(kcal(recipe([{ id: ONE, name: "Hafer", amount: 80, unit: "g", nutrients: oats }, { id: TWO, name: "Zimt", amount: 2, unit: "g", nutrients: none }], 1))).toBe("mindestens 296 kcal je Portion");
+    expect(kcal(recipe([{ id: TWO, name: "Zimt", amount: 2, unit: "g", nutrients: none }], 1))).toBe("kcal: keine Angabe");
   });
 
   test("die Anteile der Scheibe kommen aus allen Zutaten, Unbekanntes zählt nicht", () => {

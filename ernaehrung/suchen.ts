@@ -9,8 +9,8 @@ export type BaseFood = { code: string; name: string; nutrients: Nutrients };
 export const toBaseFood = ([code, name, kcal, fat, saturatedFat, carbohydrates, sugars, fiber, protein, salt]: BaseRow): BaseFood =>
   ({ code, name, nutrients: { kcal, fat, saturatedFat, carbohydrates, sugars, fiber, protein, salt } });
 
-const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");
-const words = (text: string) => fold(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+export const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");
+export const words = (text: string) => fold(text).match(/[\p{L}\p{N}]+/gu) ?? [];
 
 export type Index = { row: BaseRow; words: string[]; joined: string }[];
 

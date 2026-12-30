@@ -9,7 +9,7 @@ import { AddFood } from "./eintragen";
 import styles from "./ernaehrung.module.css";
 import { PAGE, dayHref, dayName, useDay } from "./gemeinsam";
 import type { Energy } from "./kalorientracker";
-import { byMeal, mealKeys } from "./mahlzeit";
+import { type Meal, byMeal, mealKeys } from "./mahlzeit";
 import { MealCard } from "./mahlzeiten";
 import { Activity, Weight } from "./nebenbei";
 import { type DayTotal, type Goals, onDay, portion, sumDay } from "./protokoll";
@@ -36,11 +36,11 @@ function Nutrient({ name, look, unit, total, goal }: { name: string; look: Look;
 
 type Props = {
   entries: LogEntry[]; /** Kalorien der ganzen Woche. */ eaten: Energy[]; goals: Goals; weights: DayValue[] | null; burned: Energy[] | null;
-  recent: LogEntry[]; foods: FoodRow[]; tag?: string; first: string;
+  recent: LogEntry[]; foods: FoodRow[]; tag?: string; /** Diese Mahlzeit ist aufgeklappt, etwa nach dem Eintragen eines Rezepts. */ meal?: Meal; first: string;
 };
 
 /** Der Kalorientracker für einen Tag. `first` ist heute in Berlin, bis der Browser übernimmt. */
-export function DayView({ entries, eaten, goals, weights, burned, recent, foods, tag, first }: Props) {
+export function DayView({ entries, eaten, goals, weights, burned, recent, foods, tag, meal: opened, first }: Props) {
   const id = useId();
   const { today, day } = useDay(tag, first);
   const shown = onDay(entries, day);
@@ -80,7 +80,7 @@ export function DayView({ entries, eaten, goals, weights, burned, recent, foods,
       {/* key: Meldungen und Aufgeklapptes vom vorigen Tag bleiben nicht stehen. */}
       <div key={`m${day}`} className={styles.meals} role="group" aria-label="Mahlzeiten">
         {mealKeys.map((meal) => (
-          <MealCard key={meal} meal={meal} entries={meals[meal]} goal={goals.kcal}><AddFood meal={meal} recent={recent} foods={foods} tag={tag} first={first} /></MealCard>
+          <MealCard key={meal} meal={meal} entries={meals[meal]} goal={goals.kcal} opened={meal === opened}><AddFood meal={meal} recent={recent} foods={foods} tag={tag} first={first} /></MealCard>
         ))}
       </div>
       <div className={styles.meals} role="group" aria-label="Gewicht und Aktivität">

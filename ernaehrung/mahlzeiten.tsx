@@ -3,7 +3,7 @@
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Notice } from "../ui/bausteine";
 import { Sheet } from "../ui/blatt";
-import { Icon, type IconName } from "../ui/symbole";
+import { Icon } from "../ui/symbole";
 import { Entries } from "./eintraege";
 import styles from "./ernaehrung.module.css";
 import { mealGoal } from "./kalorientracker";
@@ -12,14 +12,13 @@ import { portion, sumDay } from "./protokoll";
 import type { LogEntry } from "./protokoll-daten";
 import { Ring } from "./ring";
 import { Figure, read } from "./summe";
+import { mealIcons } from "./teller";
 
-const icons: Record<Meal, IconName> = { breakfast: "cup", lunch: "bowl", dinner: "moon", snack: "apple" };
-
-/** Eine Mahlzeit: aufgeklappt ihre Einträge, das Plus öffnet das Blatt zum Eintragen mit `children`. */
-export function MealCard({ meal, entries, goal, children }: { meal: Meal; entries: LogEntry[]; goal: number | null; children: ReactNode }) {
+/** Eine Mahlzeit: aufgeklappt ihre Einträge, das Plus öffnet das Blatt zum Eintragen mit `children`. `opened` klappt sie von Anfang an auf. */
+export function MealCard({ meal, entries, goal, opened = false, children }: { meal: Meal; entries: LogEntry[]; goal: number | null; opened?: boolean; children: ReactNode }) {
   const id = useId();
   const toggle = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(opened);
   const [gone, setGone] = useState<string>();
   const [count, setCount] = useState(entries.length);
   // Kommt etwas dazu, klappt die Karte auf. So sieht man beim Schließen des Blatts, wo es gelandet ist.
@@ -37,7 +36,7 @@ export function MealCard({ meal, entries, goal, children }: { meal: Meal; entrie
       <div className={styles.mealHead}>
         <h3>
           <button ref={toggle} type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-            <Ring share={reading.share} width={9}><Icon name={icons[meal]} /></Ring>
+            <Ring share={reading.share} width={9}><Icon name={mealIcons[meal]} /></Ring>
             <span>
               <span className={styles.mealName}>{name}</span>
               <span className={styles.mealDetail}>{!entries.length && goal === null ? "Noch nichts eingetragen" : <Figure reading={reading} />}</span>

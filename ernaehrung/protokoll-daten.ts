@@ -37,6 +37,9 @@ function toEntry(row: any): LogEntry {
 export const isDay = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value)) && shiftDay(value, 0) === value;
 
+/** Der Tag aus der Adresse. Morgen darf er sein, denn anderswo ist schon morgen. Ohne gültigen Tag gilt heute. */
+export const wantedDay = (value: unknown, today: string) => (isDay(value) && value <= shiftDay(today, 1) && value >= "2000-01-02" ? value : undefined);
+
 /** Mit Mahlzeit gilt deren Uhrzeit, siehe toInstantOf(). Ohne: Für heute gilt jetzt. Für frühere Tage 12 Uhr am Ort der Person: So bleibt der Eintrag auch bei einer Zeitumstellung am richtigen Tag. */
 export function when(day: unknown, timeZone: string, meal?: unknown): string | { error: string } {
   const now = new Date();

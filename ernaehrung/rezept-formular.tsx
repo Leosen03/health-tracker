@@ -84,7 +84,7 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
     if (!pending) setLines((current) => current.map((line) => (line.key === key ? { ...line, ...values } : line)));
   };
   // Die Meldungen hängen an der Stelle einer Zutat. Verschieben sich die Stellen, passen sie nicht mehr.
-  const withoutItemErrors = () => setErrors(({ id, name, portions, meal, minutes }) => ({ id, name, portions, meal, minutes }));
+  const withoutItemErrors = () => setErrors(({ id, name, portions, meal, minutes, vegetarian }) => ({ id, name, portions, meal, minutes, vegetarian }));
   const addLine = () => {
     if (pending) return;
     const key = `n${++counter.current}`;
@@ -139,7 +139,7 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
             {mealKeys.map((key) => <option key={key} value={key}>{MEALS[key].name}</option>)}
           </SelectField>
           <Field label="Dauer in Minuten" inputMode="numeric" value={minutes} error={errors.minutes} readOnly={pending} autoComplete="off" onChange={(event) => setMinutes(event.target.value)} />
-          <SelectField label="Vegetarisch" value={vegetarian} onChange={(event) => pending || setVegetarian(event.target.value)}>
+          <SelectField label="Vegetarisch" value={vegetarian} error={errors.vegetarian} onChange={(event) => pending || setVegetarian(event.target.value)}>
             <option value="">Keine Angabe</option>
             <option value="yes">Ja</option>
             <option value="no">Nein</option>

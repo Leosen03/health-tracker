@@ -14,7 +14,7 @@ import { when } from "./protokoll-daten";
 import { type Ingredient, MAX_SHOPPING, type RecipeErrors, parsePortions, parseRecipe, parseShoppingName, scaleRecipe } from "./rezept";
 import { getRecipe } from "./rezept-daten";
 
-const PAGE = "/eintragen/ernaehrung";
+const PAGE = "/eintragen/ernaehrung/rezepte";
 const RELOAD = "Lade die Seite neu und versuch es noch einmal.";
 const NO_RECIPE = "Das Rezept gibt es nicht mehr.";
 const NOT_LISTED = "Das steht nicht mehr auf der Liste.";
@@ -70,10 +70,10 @@ export async function saveRecipe(draft: unknown): Promise<{ error: string } | { 
     await requirePerson();
     const parsed = parseRecipe(draft);
     if ("errors" in parsed) return parsed;
-    const { id, name, portions, items, meal, minutes, vegetarian } = parsed.recipe;
+    const { id, name, portions, items, facts } = parsed.recipe;
     const supabase = await getAuthClient();
     const { error } = await answerInTime(Promise.resolve(supabase.rpc("save_recipe", {
-      p_id: id, p_name: name, p_portions: portions, p_items: items, p_meal: meal, p_minutes: minutes, p_vegetarian: vegetarian,
+      p_id: id, p_name: name, p_portions: portions, p_items: items, ...(facts && { p_meal: facts.meal, p_minutes: facts.minutes, p_vegetarian: facts.vegetarian }),
     })));
     if (error?.code === MISSING) return { error: `Ein Produkt oder eine Zutat gibt es nicht mehr. ${RELOAD}` };
     if (error) return explain("Rezepte", error);

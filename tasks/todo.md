@@ -319,6 +319,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Stand 30.12.2026: gebaut und mit echtem Postgres im Test geprüft. Vor dem Veröffentlichen `20270120000000_mahlzeiten.sql` und danach `20270121000000_rezeptangaben.sql` ausführen (`docs/supabase-einrichten.md`, Abschnitte 33 und 34). In `contracts/` geändert, Justin bestätigt es noch: `meal` in `foodLog`, `meal`, `minutes` und `vegetarian` in `recipes`. Offen: Test auf dem iPhone.
 - [ ] **U9 · Leandro · Rezepte: Seite.** Suche, Filter und Reihen nach Mahlzeit, Eintragen in eine Mahlzeit, Einkaufsliste. *Braucht: U7, U8*
   - Prüfen: Rezepte ohne Angaben sind weiter zu finden. Ohne Treffer und ohne Rezepte steht da, was man tun kann.
+  - Stand 30.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft, hell, dunkel, bei 320 Pixel und größter Schrift. Rezepte ohne Mahlzeit stehen in einer eigenen Reihe. Statt eines Fotos steht bis U14 ein gezeichneter Teller da (`ernaehrung/teller.tsx`), sein Rand zeigt die Nährwerte. Am PC stehen die Karten untereinander statt in einer Reihe zum Schieben. Nach dem Eintragen geht es im Kalorientracker bei der Mahlzeit weiter. Offen: Test auf dem iPhone.
 - [ ] **Block C geprüft**, online
 
 **Block D: Training**

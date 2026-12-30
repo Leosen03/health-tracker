@@ -3,8 +3,10 @@
 import { useRef } from "react";
 import { useToday } from "../gewohnheiten/haken";
 import { shiftDay } from "../heute/rechnen";
+import type { Meal } from "./mahlzeit";
 
 export const PAGE = "/eintragen/ernaehrung";
+export const RECIPES = `${PAGE}/rezepte`;
 export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** Der gezeigte Tag: aus der Adresse, sonst heute. Was heute ist, sagt das Gerät, künftige Tage gibt es nicht. */
@@ -13,8 +15,11 @@ export function useDay(tag: string | undefined, first: string) {
   return { today, day: tag && tag < today ? tag : today };
 }
 
-/** Die Adresse eines Tages. Heute steht nie darin, sonst zeigte ein Lesezeichen morgen den falschen Tag. */
-export const dayHref = (day: string, today: string) => (day === today ? PAGE : `${PAGE}?tag=${day}`);
+/** Die Adresse eines Tages, auf Wunsch mit einer Mahlzeit. Heute steht nie darin, sonst zeigte ein Lesezeichen morgen den falschen Tag. */
+export function dayHref(day: string, today: string, { path = PAGE, meal }: { path?: string; meal?: Meal } = {}) {
+  const query = new URLSearchParams({ ...(day !== today && { tag: day }), ...(meal && { mahlzeit: meal }) }).toString();
+  return query ? `${path}?${query}` : path;
+}
 
 export function dayName(day: string, today: string) {
   if (day === today) return "Heute";
