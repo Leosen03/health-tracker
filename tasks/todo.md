@@ -281,7 +281,7 @@ Teilen, vergleichen und gegeneinander antreten.
 
 Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ernährung und Trainingsübersicht. Siehe [Spezifikation](../SPEC-neuer-aufbau.md) und [Plan](plan-neuer-aufbau.md).
 
-**Stand 30.12.2026:** Von Leandro freigegeben, Block A ist gebaut. Er lässt alle Aufgaben bauen, auch die in Justins Ordnern. Justin entscheidet im Pull Request, vorher geht nichts online. Diese Aufgaben zählen nicht zur Roadmap der Stufen 0 bis 9. Für jede gilt zusätzlich: `npm run check` ist grün, Test auf dem iPhone, der andere prüft.
+**Stand 30.12.2026:** Von Leandro freigegeben, Block A ist gebaut. Er lässt alle Aufgaben bauen, auch die in Justins Ordnern. Fertige Blöcke führt er selbst zusammen, Justin sieht sie im Pull Request und kann auch danach widersprechen. Diese Aufgaben zählen nicht zur Roadmap der Stufen 0 bis 9. Für jede gilt zusätzlich: `npm run check` ist grün, Test auf dem iPhone, der andere prüft.
 
 **Block A: Navigation**
 
@@ -293,7 +293,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Prüfen: „Eintragen“ steht nirgends mehr als Name eines Bereichs. Kein Zurück-Link führt über eine Weiterleitung.
   - Stand 30.12.2026: Zurück-Links, Hinweise, README und Entscheidungen sind angepasst.
 - [ ] **Block A geprüft**
-  - Stand 30.12.2026: `pruefer` fand nichts Kritisches, seine Funde sind behoben. Offen sind der Test auf dem iPhone und Justins Prüfung im Pull Request.
+  - Stand 30.12.2026: `pruefer` fand nichts Kritisches, seine Funde sind behoben. Offen sind der Test auf dem iPhone und Justins Blick darauf.
   - Beim Zusammenführen klären: In `CLAUDE.md` steht noch der Ordner `labor`. Die Datei ändern wir nur gemeinsam.
 
 **Block B: Tagebuch**
