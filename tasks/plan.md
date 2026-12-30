@@ -2,6 +2,7 @@
 
 **Status:** Freigegeben von beiden am 22.12.2026. Quelle: [SPEC.md](../SPEC.md). Aufgaben: [todo.md](todo.md).
 **Umbau von Stufe 6:** [Freunde und Gruppen](plan-freunde-gruppen.md), von Leandro freigegeben am 27.12.2026, Justins Freigabe steht aus.
+**Umbau der Navigation:** [Neuer Aufbau der App](plan-neuer-aufbau.md), von Leandro freigegeben am 30.12.2026, Justins Freigabe steht aus.
 
 ## Stufen
 

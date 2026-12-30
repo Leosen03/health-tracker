@@ -3,6 +3,7 @@
 **Status:** Freigegeben von Leandro und Justin am 22.12.2026.
 **Grundlage:** Justins Vorschlag vom 22.12.2026. Ergänzungen sind mit *(Ergänzung)* markiert.
 **Geplante Änderung:** [Freunde und Gruppen statt „für zwei“](SPEC-freunde-gruppen.md), von Leandro freigegeben am 27.12.2026, Justins Freigabe steht aus.
+**Geplante Änderung:** [Neuer Aufbau der App](SPEC-neuer-aufbau.md), von Leandro freigegeben am 30.12.2026, Justins Freigabe steht aus.
 
 ## Ziel
 
