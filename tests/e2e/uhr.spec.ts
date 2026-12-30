@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 import { localDay } from "../../diagramme/zeitraum";
 import { shiftDay } from "../../heute/rechnen";
-import { agree, createKey, expectReadable, packet, problem, send, setBroken, signIn } from "../support/konto";
+import { agree, createKey, expectReadable, gotoAfterMove, packet, problem, send, setBroken, signIn } from "../support/konto";
 
 const watch = (page: Page, name: string) => page.getByRole("radio", { name });
 const keys = (page: Page) => page.getByRole("region", { name: "Schlüssel für den Kurzbefehl" });
@@ -39,7 +39,7 @@ test("mit Garmin spricht die App nicht mehr vom Kurzbefehl, beim anderen Konto s
   // Die Adresse stimmt schon beim Platzhalter. Erst mit dem Inhalt ist der Wechsel fertig, vorher käme er der nächsten Seite in die Quere.
   await expect(page.getByLabel("Notiz")).toBeVisible();
 
-  await page.goto("/trends/schlaf");
+  await gotoAfterMove(page, "/trends/schlaf");
   await expect(page.getByRole("heading", { name: "Noch keine Nacht" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("sobald Garmin verbunden ist");
   await expect(page.getByRole("main")).not.toContainText("Kurzbefehl");

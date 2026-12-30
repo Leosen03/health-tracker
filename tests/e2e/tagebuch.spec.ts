@@ -31,7 +31,7 @@ const yesterdayAt = (time: string) => toInstant(`${yesterday()}T${time}`, "Europ
 
 async function openDiary(page: Page) {
   const email = await signIn(page);
-  await page.getByRole("link", { name: "Zum Tagebuch" }).click();
+  await page.goto("/tagebuch");
   await expect(page.getByRole("heading", { level: 1, name: "Einträge" })).toBeVisible();
   return email;
 }

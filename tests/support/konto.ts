@@ -10,6 +10,19 @@ export const keyField = (page: Page) => page.getByLabel("Dein neuer Schlüssel")
 export const problem = (page: Page) => page.getByRole("main").getByRole("alert");
 export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten" | "entries" | "sleep_segments" | "workouts" | "training_plans" | "rpc/compare_group" | "rpc/save_recipe_photo") => request.post(`${API}/auth/v1/stoerung`, { data: { email, broken } });
 
+/**
+ * Ruft eine Adresse auf, gleich nachdem die App selbst die Seite gewechselt hat.
+ * WebKit meldet Playwright jeden solchen Wechsel doppelt. Kommt die zweite Meldung spät, bricht Playwright den Aufruf ab, obwohl die App nichts mehr tut.
+ * Noch einmal geht es nur, wenn die Störung die schon offene Adresse nennt. Leitet die App wirklich woandershin, bleibt es ein Fehler.
+ */
+export async function gotoAfterMove(page: Page, path: string) {
+  const shown = page.url();
+  return page.goto(path).catch((error: Error) => {
+    if (!error.message.includes(`is interrupted by another navigation to "${shown}"`)) throw error;
+    return page.goto(path);
+  });
+}
+
 /** Meldet an und öffnet das Konto. */
 export async function signIn(page: Page, email = `konto-${randomUUID()}@example.test`) {
   await page.goto("/anmelden");
@@ -17,7 +30,7 @@ export async function signIn(page: Page, email = `konto-${randomUUID()}@example.
   await page.getByLabel("Passwort").fill("richtiges-passwort");
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
-  await page.goto("/konto");
+  await gotoAfterMove(page, "/konto");
   await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
   return email;
 }
