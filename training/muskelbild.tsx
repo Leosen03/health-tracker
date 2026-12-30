@@ -21,6 +21,8 @@ function getShared() {
   return shared;
 }
 
+// Die Fläche einzurichten hält die Seite einmal spürbar auf. Erst sollen die anderen Tabs vorgeladen sein, solange steht die einfache Figur da.
+const AFTER_START = 500;
 // Eins je Bild, damit die Seite dabei bedienbar bleibt.
 const jobs = new Set<() => void>();
 let timer = 0;
@@ -34,7 +36,7 @@ function work() {
 }
 function enqueue(job: () => void) {
   jobs.add(job);
-  timer ||= requestAnimationFrame(work);
+  timer ||= shared ? requestAnimationFrame(work) : window.setTimeout(work, AFTER_START);
   return () => void jobs.delete(job);
 }
 
