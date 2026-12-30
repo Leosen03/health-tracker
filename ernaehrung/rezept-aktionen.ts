@@ -70,9 +70,11 @@ export async function saveRecipe(draft: unknown): Promise<{ error: string } | { 
     await requirePerson();
     const parsed = parseRecipe(draft);
     if ("errors" in parsed) return parsed;
-    const { id, name, portions, items } = parsed.recipe;
+    const { id, name, portions, items, meal, minutes, vegetarian } = parsed.recipe;
     const supabase = await getAuthClient();
-    const { error } = await answerInTime(Promise.resolve(supabase.rpc("save_recipe", { p_id: id, p_name: name, p_portions: portions, p_items: items })));
+    const { error } = await answerInTime(Promise.resolve(supabase.rpc("save_recipe", {
+      p_id: id, p_name: name, p_portions: portions, p_items: items, p_meal: meal, p_minutes: minutes, p_vegetarian: vegetarian,
+    })));
     if (error?.code === MISSING) return { error: `Ein Produkt oder eine Zutat gibt es nicht mehr. ${RELOAD}` };
     if (error) return explain("Rezepte", error);
   } catch (error) {

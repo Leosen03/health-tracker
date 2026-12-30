@@ -78,7 +78,7 @@
   "nutritionGoals": { "kcal": 2200, "protein": 120, "fat": null, "carbohydrates": null, "water": 2000 },
   "recipes": [
     {
-      "id": "00000000-0000-4000-8000-0000000000d1", "name": "Porridge", "portions": 2, "createdAt": "2026-01-10T08:00:00.000Z",
+      "id": "00000000-0000-4000-8000-0000000000d1", "name": "Porridge", "portions": 2, "meal": "breakfast", "minutes": 10, "vegetarian": true, "createdAt": "2026-01-10T08:00:00.000Z",
       "ingredients": [
         {
           "name": "Hafermüsli", "amount": 120, "unit": "g",

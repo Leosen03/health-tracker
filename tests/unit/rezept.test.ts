@@ -11,13 +11,19 @@ const milk: Nutrients = { ...none, kcal: 46, protein: 1, fat: 1.5, carbohydrates
 const [ONE, TWO, THREE] = ["00000000-0000-4000-8000-0000000000c1", "00000000-0000-4000-8000-0000000000c2", "00000000-0000-4000-8000-0000000000c3"];
 const RELOAD = "Lade die Seite neu und versuch es noch einmal.";
 
-const recipe = (ingredients: Recipe["ingredients"], portions = 2): Recipe => ({ id: ID, name: "Porridge", portions, ingredients });
+const recipe = (ingredients: Recipe["ingredients"], portions = 2): Recipe => ({ id: ID, name: "Porridge", portions, meal: null, minutes: null, vegetarian: null, ingredients });
 
 describe("parseRecipe", () => {
   const draft = { id: ID, name: "  Porridge ", portions: "2", items: [{ id: ONE, food: FOOD, amount: "80,5" }, { id: TWO, amount: "250" }] };
 
   test("liest Name, Portionen und Zutaten, Mengen wie im Tagesprotokoll", () => {
-    expect(parseRecipe(draft)).toEqual({ recipe: { id: ID, name: "Porridge", portions: 2, items: [{ id: ONE, food: FOOD, amount: 80.5 }, { id: TWO, amount: 250 }] } });
+    expect(parseRecipe(draft)).toEqual({ recipe: { id: ID, name: "Porridge", portions: 2, meal: null, minutes: null, vegetarian: null, items: [{ id: ONE, food: FOOD, amount: 80.5 }, { id: TWO, amount: 250 }] } });
+  });
+
+  test("Mahlzeit, Dauer und „Vegetarisch“ sind freiwillig, leer heißt nicht angegeben", () => {
+    expect(parseRecipe({ ...draft, meal: "dinner", minutes: " 25 ", vegetarian: "yes" })).toMatchObject({ recipe: { meal: "dinner", minutes: 25, vegetarian: true } });
+    expect(parseRecipe({ ...draft, meal: "", minutes: " ", vegetarian: "" })).toMatchObject({ recipe: { meal: null, minutes: null, vegetarian: null } });
+    expect(parseRecipe({ ...draft, minutes: "1440", vegetarian: "no" })).toMatchObject({ recipe: { minutes: 1440, vegetarian: false } });
   });
 
   test("40 Zutaten und 50 Portionen gehen", () => {
@@ -51,6 +57,7 @@ describe("parseRecipe", () => {
     ["51 Portionen", { portions: "51" }, { portions: "Gib eine ganze Zahl von 1 bis 50 ein." }],
     ["Portionen leer", { portions: "" }, { portions: "Gib eine ganze Zahl von 1 bis 50 ein." }],
     ["Portionen als Zahl", { portions: 2 }, { portions: "Gib eine ganze Zahl von 1 bis 50 ein." }],
+    ["unbekannte Mahlzeit", { meal: "brunch" }, { meal: "Wähl eine Mahlzeit aus der Liste." }],
     ["Name zu lang", { name: "ü".repeat(101) }, { name: "Der Name ist zu lang. Möglich sind 100 Zeichen." }],
     ["keine Kennung", { id: "1" }, { id: RELOAD }],
     ["Zutat ohne Kennung", { items: [null] }, { id: RELOAD }],
@@ -59,9 +66,13 @@ describe("parseRecipe", () => {
     expect(parseRecipe({ ...draft, ...change })).toEqual({ errors });
   });
 
+  test.each(["0", "1441", "12,5", "-5", "20 min", 20])("Fehler: Dauer %s", (minutes) => {
+    expect(parseRecipe({ ...draft, minutes })).toEqual({ errors: { minutes: "Gib ganze Minuten von 1 bis 1440 ein oder lass das Feld leer." } });
+  });
+
   test("Werte, die nicht ins Formular gehören, fallen weg", () => {
     expect(parseRecipe({ ...draft, items: [{ id: ONE, food: FOOD, amount: "10", name: "Anders", kcal: 1 }], person_id: FOOD })).toEqual({
-      recipe: { id: ID, name: "Porridge", portions: 2, items: [{ id: ONE, food: FOOD, amount: 10 }] },
+      recipe: { id: ID, name: "Porridge", portions: 2, meal: null, minutes: null, vegetarian: null, items: [{ id: ONE, food: FOOD, amount: 10 }] },
     });
   });
 });

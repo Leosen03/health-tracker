@@ -616,3 +616,22 @@ select (select count(*) = 1 from pg_constraint where conrelid = 'public.food_log
 ```
 
 Herunterladen, Löschen und die Sicherung kennen die ganze Zeile und brauchen keine Änderung.
+
+## 34. Angaben zum Rezept (U8)
+
+**Noch nicht ausgeführt.** Nach Abschnitt 33 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270121000000_rezeptangaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert kein gespeichertes Rezept, bisherige haben einfach keine Angaben. Die Funktion `save_recipe` gibt es danach zweimal: mit vier Angaben für die bisherige App, mit sieben für die neue.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `true`, `true`:
+
+```sql
+select (select count(*) = 2 from pg_constraint where conrelid = 'public.recipes'::regclass and conname in ('recipes_meal', 'recipes_minutes') and convalidated) as werte,
+  has_column_privilege('authenticated', 'public.recipes', 'meal', 'update') and has_column_privilege('authenticated', 'public.recipes', 'minutes', 'update')
+    and has_column_privilege('authenticated', 'public.recipes', 'vegetarian', 'update') as aendern,
+  has_column_privilege('anon', 'public.recipes', 'meal', 'select, insert, update') or has_column_privilege('authenticated', 'public.recipes', 'person_id', 'insert, update')
+    or has_function_privilege('anon', 'public.save_recipe(uuid, text, integer, jsonb, text, integer, boolean)', 'execute') as offen,
+  has_function_privilege('authenticated', 'public.save_recipe(uuid, text, integer, jsonb)', 'execute')
+    and has_function_privilege('authenticated', 'public.save_recipe(uuid, text, integer, jsonb, text, integer, boolean)', 'execute') as speichern,
+  pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) like '%''portions'', portions, ''meal'', meal, ''minutes'', minutes, ''vegetarian'', vegetarian,%' as lesezugang;
+```
+
+Herunterladen, Löschen und die Sicherung kennen die ganze Zeile und brauchen keine Änderung.

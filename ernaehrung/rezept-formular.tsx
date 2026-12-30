@@ -8,6 +8,7 @@ import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import type { FoodRow } from "./eigene";
 import styles from "./ernaehrung.module.css";
+import { MEALS, mealKeys } from "./mahlzeit";
 import { type Ingredient, type ItemDraft, MAX_ITEMS, type Recipe, type RecipeErrors, parseRecipe } from "./rezept";
 import { deleteRecipe, saveRecipe } from "./rezept-aktionen";
 
@@ -44,6 +45,9 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
   const [id] = useState(() => recipe?.id ?? crypto.randomUUID());
   const [name, setName] = useState(recipe?.name ?? "");
   const [portions, setPortions] = useState(String(recipe?.portions ?? 1));
+  const [meal, setMeal] = useState<string>(recipe?.meal ?? "");
+  const [minutes, setMinutes] = useState(recipe?.minutes ? String(recipe.minutes) : "");
+  const [vegetarian, setVegetarian] = useState(recipe?.vegetarian ? "yes" : recipe?.vegetarian === false ? "no" : "");
   const [lines, setLines] = useState<Line[]>(() => recipe
     ? recipe.ingredients.map((item, position) => ({ key: `k${position}`, id: crypto.randomUUID(), choice: KEEP, amount: typed(item.amount), kept: item }))
     : [{ key: "n0", id: crypto.randomUUID(), choice: "", amount: "" }]);
@@ -80,7 +84,7 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
     if (!pending) setLines((current) => current.map((line) => (line.key === key ? { ...line, ...values } : line)));
   };
   // Die Meldungen hängen an der Stelle einer Zutat. Verschieben sich die Stellen, passen sie nicht mehr.
-  const withoutItemErrors = () => setErrors(({ id: problem, name: nameError, portions: portionsError }) => ({ id: problem, name: nameError, portions: portionsError }));
+  const withoutItemErrors = () => setErrors(({ id, name, portions, meal, minutes }) => ({ id, name, portions, meal, minutes }));
   const addLine = () => {
     if (pending) return;
     const key = `n${++counter.current}`;
@@ -97,7 +101,7 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
   };
 
   const draft = () => ({
-    id, name, portions,
+    id, name, portions, meal, minutes, vegetarian,
     items: lines.map(({ id, choice, amount, kept }): ItemDraft => (choice === KEEP && kept ? { id: kept.id, amount } : { id, food: choice, amount })),
   });
   const save = () => {
@@ -126,6 +130,20 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
           <Field label="Name" value={name} error={errors.name} readOnly={pending} autoComplete="off" onChange={(event) => setName(event.target.value)} />
           <Field label="Portionen" hint="Für so viele Portionen gelten die Mengen unten." inputMode="numeric" value={portions} error={errors.portions} readOnly={pending}
             autoComplete="off" onChange={(event) => setPortions(event.target.value)} />
+        </WhenReady>
+      </Section>
+      <Section title="Freiwillige Angaben" footnote="Danach lassen sich deine Rezepte ordnen und filtern. Was leer bleibt, gilt als nicht angegeben.">
+        <WhenReady>
+          <SelectField label="Mahlzeit" value={meal} error={errors.meal} onChange={(event) => pending || setMeal(event.target.value)}>
+            <option value="">Keine Angabe</option>
+            {mealKeys.map((key) => <option key={key} value={key}>{MEALS[key].name}</option>)}
+          </SelectField>
+          <Field label="Dauer in Minuten" inputMode="numeric" value={minutes} error={errors.minutes} readOnly={pending} autoComplete="off" onChange={(event) => setMinutes(event.target.value)} />
+          <SelectField label="Vegetarisch" value={vegetarian} onChange={(event) => pending || setVegetarian(event.target.value)}>
+            <option value="">Keine Angabe</option>
+            <option value="yes">Ja</option>
+            <option value="no">Nein</option>
+          </SelectField>
         </WhenReady>
       </Section>
       <Section title="Zutaten">

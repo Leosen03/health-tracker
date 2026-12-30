@@ -480,11 +480,14 @@
       "ReadRecipe": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "portions", "createdAt", "ingredients"],
+        "required": ["id", "name", "portions", "meal", "minutes", "vegetarian", "createdAt", "ingredients"],
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "name": { "type": "string" },
           "portions": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Für so viele Portionen gelten die Mengen der Zutaten." },
+          "meal": { "enum": ["breakfast", "lunch", "dinner", "snack", null], "description": "Freiwillige Angabe, zu welcher Mahlzeit das Rezept passt. null ohne Angabe." },
+          "minutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 1440, "description": "Freiwillige Angabe zur Dauer der Zubereitung in Minuten. null ohne Angabe." },
+          "vegetarian": { "type": ["boolean", "null"], "description": "Freiwillige Angabe. null heißt nicht angegeben und nicht „nein“. Die App schätzt sie nie aus den Zutaten." },
           "createdAt": { "type": "string", "format": "date-time", "pattern": "Z$" },
           "ingredients": {
             "type": "array",

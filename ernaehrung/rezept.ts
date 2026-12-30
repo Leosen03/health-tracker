@@ -1,11 +1,13 @@
 import { isId } from "../tagebuch/eintrag";
 import { MAX_TEXT, toAmount } from "./eigene";
+import { type Meal, isMeal } from "./mahlzeit";
 import { type Nutrients, cleanText } from "./naehrwerte";
 import { type DayTotal, type Shares, macroShares, parseAmount, portion, sumDay } from "./protokoll";
 
 // Grenzen wie in der Tabelle und in save_recipe.
 export const MAX_ITEMS = 40;
 export const MAX_PORTIONS = 50;
+const MAX_MINUTES = 1440;
 /** So viele Einträge hat die Einkaufsliste einer Person höchstens. */
 export const MAX_SHOPPING = 300;
 const MAX_AMOUNT = 5000;
@@ -14,16 +16,18 @@ const PORTIONS = `Gib eine ganze Zahl von 1 bis ${MAX_PORTIONS} ein.`;
 
 /** Eine Zutat mit der Menge für alle Portionen des Rezepts. Name und Nährwerte sind eine Kopie, null heißt unbekannt. */
 export type Ingredient = { id: string; name: string; amount: number; unit: "g" | "ml"; nutrients: Nutrients };
-export type Recipe = { id: string; name: string; portions: number; ingredients: Ingredient[] };
+/** Freiwillige Angaben. null heißt nicht angegeben, auch bei „Vegetarisch“. Aus den Zutaten schätzt die App nichts. */
+export type RecipeFacts = { meal: Meal | null; minutes: number | null; vegetarian: boolean | null };
+export type Recipe = { id: string; name: string; portions: number; ingredients: Ingredient[] } & RecipeFacts;
 
 /** Was das Formular je Zutat schickt. Ohne Produkt bleibt die gespeicherte Zutat mit dieser Kennung. Zahlen als getippter Text. */
 export type ItemDraft = { id: string; food?: string; amount: string };
-export type RecipeDraft = { id: string; name: string; portions: string; items: ItemDraft[] };
-export type RecipeErrors = Partial<Record<"id" | "name" | "portions" | "items" | `food${number}` | `amount${number}`, string>>;
+export type RecipeDraft = { id: string; name: string; portions: string; meal: string; minutes: string; /** „yes“, „no“ oder leer. */ vegetarian: string; items: ItemDraft[] };
+export type RecipeErrors = Partial<Record<"id" | "name" | "portions" | "meal" | "minutes" | "items" | `food${number}` | `amount${number}`, string>>;
 type Item = { id: string; food?: string; amount: number };
 
 /** Prüft, was der Browser schickt. Jedes falsche Feld bekommt seine eigene Meldung. */
-export function parseRecipe(input: unknown): { recipe: { id: string; name: string; portions: number; items: Item[] } } | { errors: RecipeErrors } {
+export function parseRecipe(input: unknown): { recipe: { id: string; name: string; portions: number; items: Item[] } & RecipeFacts } | { errors: RecipeErrors } {
   const draft = (typeof input === "object" && input !== null ? input : {}) as Partial<Record<keyof RecipeDraft, unknown>>;
   if (!isId(draft.id)) return { errors: { id: RELOAD } };
   const errors: RecipeErrors = {};
@@ -35,6 +39,14 @@ export function parseRecipe(input: unknown): { recipe: { id: string; name: strin
   const typed = typeof draft.portions === "string" ? draft.portions.trim() : "";
   const portions = Number(typed);
   if (!/^\d+$/.test(typed) || portions < 1 || portions > MAX_PORTIONS) errors.portions = PORTIONS;
+
+  const meal = isMeal(draft.meal) ? draft.meal : null;
+  if (!meal && (draft.meal ?? "") !== "") errors.meal = "Wähl eine Mahlzeit aus der Liste.";
+  const time = typeof draft.minutes === "string" ? draft.minutes.trim() : draft.minutes ?? "";
+  const minutes = time === "" ? null : Number(time);
+  if (minutes !== null && (typeof time !== "string" || !/^\d+$/.test(time) || minutes < 1 || minutes > MAX_MINUTES)) {
+    errors.minutes = `Gib ganze Minuten von 1 bis ${MAX_MINUTES} ein oder lass das Feld leer.`;
+  }
 
   const list = Array.isArray(draft.items) ? draft.items : [];
   if (list.length === 0) errors.items = "Füg mindestens eine Zutat hinzu.";
@@ -54,7 +66,7 @@ export function parseRecipe(input: unknown): { recipe: { id: string; name: strin
   }
 
   if (Object.keys(errors).length) return { errors };
-  return { recipe: { id: draft.id, name: name!, portions, items } };
+  return { recipe: { id: draft.id, name: name!, portions, meal, minutes, vegetarian: draft.vegetarian === "yes" ? true : draft.vegetarian === "no" ? false : null, items } };
 }
 
 /** Gegessene Portionen, 0,1 bis 50. Mehr Stellen nach dem Komma lassen sich auf einem Teller nicht abmessen. */

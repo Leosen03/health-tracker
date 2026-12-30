@@ -316,6 +316,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Stand 30.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft, hell, dunkel, bei 320 Pixel und größter Schrift. Suche, Barcode und eigene Produkte liegen hinter dem Plus jeder Mahlzeit. Anders als im Entwurf steht unter jedem Tagesring die Zahl, und Pfeile führen in frühere Wochen. Die gezeichnete Scheibe ist entfernt. Offen: Test auf dem iPhone und neue Bilder fürs README (`node docs/bilder/aufnahmen.mjs`), wenn alle Blöcke zusammen sind.
 - [ ] **U8 · Leandro · Rezepte: neue Angaben.** Mahlzeit, Dauer und „Vegetarisch“ speichern. *Braucht: U6*
   - Prüfen: Alte Rezepte bleiben, wie sie sind. Die laufende App funktioniert auch mit der neuen Datenbankdatei. Es gibt nie ein halb gespeichertes Rezept.
+  - Stand 30.12.2026: gebaut und mit echtem Postgres im Test geprüft. Vor dem Veröffentlichen `20270120000000_mahlzeiten.sql` und danach `20270121000000_rezeptangaben.sql` ausführen (`docs/supabase-einrichten.md`, Abschnitte 33 und 34). In `contracts/` geändert, Justin bestätigt es noch: `meal` in `foodLog`, `meal`, `minutes` und `vegetarian` in `recipes`. Offen: Test auf dem iPhone.
 - [ ] **U9 · Leandro · Rezepte: Seite.** Suche, Filter und Reihen nach Mahlzeit, Eintragen in eine Mahlzeit, Einkaufsliste. *Braucht: U7, U8*
   - Prüfen: Rezepte ohne Angaben sind weiter zu finden. Ohne Treffer und ohne Rezepte steht da, was man tun kann.
 - [ ] **Block C geprüft**, online

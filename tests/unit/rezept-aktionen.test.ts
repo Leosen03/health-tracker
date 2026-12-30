@@ -114,6 +114,20 @@ describe("Rezept speichern", () => {
     ]);
   });
 
+  test("Mahlzeit, Dauer und „Vegetarisch“ werden mitgespeichert und lassen sich wieder leeren, ohne Angabe bleiben sie leer", async () => {
+    await addRecipe();
+    expect(await getRecipes()).toMatchObject([{ meal: null, minutes: null, vegetarian: null }]);
+    const draft = { id: RECIPE, name: "Porridge", portions: "2", items: [{ id: ITEM_OATS, amount: "80" }] };
+    await expect(saveRecipe({ ...draft, meal: "breakfast", minutes: "10", vegetarian: "yes" })).rejects.toThrow(SAVED);
+    expect(await getRecipes()).toMatchObject([{ meal: "breakfast", minutes: 10, vegetarian: true, ingredients: [{ name: "Haferflocken" }] }]);
+    expect(await saveRecipe({ ...draft, meal: "brunch", minutes: "0" })).toEqual({
+      errors: { meal: "Wähl eine Mahlzeit aus der Liste.", minutes: "Gib ganze Minuten von 1 bis 1440 ein oder lass das Feld leer." },
+    });
+    expect(await getRecipes()).toMatchObject([{ meal: "breakfast", minutes: 10, vegetarian: true }]);
+    await expect(saveRecipe({ ...draft, meal: "", minutes: "", vegetarian: "" })).rejects.toThrow(SAVED);
+    expect(await getRecipes()).toMatchObject([{ meal: null, minutes: null, vegetarian: null }]);
+  });
+
   test("gibt es ein Produkt nicht mehr, wird nichts gespeichert und die Meldung sagt, was zu tun ist", async () => {
     await addRecipe();
     await state.db.query("delete from public.foods where id = $1", [OATS]);
