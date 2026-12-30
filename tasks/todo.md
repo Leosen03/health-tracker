@@ -225,7 +225,7 @@ Teilen, vergleichen und gegeneinander antreten.
 - [ ] **6.3 · Leandro · Vergleich.** Freigegebene Werte nebeneinander. *Braucht: 6.2*
   - Stand 26.12.2026: vorgezogen und gebaut, zeigt den Schnitt gemeinsamer Tage der letzten 30 Tage. Unabhängig geprüft, kein Datenleck gefunden, Funde behoben. Die Kachel in `ui/bereiche.ts` (Justin) führt zur Seite. Offen: Test auf dem iPhone, Prüfung durch Justin.
 - [ ] **6.4 · Justin · Challenges.** Bestenliste und gemeinsame Ziele. *Braucht: 6.2*
-  - Stand 30.12.2026: gebaut. Gegeneinander oder zusammen auf den Gipfel, 7, 14 oder 30 Tage, mit Schritten und Gym, Schlaf nur zusammen, weil es dafür laut Spezifikation keine Rangliste gibt. Wer mitmacht, entscheidet jede Person selbst, und nur sie sehen die Summen. Offen: `20270124000000_challenges.sql` in beiden Projekten ausführen (`docs/supabase-einrichten.md`, Abschnitt 37), Prüfung durch Leandro, Test auf dem iPhone.
+  - Stand 30.12.2026: gebaut. Gegeneinander oder zusammen auf den Gipfel, 7, 14 oder 30 Tage, mit Schritten und Gym, Schlaf nur zusammen, weil es dafür laut Spezifikation keine Rangliste gibt. Wer mitmacht, entscheidet jede Person selbst, und nur sie sehen die Summen. `20270124000000_challenges.sql` ist am 30.12.2026 in beiden Projekten ausgeführt. Offen: Prüfung durch Leandro, Test auf dem iPhone.
 - [ ] **6.5 · Justin · Pläne und Rezepte teilen.** Kopie für den anderen, das Original bleibt unverändert. *Braucht: 6.2*
 - [x] **6.6 · Leandro · Tests auf langsamen Rechnern.** Die Testdatenbank entsteht schneller, kein Test bricht mehr wegen der Zeit ab. *Braucht: –*
   - Prüfen: `npm test` ist auf Leandros PC grün, ohne zusätzliche Angaben.
