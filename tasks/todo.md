@@ -340,7 +340,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
 
 - [ ] **U14 · Leandro · Foto zum Rezept.** Hochladen, ersetzen, entfernen. *Braucht: U9*
   - Prüfen: Das Foto liegt verschlüsselt in der Datenbank, ein Fremder bekommt es nicht. Falsche und zu große Dateien werden abgelehnt. Rezept- und Gewichtsfotos teilen sich 20 MB. Zurückspielen einer Sicherung klappt trotzdem.
-  - Stand 30.12.2026: gebaut, mit echtem Postgres im Test und im nachgestellten iPhone- und PC-Browser geprüft. Das Foto wählt man unter „Rezept ändern“, bei einem neuen Rezept also nach dem ersten Speichern. Vor dem Veröffentlichen `20270123000000_rezeptfotos.sql` ausführen und danach die Sicherung neu einrichten (`docs/supabase-einrichten.md`, Abschnitt 36). Offen: Test auf dem iPhone, dort vor allem ein Foto aus der Kamera.
+  - Stand 30.12.2026: gebaut, mit echtem Postgres im Test und im nachgestellten iPhone- und PC-Browser geprüft. Das Foto wählt man unter „Rezept ändern“, bei einem neuen Rezept also nach dem ersten Speichern. Vor dem Veröffentlichen `20270123000000_rezeptfotos.sql` ausführen und danach die Sicherung neu einrichten (`docs/supabase-einrichten.md`, Abschnitt 36). `pruefer` hat alles geprüft und nichts Kritisches gefunden, seine Funde sind behoben. Offen: Test auf dem iPhone, dort vor allem ein Hochformat aus der Kamera mit voller Auflösung. Es muss richtig herum stehen und darf nicht abgelehnt werden.
 - [ ] **Block E geprüft**, online
 
 **Fertig, wenn:** Alle Punkte unter „Fertig, wenn“ in `SPEC-neuer-aufbau.md` sind erfüllt. Danach übernehmen wir das Ergebnis in `SPEC.md`.
