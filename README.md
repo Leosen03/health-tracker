@@ -11,7 +11,7 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/funktionen-dunkel.webp">
-  <img src="docs/bilder/funktionen-hell.webp" width="100%" alt="Morgen und Abend: Morgens geht die Sonne über der Nacht auf, abends sinkt sie über dem Tag. Schlaf: Unter dem Mond hängen die Phasen der Nacht an einer Wasserlinie, je tiefer der Schlaf, desto länger die Säule. Erholung: Gut, Normal oder Niedrig, immer mit dem Grund dazu. Gewicht: ein Balken vom Start zum Ziel und eine Linie mit Prognose. Training: ein dunkler Körper, auf dem die trainierten Muskeln glühen, daneben die Pause mit 62,5 Kilo und 6 Wiederholungen. Gewohnheiten: zwölf grüne Ringe aus je sieben Stücken, in der Mitte die Serie. Tagebuch: leuchtende Tropfen, Farbe für Stimmung, Größe für Energie, Wellen für Stress. Ernährung: eine leuchtende Orangenscheibe, halb im Wasser. Atemübung: ruhige Minuten, die danach im Tagebuch stehen. Kommt von selbst: Die Uhr misst, das iPhone sendet beim Öffnen einer App, die App erklärt die Werte.">
+  <img src="docs/bilder/funktionen-hell.webp" width="100%" alt="Morgen und Abend: Morgens geht die Sonne über der Nacht auf, abends sinkt sie über dem Tag. Schlaf: Unter dem Mond hängen die Phasen der Nacht an einer Wasserlinie, je tiefer der Schlaf, desto länger die Säule. Erholung: Gut, Normal oder Niedrig, immer mit dem Grund dazu. Gewicht: ein Balken vom Start zum Ziel und eine Linie mit Prognose. Training: ein dunkler Körper, auf dem die trainierten Muskeln glühen, daneben die Pause mit 62,5 Kilo und 6 Wiederholungen. Fortschritt: die Kurve einer Übung über zehn Wochen. Gruppen: vier erfundene Personen mit ihren Schritten nebeneinander. Koffein: eine Kurve, die bis zur Schlafenszeit fällt. Gewohnheiten: zwölf grüne Ringe aus je sieben Stücken, in der Mitte die Serie. Tagebuch: leuchtende Tropfen, Farbe für Stimmung, Größe für Energie, Wellen für Stress. Ernährung: eine leuchtende Orangenscheibe, halb im Wasser. Atemübung: ruhige Minuten, die danach im Tagebuch stehen. Kommt von selbst: Die Uhr misst, das iPhone sendet beim Öffnen einer App, die App erklärt die Werte.">
 </picture>
 
 ### Für jeden Tag
@@ -21,10 +21,14 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 - **Schlaf:** Jede Nacht zum Antippen, mit Wach, REM, Kern und Tief. Ein ganzes Jahr leuchtet als Nordlicht, jede Nacht ist ein Strahl vom Einschlafen bis zum Aufwachen. Dazu Schlafkonto, Regelmäßigkeit und deine üblichen Zeiten.
 - **Gewicht:** Ein Balken zeigt den Weg vom Start zum Ziel, eine Linie den Verlauf mit Prognose. Beim Wiegen steht der letzte Wert schon da, Fotos und Umfänge sind freiwillig. Fotos verschlüsselt der Server, bevor er sie speichert.
 - **Gewohnheiten:** Bis zu zwölf eigene, mit einem Ziel von 1 bis 7 Tagen pro Woche. Abhaken geht direkt auf „Heute“. Jeder Haken wird ein Stück im Ring der Woche, dazu kommen Serien und Meilensteine.
-- **Training:** Fertige Pläne für Gym und Zuhause, für Muskelaufbau oder Abnehmen, mit gut 100 Übungen zum Vormachen. Eine Uhr führt durch Sätze und Pausen. In der Pause trägst du Gewicht und Wiederholungen ein, die Werte vom letzten Mal stehen schon da. Das geht auch ohne Internet, und danach hakt sich deine Gewohnheit selbst ab.
-- **Tagebuch:** Jeder Eintrag ist ein leuchtender Tropfen. Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen den Stress. Dazu Koffein per Tipp, auch für Energydrinks, Alkohol, Notizen und eigene Felder.
+- **Training:** Fertige Pläne für Gym und Zuhause, für Muskelaufbau oder Abnehmen, mit gut 100 Übungen zum Vormachen. Eigene Pläne und Übungen gehen auch, auf Wunsch schlägt die App einen Plan nach deinem Ziel vor. Eine Uhr führt durch Sätze und Pausen. In der Pause trägst du Gewicht und Wiederholungen ein, die Werte vom letzten Mal stehen schon da. Das geht auch ohne Internet, und danach hakt sich deine Gewohnheit selbst ab.
+- **Fortschritt:** Jede Übung hat ihre Kurve mit Bestwert und geschätztem Maximum. „Nächstes Mal“ nennt Gewicht, Sätze und Wiederholungen für das nächste Training.
+- **Tagebuch:** Jeder Eintrag ist ein leuchtender Tropfen. Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen den Stress. Dazu Koffein per Tipp, auch für Energydrinks, Alkohol, Notizen und eigene Felder. Eine Kurve schätzt, wie viel Koffein bis zur Schlafenszeit übrig bleibt.
 - **Atemübung:** Ruhige Minuten mit Timer, die danach im Tagebuch stehen.
 - **Ernährung:** Nach Namen suchen, von Haferflocken bis Skyr: 7.140 amtliche Grundlebensmittel und rund 446.500 Produkte aus Deutschland von Open Food Facts. Vertippt macht nichts, „filadelfia“ findet Philadelphia. Menge schieben, eintragen, fertig. Energie, Eiweiß, Fett, Kohlenhydrate und Wasser füllen die Scheibe des Tages, auf Wunsch mit eigenen Zielen. Barcode scannen geht auch, Fehlendes legst du selbst an.
+- **Rezepte:** Eigene Rezepte mit Zutaten, umgerechnet auf deine Portionen. Ein Tipp trägt sie ein oder setzt die Zutaten auf die Einkaufsliste.
+- **Freunde und Gruppen:** Bis zu vier Personen vergleichen Schritte, Schlaf, Ruhepuls, HRV, Gewicht oder Gym-Tage. Was geteilt wird, steht vor dem Beitritt fest, und austreten geht jederzeit.
+- **Startseite:** Du wählst selbst, was auf „Heute“ steht und in welcher Reihenfolge.
 
 ### Im Hintergrund
 
@@ -48,8 +52,9 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 
 ### Daran arbeiten wir
 
-- **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
-- **Freunde und Gruppen:** Benutzername, Freunde, Gruppen mit bis zu vier Personen und der Vergleich darin sind gebaut, aber noch nicht online. Vorher versucht Justin, an nicht geteilte Testdaten zu kommen.
+- **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, eigenen Plänen und Fortschritt, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
+- **Neuer Aufbau:** Leandro ordnet die App in fünf Bereiche: Heute, Einträge, Ernährung, Training und Wir. Danach folgen ein neuer Kalorientracker und Übersichten für Training und Läufe.
+- **Freunde und Gruppen:** Benutzername, Profilbild, Freunde, Gruppen und der Vergleich sind online, die Abnahme fehlt noch.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
 - **Sieben Tage Probebetrieb:** Danach ist das Fundament abgenommen.
 - **Garmin:** Wartet auf die Uhr.
@@ -58,7 +63,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 
 | Stufe | Was dazukommt |
 |---|---|
-| 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, eigene Pläne und Übungen, Bestleistungen, Laufstrecken |
+| 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, Wochenbelastung, Laufstrecken |
 | 6&nbsp;·&nbsp;Freunde und Gruppen | Challenges, Pläne und Rezepte teilen |
 | 7&nbsp;·&nbsp;Coach | Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
 | 8&nbsp;·&nbsp;Labor und Akte | Zusammenhänge, eigene Experimente, Blutwerte, PDF für den Arzt |
