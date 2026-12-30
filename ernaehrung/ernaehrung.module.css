@@ -765,7 +765,7 @@ p.sources.sources {
   cursor: pointer;
 }
 
-/* Vier Tageszeiten: auf dem Handy zwei mal zwei, sonst nebeneinander. */
+/* Vier Mahlzeiten: auf dem Handy zwei mal zwei, sonst nebeneinander. */
 .portion fieldset > div {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
@@ -777,7 +777,7 @@ p.sources.sources {
   }
 }
 
-/* Einträge nach Tageszeit */
+/* Einträge nach Mahlzeit */
 
 .parts {
   display: flex;

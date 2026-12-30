@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { send } from "../gewohnheiten/haken";
+import { localTime } from "../tagebuch/zeit";
 import { WhenReady } from "../tagebuch/bereit";
 import { Actions, ButtonLink, Empty, List, Notice, Section } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import styles from "./ernaehrung.module.css";
+import { type Meal, mealAt } from "./mahlzeit";
+import { MealChoice } from "./mahlzeit-wahl";
 import { type Recipe, parsePortions, recipeDetail, recipeShares } from "./rezept";
 import { logRecipe, shopRecipe } from "./rezept-aktionen";
 import { SmallSlice } from "./scheibe";
@@ -21,7 +24,9 @@ type Use = { tag?: string; first: string; eat: Attempt; shop: Attempt };
 /** Portionen eintragen oder auf die Einkaufsliste setzen. Jeder Knopf hat seinen eigenen Versuch und damit eigene Kennungen. */
 function UseRecipe({ recipe, tag, first, eat, shop }: { recipe: Recipe } & Use) {
   const { today, day } = useDay(tag, first);
+  const id = useId();
   const [portions, setPortions] = useState("1");
+  const [meal, setMeal] = useState<Meal>(() => mealAt(localTime(new Date(), zone())));
   const [error, setError] = useState<string>();
   const [failed, setFailed] = useState<string>();
   const [done, setDone] = useState<string>();
@@ -41,7 +46,7 @@ function UseRecipe({ recipe, tag, first, eat, shop }: { recipe: Recipe } & Use) 
     setWhich(action);
     start(async () => {
       const problem = action === "eat"
-        ? await send(() => logRecipe(eat.idFor(`${recipe.id} ${checked.portions} ${day}`), recipe.id, portions, zone(), day))
+        ? await send(() => logRecipe(eat.idFor(`${recipe.id} ${checked.portions} ${day} ${meal}`), recipe.id, portions, zone(), day, meal))
         : await send(() => shopRecipe(shop.idFor(`${recipe.id} ${checked.portions}`), recipe.id, portions));
       if (problem) return setFailed(problem);
       (action === "eat" ? eat : shop).finish();
@@ -57,6 +62,7 @@ function UseRecipe({ recipe, tag, first, eat, shop }: { recipe: Recipe } & Use) 
           if (!pending) run("eat");
         }}>
           <NumberLine label="Portionen" value={portions} error={error} inputMode="decimal" onChange={(event) => setPortions(event.target.value)} />
+          <MealChoice name={id} chosen={meal} onChoose={setMeal} />
           {day !== today && <p className={styles.hint}>Für {label === "Gestern" ? "gestern" : label}.</p>}
           {/* Bis die Antwort da ist, sind beide Knöpfe gesperrt: Sonst ließe sich derselbe Versuch zweimal schicken. */}
           <div className={styles.buttons}>

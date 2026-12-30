@@ -334,7 +334,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated entries UPDATE", columns: `${entry} meditation_minutes mood note occurred_at stress time_zone` },
     { right: "authenticated entry_fields INSERT", columns: "id name type" },
     { right: "authenticated entry_fields UPDATE", columns: "archived_at" },
-    { right: "authenticated food_log INSERT", columns: "amount carbohydrates fat fiber id kcal name occurred_at protein recipe recipe_log salt saturated_fat sugars time_zone unit water" },
+    { right: "authenticated food_log INSERT", columns: "amount carbohydrates fat fiber id kcal meal name occurred_at protein recipe recipe_log salt saturated_fat sugars time_zone unit water" },
     { right: "authenticated food_log UPDATE", columns: "amount occurred_at time_zone" },
     { right: "authenticated foods INSERT", columns: food.replace("fiber", "fiber id") },
     { right: "authenticated foods UPDATE", columns: food },
@@ -1248,6 +1248,17 @@ describe("Tagesprotokoll und Ziele", () => {
     ["Wasser mit kcal", { water: true, unit: "ml" }], ["Wasser in g", { water: true, kcal: null }], ["Zucker über Kohlenhydraten", { carbohydrates: 1, sugars: 2 }],
   ])("unmöglich: %s", async (_name, change) => {
     await expect(wrong(change)).rejects.toThrow();
+  });
+
+  test("die Mahlzeit ist einer von vier Werten oder leer, bei Wasser immer leer, und lässt sich nur beim Eintragen mitschicken", async () => {
+    for (const meal of ["breakfast", "lunch", "dinner", "snack", null]) {
+      await as(PERSON_A, "insert into public.food_log (id, occurred_at, time_zone, name, amount, meal) values ($1, now(), 'Europe/Berlin', 'Apfel', 150, $2)", [NEW_ID, meal]);
+      expect((await db.query("select meal from public.food_log where id = $1", [NEW_ID])).rows).toEqual([{ meal }]);
+      await db.query("delete from public.food_log where id = $1", [NEW_ID]);
+    }
+    for (const meal of ["", "brunch", "Lunch"]) await expect(wrong({ meal })).rejects.toThrow("violates check constraint");
+    await expect(wrong({ water: true, unit: "ml", kcal: null, meal: "snack" })).rejects.toThrow("violates check constraint");
+    await expect(as(PERSON_A, "update public.food_log set meal = 'snack'")).rejects.toThrow("permission denied");
   });
 
   test("Wasser ohne Nährwerte ist erlaubt", async () => {

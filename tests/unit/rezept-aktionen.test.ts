@@ -181,6 +181,14 @@ describe("Rezept eintragen", () => {
     expect(await log()).toMatchObject([1, 2].map(() => ({ occurred_at: new Date("2026-01-14T17:00:00Z"), time_zone: "America/New_York" })));
   });
 
+  test("alle Zutaten stehen in der gewählten Mahlzeit, eine unbekannte wird abgelehnt", async () => {
+    await addRecipe();
+    expect(await logRecipe(ATTEMPT, RECIPE, "1", BERLIN, "2026-01-14", "dinner")).toEqual({ done: true });
+    expect((await getLog("2026-01-14")).map(({ meal, occurredAt }) => [meal, new Date(occurredAt).toISOString()])).toEqual([["dinner", "2026-01-14T18:30:00.000Z"], ["dinner", "2026-01-14T18:30:00.000Z"]]);
+    for (const meal of ["brunch", "", null]) expect(await logRecipe(OTHER, RECIPE, "1", BERLIN, "2026-01-14", meal)).toEqual(RELOAD);
+    expect(await log()).toHaveLength(2);
+  });
+
   test("doppeltes Senden legt nichts doppelt an, ein neuer Versuch schon", async () => {
     await addRecipe();
     expect(await logRecipe(ATTEMPT, RECIPE, "1", BERLIN)).toEqual({ done: true });

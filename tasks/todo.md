@@ -310,6 +310,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
 
 - [ ] **U6 · Leandro · Mahlzeiten.** Frühstück, Mittagessen, Abendessen und Snacks statt Tageszeiten. *Braucht: U1*
   - Prüfen: Neue Einträge behalten ihre Mahlzeit, auch wenn die Uhrzeit nicht passt. Alte stehen nach Uhrzeit richtig. Kein Eintrag erscheint doppelt oder gar nicht.
+  - Stand 30.12.2026: Gebaut und automatisch getestet. Braucht `20270120000000_mahlzeiten.sql` (`docs/supabase-einrichten.md`, Abschnitt 33), noch in keinem Projekt ausgeführt. Der Lesezugang nennt die Mahlzeit, Justin muss der Änderung in `contracts/` noch zustimmen.
 - [ ] **U7 · Leandro · Kalorientracker.** Woche, Ringe, Karte je Mahlzeit, Gewicht, Aktivität und Wasser wie im Entwurf. *Braucht: U6*
   - Prüfen: Suche, Barcode, eigene Produkte und Ziele sind erreichbar. Ohne Ziel und ohne Werte ist die Seite verständlich, nichts Fehlendes erscheint als 0. Verbrannte Kalorien ändern das Ziel nicht.
 - [ ] **U8 · Leandro · Rezepte: neue Angaben.** Mahlzeit, Dauer und „Vegetarisch“ speichern. *Braucht: U6*

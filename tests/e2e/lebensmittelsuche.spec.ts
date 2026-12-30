@@ -31,11 +31,11 @@ test("Grundlebensmittel suchen, Menge wählen und eintragen", async ({ page }) =
   await expect(sheet(page, name).getByRole("slider")).toHaveValue("200");
   await sheet(page, name).getByRole("slider").fill("150");
   await expect(sheet(page, name).getByLabel("Menge in g")).toHaveValue("150");
-  await sheet(page, name).getByRole("radio", { name: "Mittag", exact: true }).check();
+  await sheet(page, name).getByRole("radio", { name: "Mittagessen" }).check();
   await sheet(page, name).getByRole("button", { name: "Eintragen" }).dblclick();
   await expect(sheet(page, name)).toBeHidden();
   await expect(finder(page).getByRole("status").filter({ hasText: `150 g „${name}“ eingetragen.` })).toBeVisible();
-  await expect(day(page).getByRole("list", { name: "Mittag" }).getByRole("button", { name: /Hähnchen Brustfilet/ })).toContainText("150 g");
+  await expect(day(page).getByRole("list", { name: "Mittagessen" }).getByRole("button", { name: /Hähnchen Brustfilet/ })).toContainText("150 g");
   await expect(entries(page).getByRole("listitem")).toHaveCount(1);
 });
 
@@ -129,9 +129,9 @@ test("am Tag davor landet der Eintrag dort", async ({ page }) => {
   await field(page).fill("banane");
   await hits(page, "Grundlebensmittel").getByRole("button").first().click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio", { name: "Abend" }).check();
+  await dialog.getByRole("radio", { name: "Abendessen" }).check();
   await dialog.getByRole("button", { name: "Eintragen" }).click();
-  await expect(day(page, "Gestern").getByRole("list", { name: "Abend" }).getByRole("listitem")).toHaveCount(1);
+  await expect(day(page, "Gestern").getByRole("list", { name: "Abendessen" }).getByRole("listitem")).toHaveCount(1);
   await page.goto(PATH);
   await expect(day(page).getByText("Noch nichts eingetragen.")).toBeVisible();
 });

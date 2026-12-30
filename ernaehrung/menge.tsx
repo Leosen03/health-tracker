@@ -4,16 +4,16 @@ import { unstable_rethrow } from "next/navigation";
 import { type CSSProperties, useEffect, useId, useRef, useState, useTransition } from "react";
 import { send } from "../gewohnheiten/haken";
 import { localTime } from "../tagebuch/zeit";
-import { Choices } from "../ui/auswahl";
 import { Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { lookUp } from "./aktionen";
 import styles from "./ernaehrung.module.css";
+import { type Meal, mealAt } from "./mahlzeit";
+import { MealChoice } from "./mahlzeit-wahl";
 import type { Nutrients } from "./naehrwerte";
 import { macroShares, parseAmount } from "./protokoll";
 import { logFound } from "./protokoll-aktionen";
 import { SmallSlice } from "./scheibe";
-import { DAY_PARTS, type DayPart, dayPart } from "./suchen";
 import { useAttempt, useDay } from "./tag";
 import { NumberLine } from "./zeile";
 
@@ -23,9 +23,8 @@ export type Choice = { source: "base" | "brand" | "log"; key: string; name: stri
 
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const format = (value: number, digits = 0) => value.toLocaleString("de-DE", { maximumFractionDigits: digits });
-const parts = (Object.keys(DAY_PARTS) as DayPart[]).map((value) => ({ value, label: DAY_PARTS[value].name }));
 
-/** Menge und Tageszeit wählen. Die Scheibe wächst mit den Kalorien. */
+/** Menge und Mahlzeit wählen. Die Scheibe wächst mit den Kalorien. */
 export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: string; first: string; onDone: (text: string) => void }) {
   const id = useId();
   const { day } = useDay(tag, first);
@@ -33,7 +32,7 @@ export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: stri
   const form = useRef<HTMLFormElement>(null);
   const [exact, setExact] = useState<{ nutrients: Shown; unit: "g" | "ml" }>();
   const [amount, setAmount] = useState(String(pick.amount).replace(".", ","));
-  const [part, setPart] = useState<DayPart>(() => dayPart(localTime(new Date(), zone())));
+  const [meal, setMeal] = useState<Meal>(() => mealAt(localTime(new Date(), zone())));
   const [error, setError] = useState<string>();
   const [failed, setFailed] = useState<string>();
   const [pending, start] = useTransition();
@@ -60,9 +59,9 @@ export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: stri
     setFailed(undefined);
     setError("error" in checked ? checked.error : undefined);
     if ("error" in checked) return;
-    const entry = attempt.idFor(`${checked.amount} ${day} ${part}`);
+    const entry = attempt.idFor(`${checked.amount} ${day} ${meal}`);
     start(async () => {
-      const problem = await send(() => logFound(entry, pick.source, pick.key, amount, zone(), day, part));
+      const problem = await send(() => logFound(entry, pick.source, pick.key, amount, zone(), day, meal));
       if (problem) return setFailed(problem);
       attempt.finish();
       onDone(`${format(checked.amount, 1)} ${unit} „${pick.name}“ eingetragen.`);
@@ -96,7 +95,7 @@ export function Portion({ pick, tag, first, onDone }: { pick: Choice; tag?: stri
         <input id={`${id}r`} className={styles.slider} type="range" aria-label="Menge mit dem Regler" aria-valuetext={`${format(grams, 1)} ${unit}`} min={0} max={Math.max(500, pick.amount)} step={5} value={grams}
           onChange={(event) => setAmount(event.target.value === "0" ? "5" : event.target.value)} />
       </div>
-      <Choices legend="Wann?" name={`${id}w`} options={parts} chosen={part} onChoose={setPart} />
+      <MealChoice name={`${id}w`} chosen={meal} onChoose={setMeal} />
       {failed && <Notice tone="bad">{failed}</Notice>}
       <div className={styles.confirm}><Button look="primary" type="submit" pending={pending}>Eintragen</Button></div>
     </form>

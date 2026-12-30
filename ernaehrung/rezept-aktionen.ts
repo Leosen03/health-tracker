@@ -101,16 +101,17 @@ export async function deleteRecipe(id: unknown): Promise<{ error: string }> {
  * Jede Zutat wird eine eigene Zeile im Tagesprotokoll: g und ml lassen sich nicht zusammenzählen, ohne die Dichte zu schätzen.
  * `id` kommt aus dem Browser und bleibt bis zum Erfolg gleich. Daraus entstehen die Kennungen der Zeilen und die gemeinsame `recipe_log`.
  */
-export async function logRecipe(id: unknown, recipeId: unknown, portions: unknown, timeZone: unknown, day?: unknown): Promise<Result> {
+export async function logRecipe(id: unknown, recipeId: unknown, portions: unknown, timeZone: unknown, day?: unknown, meal?: unknown): Promise<Result> {
   try {
     await requirePerson();
     if (!isId(id) || !isTimeZone(timeZone)) return { error: RELOAD };
-    const occurred_at = when(day, timeZone);
+    // Prüft auch die Mahlzeit.
+    const occurred_at = when(day, timeZone, meal);
     if (typeof occurred_at !== "string") return occurred_at;
     const recipe = await scaled(recipeId, portions);
     if ("error" in recipe) return recipe;
     return await insertAll("food_log", recipe.items.map(({ name, amount, unit, nutrients }, position) => ({
-      id: rowId(id, position), occurred_at, time_zone: timeZone, name, amount, unit, recipe: recipe.name, recipe_log: id, ...columns(nutrients),
+      id: rowId(id, position), occurred_at, time_zone: timeZone, name, amount, unit, meal, recipe: recipe.name, recipe_log: id, ...columns(nutrients),
     })));
   } catch (error) {
     return explain("Ernährung", error);

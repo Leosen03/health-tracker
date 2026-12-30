@@ -5,20 +5,20 @@ import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import { toInstant } from "../tagebuch/zeit";
 import { nutrientFields } from "./eigene";
+import { type Meal, isMeal, toInstantOf } from "./mahlzeit";
 import type { Nutrients } from "./naehrwerte";
 import type { Goals } from "./protokoll";
-import { isDayPart, toInstantOf } from "./suchen";
 
 /**
  * Ein Eintrag im Tagesprotokoll. Nährwerte je 100 von `unit`, null heißt unbekannt.
- * Zeilen mit derselben `recipeLog` wurden zusammen als Rezept `recipe` eingetragen, sonst sind beide null.
+ * Ohne `meal` ordnet mealOf() die Uhrzeit zu. Zeilen mit derselben `recipeLog` wurden zusammen als Rezept `recipe` eingetragen, sonst sind beide null.
  */
 export type LogEntry = {
   id: string; occurredAt: string; timeZone: string; name: string; amount: number; unit: "g" | "ml"; water: boolean; nutrients: Nutrients;
-  recipe: string | null; recipeLog: string | null;
+  meal: Meal | null; recipe: string | null; recipeLog: string | null;
 };
 
-const COLUMNS = "id, occurred_at, time_zone, name, amount, unit, water, recipe, recipe_log, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt";
+const COLUMNS = "id, occurred_at, time_zone, name, amount, unit, water, meal, recipe, recipe_log, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt";
 const GOALS = "kcal, protein, fat, carbohydrates, water";
 
 // Die Spalten stehen in COLUMNS als Text, deshalb kennt TypeScript ihre Typen hier nicht.
@@ -28,7 +28,7 @@ function toEntry(row: any): LogEntry {
   for (const { key, column } of nutrientFields) nutrients[key] = row[column];
   return {
     id: row.id, occurredAt: row.occurred_at, timeZone: row.time_zone, name: row.name, amount: row.amount, unit: row.unit, water: row.water, nutrients,
-    recipe: row.recipe, recipeLog: row.recipe_log,
+    meal: row.meal, recipe: row.recipe, recipeLog: row.recipe_log,
   };
 }
 
@@ -36,15 +36,15 @@ function toEntry(row: any): LogEntry {
 export const isDay = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value)) && shiftDay(value, 0) === value;
 
-/** Mit Tageszeit gilt deren Uhrzeit, siehe toInstantOf(). Ohne: Für heute gilt jetzt. Für frühere Tage 12 Uhr am Ort der Person: So bleibt der Eintrag auch bei einer Zeitumstellung am richtigen Tag. */
-export function when(day: unknown, timeZone: string, part?: unknown): string | { error: string } {
+/** Mit Mahlzeit gilt deren Uhrzeit, siehe toInstantOf(). Ohne: Für heute gilt jetzt. Für frühere Tage 12 Uhr am Ort der Person: So bleibt der Eintrag auch bei einer Zeitumstellung am richtigen Tag. */
+export function when(day: unknown, timeZone: string, meal?: unknown): string | { error: string } {
   const now = new Date();
   const today = localDay(now, timeZone);
-  if (part !== undefined && !isDayPart(part)) return { error: "Lade die Seite neu und versuch es noch einmal." };
-  if (day === undefined || day === today) return part ? toInstantOf(part, today, timeZone, now) : now.toISOString();
+  if (meal !== undefined && !isMeal(meal)) return { error: "Lade die Seite neu und versuch es noch einmal." };
+  if (day === undefined || day === today) return meal ? toInstantOf(meal, today, timeZone, now) : now.toISOString();
   if (!isDay(day) || day < "2000-01-02") return { error: "Lade die Seite neu und versuch es noch einmal." };
   if (day > today) return { error: "Dieser Tag hat noch nicht begonnen." };
-  return part ? toInstantOf(part, day, timeZone, now) : toInstant(`${day}T12:00`, timeZone)!.toISOString();
+  return meal ? toInstantOf(meal, day, timeZone, now) : toInstant(`${day}T12:00`, timeZone)!.toISOString();
 }
 
 /**

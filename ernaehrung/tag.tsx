@@ -10,13 +10,14 @@ import { Actions, ButtonLink, Field, List, Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import styles from "./ernaehrung.module.css";
+import { MEALS, type Meal, byMeal, mealAt, mealKeys } from "./mahlzeit";
+import { MealChoice } from "./mahlzeit-wahl";
 import { type Goals, compare, macroShares, onDay, parseAmount, portion, sumDay } from "./protokoll";
 import { changeAmount, deleteLog, logFood, logWater } from "./protokoll-aktionen";
 import type { LogEntry } from "./protokoll-daten";
 import { deleteRecipeLog } from "./rezept-aktionen";
 import { type RecipeGroup, byRecipe, countText, kcalText, recipeShares, totalsOf } from "./rezept";
 import { Slice, SmallSlice } from "./scheibe";
-import { DAY_PARTS, type DayPart, dayPart } from "./suchen";
 import { Total, format } from "./summe";
 import { NumberLine } from "./zeile";
 
@@ -154,6 +155,8 @@ function Entries({ entries }: { entries: LogEntry[] }) {
     // Der Eintrag verschwindet, der Fokus bleibt in der Nähe.
     heading.current?.focus();
   };
+  const meals = byMeal(entries);
+  const parts = [...mealKeys.map((meal) => ({ name: MEALS[meal].name as string, shown: meals[meal] })), { name: "Wasser", shown: entries.filter(({ water }) => water) }].filter(({ shown }) => shown.length);
   return (
     <div className={styles.block}>
       <h3 ref={heading} tabIndex={-1} className={styles.subhead}>Einträge</h3>
@@ -162,14 +165,12 @@ function Entries({ entries }: { entries: LogEntry[] }) {
         ? <p className={styles.hint}>Noch nichts eingetragen.</p>
         : (
           <div className={styles.parts} role="group" aria-label="Einträge">
-            {(Object.keys(DAY_PARTS) as DayPart[]).map((part) => {
-              const shown = entries.filter(({ occurredAt, timeZone }) => dayPart(localTime(new Date(occurredAt), timeZone)) === part);
-              if (!shown.length) return null;
+            {parts.map(({ name, shown }) => {
               const { kcal } = sumDay(shown.filter(({ water }) => !water).map(({ nutrients, amount }) => portion(nutrients, amount)));
               return (
-                <div key={part}>
-                  <h4 className={styles.part}>{DAY_PARTS[part].name}{kcal.value !== null && <span>{kcal.missing > 0 && "mindestens "}{format(kcal.value)} kcal</span>}</h4>
-                  <List label={DAY_PARTS[part].name}>
+                <div key={name}>
+                  <h4 className={styles.part}>{name}{kcal.value !== null && <span>{kcal.missing > 0 && "mindestens "}{format(kcal.value)} kcal</span>}</h4>
+                  <List label={name}>
                     {byRecipe(shown).map((item) => "entries" in item
                       ? <RecipeEntry key={item.recipeLog} group={item} open={open === item.recipeLog} onToggle={(now) => setOpen(now ? item.recipeLog : undefined)} onDeleted={deleted} />
                       : <EntryRow key={item.id} entry={item} open={open === item.id} onToggle={(now) => setOpen(now ? item.id : undefined)} onDeleted={() => deleted(item.name)} />)}
@@ -288,7 +289,9 @@ function RecipeEntry({ group, open, onToggle, onDeleted }: { group: RecipeGroup<
 export function LogFood({ food, name, unit, tag, first }: { food: string; name: string; unit: "g" | "ml"; tag?: string; first: string }) {
   const { today, day } = useDay(tag, first);
   const attempt = useAttempt();
+  const id = useId();
   const [amount, setAmount] = useState("");
+  const [meal, setMeal] = useState<Meal>(() => mealAt(localTime(new Date(), zone())));
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
   const [pending, start] = useTransition();
@@ -299,9 +302,9 @@ export function LogFood({ food, name, unit, tag, first }: { food: string; name: 
     const checked = parseAmount(amount);
     setError("error" in checked ? checked.error : undefined);
     if ("error" in checked) return;
-    const id = attempt.idFor(`${checked.amount} ${day}`);
+    const entry = attempt.idFor(`${checked.amount} ${day} ${meal}`);
     start(async () => {
-      const problem = await send(() => logFood(id, food, amount, zone(), day));
+      const problem = await send(() => logFood(entry, food, amount, zone(), day, meal));
       if (problem) return setError(problem);
       setDone(`${format(checked.amount, 1)} ${unit} „${name}“ eingetragen.`);
       attempt.finish();
@@ -317,6 +320,7 @@ export function LogFood({ food, name, unit, tag, first }: { food: string; name: 
         }}>
           <Field label={`Menge in ${unit}`} hint={day === today ? undefined : `Für ${label === "Gestern" ? "gestern" : label}.`} value={amount} error={error}
             inputMode="decimal" autoComplete="off" onChange={(event) => setAmount(event.target.value)} />
+          <MealChoice name={id} chosen={meal} onChoose={setMeal} />
           <Button type="submit" pending={pending}>Eintragen</Button>
         </form>
       </WhenReady>

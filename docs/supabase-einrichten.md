@@ -600,3 +600,19 @@ select id, raw_app_meta_data -> 'einladen' as darf_einladen from auth.users orde
 ```sql
 select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select pg_size_pretty(sum(octet_length(content))::bigint) from public.weight_photos) as fotos, (select count(*) from auth.users) as konten;
 ```
+
+## 33. Mahlzeiten (U6)
+
+**Noch nicht ausgeführt.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270120000000_mahlzeiten.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keinen gespeicherten Eintrag. Bisherige Einträge haben keine Mahlzeit, die App ordnet sie nach Uhrzeit zu.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `true`:
+
+```sql
+select (select count(*) = 1 from pg_constraint where conrelid = 'public.food_log'::regclass and conname = 'food_log_meal' and convalidated) as werte,
+  has_column_privilege('authenticated', 'public.food_log', 'meal', 'insert') as eintragen,
+  has_column_privilege('authenticated', 'public.food_log', 'meal', 'update') or has_column_privilege('anon', 'public.food_log', 'meal', 'select, insert, update')
+    or has_column_privilege('authenticated', 'public.food_log', 'person_id', 'insert') as offen,
+  pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) like '%''meal'', meal, ''recipe'', recipe,%' as lesezugang;
+```
+
+Herunterladen, Löschen und die Sicherung kennen die ganze Zeile und brauchen keine Änderung.

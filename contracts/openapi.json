@@ -454,7 +454,7 @@
         "type": "object",
         "description": "Nährwerte gelten je 100 g oder 100 ml, nicht für die Menge. In Gramm, außer kcal. null heißt unbekannt.",
         "additionalProperties": false,
-        "required": ["id", "day", "occurredAt", "timeZone", "name", "amount", "unit", "water", "recipe", "recipeLogId", "kcal", "fat", "saturatedFat", "carbohydrates", "sugars", "fiber", "protein", "salt"],
+        "required": ["id", "day", "occurredAt", "timeZone", "name", "amount", "unit", "water", "meal", "recipe", "recipeLogId", "kcal", "fat", "saturatedFat", "carbohydrates", "sugars", "fiber", "protein", "salt"],
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "day": { "type": "string", "format": "date", "description": "Kalendertag am Ort des Eintrags." },
@@ -464,6 +464,7 @@
           "amount": { "type": "number", "description": "Menge in unit." },
           "unit": { "enum": ["g", "ml"] },
           "water": { "type": "boolean", "description": "true: Wasser, zählt nur zur Trinkmenge." },
+          "meal": { "enum": ["breakfast", "lunch", "dinner", "snack", null], "description": "Gewählte Mahlzeit. null ohne Angabe, etwa bei älteren Einträgen und bei Wasser." },
           "recipe": { "type": ["string", "null"], "description": "Name des Rezepts, mit dem die Zeile eingetragen wurde. null ohne Rezept." },
           "recipeLogId": { "type": ["string", "null"], "format": "uuid", "description": "Gleich bei allen Zeilen, die zusammen als ein Rezept eingetragen wurden. null ohne Rezept." },
           "kcal": { "type": ["number", "null"] },
