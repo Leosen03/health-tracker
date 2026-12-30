@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import { createFood } from "../../ernaehrung/aktionen";
 import { emptyDraft } from "../../ernaehrung/eigene";
 import { changeAmount, deleteLog, logFood, logFound, logWater, saveGoals } from "../../ernaehrung/protokoll-aktionen";
+import { getLog } from "../../ernaehrung/protokoll-daten";
 import { createDatabase, restAs } from "../support/supabase";
 
 // Erfundene Personen, Produkte und Mengen. Die Datenbank ist echtes Postgres mit den Zugriffsregeln aus den Migrationen.
@@ -45,7 +46,7 @@ vi.mock("../../konto/sitzung", () => ({
 }));
 
 const log = async () => (await state.db.query<Record<string, unknown>>(
-  "select id, person_id, occurred_at, time_zone, name, amount, unit, water, kcal, fat, sugars, carbohydrates from public.food_log order by person_id, occurred_at, id",
+  "select id, person_id, occurred_at, time_zone, name, amount, unit, water, meal, kcal, fat, sugars, carbohydrates from public.food_log order by person_id, occurred_at, id",
 )).rows;
 const goals = async () => (await state.db.query<Record<string, unknown>>("select * from public.nutrition_goals order by person_id")).rows;
 
@@ -74,7 +75,7 @@ afterEach(() => {
 test("Wasser für heute gilt jetzt, mit der Zeitzone des Geräts", async () => {
   expect(await logWater(ENTRY, "250", BERLIN, "2026-01-15")).toEqual({ done: true });
   expect(await log()).toEqual([{
-    id: ENTRY, person_id: PERSON_A, occurred_at: NOW, time_zone: BERLIN, name: "Wasser", amount: 250, unit: "ml", water: true, kcal: null, fat: null, sugars: null, carbohydrates: null,
+    id: ENTRY, person_id: PERSON_A, occurred_at: NOW, time_zone: BERLIN, name: "Wasser", amount: 250, unit: "ml", water: true, meal: null, kcal: null, fat: null, sugars: null, carbohydrates: null,
   }]);
 });
 
@@ -82,41 +83,63 @@ test("Essen: Name, Einheit und Nährwerte kommen aus dem eigenen Produkt, Werte 
   await addFood();
   // Wer die Aktion von Hand aufruft, kann mehr mitschicken. Es wird nicht gelesen.
   const call = logFood as (...args: unknown[]) => ReturnType<typeof logFood>;
-  expect(await call(ENTRY, FOOD, "45,25", BERLIN, undefined, { name: "Anders", kcal: 1, person_id: PERSON_B })).toEqual({ done: true });
+  expect(await call(ENTRY, FOOD, "45,25", BERLIN, undefined, undefined, { name: "Anders", kcal: 1, person_id: PERSON_B })).toEqual({ done: true });
   expect(await log()).toEqual([{
-    id: ENTRY, person_id: PERSON_A, occurred_at: NOW, time_zone: BERLIN, name: "Hafermüsli", amount: 45.3, unit: "g", water: false, kcal: 372.5, fat: null, sugars: 12, carbohydrates: 58,
+    id: ENTRY, person_id: PERSON_A, occurred_at: NOW, time_zone: BERLIN, name: "Hafermüsli", amount: 45.3, unit: "g", water: false, meal: null, kcal: 372.5, fat: null, sugars: 12, carbohydrates: 58,
   }]);
 });
 
 test("Treffer aus der Suche: Grundlebensmittel, Marke und früherer Eintrag", async () => {
-  expect(await logFound(ENTRY, "base", "C133000", "80", BERLIN, "2026-01-15", "morning")).toEqual({ done: true });
+  expect(await logFound(ENTRY, "base", "C133000", "80", BERLIN, "2026-01-15", "breakfast")).toEqual({ done: true });
   expect(await log()).toEqual([expect.objectContaining({ person_id: PERSON_A, name: "Hafer Flocken", unit: "g", kcal: 348, fat: 6.65, water: false, occurred_at: NOW })]);
 
   vi.stubGlobal("fetch", async (url: string) => {
     expect(String(url)).toContain("/product/2001234567893?");
     return Response.json({ product: { product_name: "Limonade", nutrition: { aggregated_set: { per: "100ml", nutrients: { "energy-kcal": { value: 42, unit: "kcal" } } } } } });
   });
-  expect(await logFound(OTHER, "brand", "2001234567893", "330", BERLIN, "2026-01-15", "evening")).toEqual({ done: true });
+  expect(await logFound(OTHER, "brand", "2001234567893", "330", BERLIN, "2026-01-15", "dinner")).toEqual({ done: true });
   vi.unstubAllGlobals();
-  // Abend liegt noch vor uns, also gilt die feste Uhrzeit.
+  // Das Abendessen liegt noch vor uns, also gilt die feste Uhrzeit.
   expect((await log())[1]).toMatchObject({ name: "Limonade", unit: "ml", amount: 330, kcal: 42, fat: null, occurred_at: new Date("2026-01-15T18:30:00Z") });
 
   const again = "00000000-0000-4000-8000-0000000000e2";
-  expect(await logFound(again, "log", ENTRY, "50", BERLIN, "2026-01-14", "noon")).toEqual({ done: true });
+  expect(await logFound(again, "log", ENTRY, "50", BERLIN, "2026-01-14", "lunch")).toEqual({ done: true });
   expect((await log())[0]).toMatchObject({ id: again, name: "Hafer Flocken", amount: 50, kcal: 348, occurred_at: new Date("2026-01-14T11:30:00Z") });
 });
 
 test("Treffer aus der Suche: fremde Einträge, Unbekanntes und Störungen legen nichts an", async () => {
-  await logFound(ENTRY, "base", "C133000", "80", BERLIN, "2026-01-15", "morning");
+  await logFound(ENTRY, "base", "C133000", "80", BERLIN, "2026-01-15", "breakfast");
   state.person = PERSON_B;
-  expect(await logFound(OTHER, "log", ENTRY, "50", BERLIN, "2026-01-15", "noon")).toEqual({ error: "Den Eintrag gibt es nicht mehr." });
-  for (const [source, key, day, part] of [["base", "X", "2026-01-15", "noon"], ["fremd", "C133000", "2026-01-15", "noon"], ["brand", "123", "2026-01-15", "noon"], ["base", 5, "2026-01-15", "noon"], ["base", "C133000", "2026-01-15", "toString"], ["base", "C133000", "2026-01-15", undefined]] as const)
+  expect(await logFound(OTHER, "log", ENTRY, "50", BERLIN, "2026-01-15", "lunch")).toEqual({ error: "Den Eintrag gibt es nicht mehr." });
+  for (const [source, key, day, part] of [["base", "X", "2026-01-15", "lunch"], ["fremd", "C133000", "2026-01-15", "lunch"], ["brand", "123", "2026-01-15", "lunch"], ["base", 5, "2026-01-15", "lunch"], ["base", "C133000", "2026-01-15", "toString"], ["base", "C133000", "2026-01-15", undefined]] as const)
     expect(await logFound(OTHER, source, key, "50", BERLIN, day, part)).toEqual(RELOAD);
-  expect(await logFound(OTHER, "base", "C133000", "0", BERLIN, "2026-01-15", "noon")).toEqual({ error: "Gib eine Menge von 0,1 bis 5000 ein." });
+  expect(await logFound(OTHER, "base", "C133000", "0", BERLIN, "2026-01-15", "lunch")).toEqual({ error: "Gib eine Menge von 0,1 bis 5000 ein." });
   vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
-  expect(await logFound(OTHER, "brand", "2001234567893", "50", BERLIN, "2026-01-15", "noon")).toEqual({ error: "Open Food Facts antwortet gerade nicht. Versuch es später noch einmal." });
+  expect(await logFound(OTHER, "brand", "2001234567893", "50", BERLIN, "2026-01-15", "lunch")).toEqual({ error: "Open Food Facts antwortet gerade nicht. Versuch es später noch einmal." });
   vi.unstubAllGlobals();
   expect(await log()).toHaveLength(1);
+});
+
+test("die gewählte Mahlzeit bleibt, auch wenn die Uhrzeit nicht passt", async () => {
+  await addFood();
+  // Es ist 10:30 Uhr in Berlin.
+  expect(await logFood(ENTRY, FOOD, "50", BERLIN, "2026-01-15", "snack")).toEqual({ done: true });
+  expect(await logFood(OTHER, FOOD, "50", BERLIN, "2026-01-14", "lunch")).toEqual({ done: true });
+  expect(await log()).toMatchObject([{ id: OTHER, meal: "lunch", occurred_at: new Date("2026-01-14T11:30:00Z") }, { id: ENTRY, meal: "snack", occurred_at: NOW }]);
+  expect(await logFound("00000000-0000-4000-8000-0000000000e2", "base", "C133000", "80", BERLIN, "2026-01-15", "dinner")).toEqual({ done: true });
+  expect((await log())[2]).toMatchObject({ meal: "dinner" });
+  // Gelesen kommt dasselbe heraus, ein Eintrag ohne Mahlzeit bleibt ohne.
+  await logFood("00000000-0000-4000-8000-0000000000e3", FOOD, "50", BERLIN);
+  expect((await getLog("2026-01-15")).map(({ meal }) => meal)).toEqual(["lunch", "snack", null, "dinner"]);
+});
+
+test("eine unbekannte Mahlzeit wird abgelehnt, nichts wird gespeichert", async () => {
+  await addFood();
+  for (const meal of ["", "Snack", "brunch", null, 5, "toString"]) {
+    expect(await logFood(ENTRY, FOOD, "50", BERLIN, "2026-01-15", meal)).toEqual(RELOAD);
+    expect(await logFound(ENTRY, "base", "C133000", "50", BERLIN, "2026-01-15", meal)).toEqual(RELOAD);
+  }
+  expect(await log()).toEqual([]);
 });
 
 test("ein früherer Tag gilt um 12 Uhr am Ort der Person, auch am Tag der Zeitumstellung", async () => {

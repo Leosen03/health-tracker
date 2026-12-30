@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from "@playwright/test";
+import { closeSheets, own, showBarcode, showOwn } from "../support/ernaehrung";
 import { expectReadable, signIn } from "../support/konto";
 
 // Alle Produkte sind erfunden und stehen im Nachbau in tests/support/anmeldung-server.mjs.
@@ -80,6 +81,11 @@ async function open(page: Page) {
   await page.goto(PATH);
   await expect(page.getByRole("heading", { level: 1, name: "Ernährung" })).toBeVisible();
 }
+/** Der Scanner liegt im Blatt einer Mahlzeit. */
+async function openBarcode(page: Page) {
+  await open(page);
+  await showBarcode(page);
+}
 
 async function search(page: Page, code: string) {
   await field(page).fill(code);
@@ -91,7 +97,7 @@ test("braucht eine Anmeldung", async ({ request }) => {
 });
 
 test("Nummer eintippen zeigt Name, Marke und Nährwerte je 100 g", async ({ page }) => {
-  await open(page);
+  await openBarcode(page);
   await expect(results(page).getByRole("heading", { name: "Noch kein Produkt" })).toBeVisible();
   await expect(field(page)).toHaveAttribute("inputmode", "numeric");
   await search(page, "200 1234 567893");
@@ -108,7 +114,7 @@ test("Nummer eintippen zeigt Name, Marke und Nährwerte je 100 g", async ({ page
 });
 
 test("falsche Prüfziffer: Hinweis am Feld, keine Abfrage", async ({ page }) => {
-  await open(page);
+  await openBarcode(page);
   const actions: string[] = [];
   page.on("request", (request) => request.method() === "POST" && actions.push(request.url()));
   await search(page, "2001234567894");
@@ -125,13 +131,13 @@ test("falsche Prüfziffer: Hinweis am Feld, keine Abfrage", async ({ page }) => 
 });
 
 test("unbekanntes Produkt", async ({ page }) => {
-  await open(page);
+  await openBarcode(page);
   await search(page, UNKNOWN);
   await expect(results(page).getByRole("status")).toContainText("kennt Open Food Facts kein Produkt");
 });
 
 test("Störung und zu viele Abfragen", async ({ page }) => {
-  await open(page);
+  await openBarcode(page);
   await search(page, BROKEN);
   await expect(results(page).getByRole("alert")).toContainText("Open Food Facts antwortet gerade nicht");
   await search(page, BUSY);
@@ -139,7 +145,7 @@ test("Störung und zu viele Abfragen", async ({ page }) => {
 });
 
 test("fehlende und unmögliche Werte stehen als „keine Angabe“ da, nie als 0", async ({ page }) => {
-  await open(page);
+  await openBarcode(page);
   await search(page, GAPS);
   await expect(results(page).getByRole("heading", { level: 3, name: "Apfelschorle" })).toBeVisible();
   await expect(results(page).getByText("Marke: keine Angabe")).toBeVisible();
@@ -157,7 +163,7 @@ test("HTML im Namen bleibt bloßer Text", async ({ page }) => {
     dialogs++;
     void dialog.dismiss();
   });
-  await open(page);
+  await openBarcode(page);
   await search(page, HTML);
   await expect(results(page).getByRole("heading", { level: 3 })).toHaveText("<img src=x onerror=alert(1)>Kekse");
   await expect(results(page).getByText("<b>Marke</b>")).toBeVisible();
@@ -168,7 +174,7 @@ test("HTML im Namen bleibt bloßer Text", async ({ page }) => {
 for (const [error, message] of [["NotAllowedError", "Die Kamera ist nicht erlaubt"], ["NotFoundError", "Keine Kamera gefunden"]] as const) {
   test(`Kamera ${error}: verständliche Meldung, das Feld bleibt`, async ({ page }) => {
     await fakeCamera(page, { error });
-    await open(page);
+    await openBarcode(page);
     await scan(page).click();
     await expect(main(page).getByRole("status").filter({ hasText: message })).toBeVisible();
     await expect(video(page)).toBeHidden();
@@ -186,7 +192,7 @@ test("Scan mit nachgebildeter Kamera, danach ist sie aus, und nichts geht an fre
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
   page.on("pageerror", (error) => errors.push(error.message));
   await fakeCamera(page, { code: FULL });
-  await open(page);
+  await openBarcode(page);
   await expect(page.getByText("Bilder der Kamera verlassen dein Gerät nie.", { exact: false })).toBeVisible();
   await scan(page).click();
   await expect(results(page).getByRole("heading", { level: 3, name: "Haferkekse" })).toBeVisible({ timeout: 15_000 });
@@ -203,7 +209,7 @@ test("Scan mit nachgebildeter Kamera, danach ist sie aus, und nichts geht an fre
 test("Abbrechen schaltet die Kamera aus", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", NO_STREAM);
   await fakeCamera(page, {});
-  await open(page);
+  await openBarcode(page);
   await scan(page).click();
   await expect(video(page)).toBeVisible();
   await expect.poll(async () => (await spy(page)).states).toEqual(["live"]);
@@ -216,7 +222,7 @@ test("Abbrechen schaltet die Kamera aus", async ({ page, browserName }) => {
 test("kommt die Erlaubnis erst nach dem Abbrechen, geht die Kamera sofort wieder aus", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", NO_STREAM);
   await fakeCamera(page, { ask: true });
-  await open(page);
+  await openBarcode(page);
   await scan(page).click();
   await expect.poll(() => waiting(page)).toBe(1);
   await page.getByRole("button", { name: "Abbrechen" }).click();
@@ -234,7 +240,7 @@ test("kommt die Erlaubnis erst nach dem Abbrechen, geht die Kamera sofort wieder
 test("nach einem Ladefehler klappt der nächste Versuch ohne neues Laden der Seite", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", NO_STREAM);
   await fakeCamera(page, { code: FULL });
-  await open(page);
+  await openBarcode(page);
   await page.route("**/zxing/zxing_reader.wasm", (route) => route.abort());
   await scan(page).click();
   await expect(main(page).getByRole("alert")).toContainText("Scannen klappt gerade nicht");
@@ -246,18 +252,31 @@ test("nach einem Ladefehler klappt der nächste Versuch ohne neues Laden der Sei
 test("beim Verlassen der Seite geht die Kamera aus", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", NO_STREAM);
   await fakeCamera(page, {});
-  await open(page);
+  await openBarcode(page);
   await scan(page).click();
   await expect.poll(async () => (await spy(page)).states).toEqual(["live"]);
-  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Einträge" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Einträge" })).toBeVisible();
+  // Über dem offenen Blatt gibt es keine Leiste. Ein Link darin wechselt die Seite, ohne sie neu zu laden.
+  await search(page, UNKNOWN);
+  await results(page).getByRole("link", { name: "Selbst anlegen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Produkt anlegen" })).toBeVisible();
+  expect((await spy(page)).states).toEqual(["ended"]);
+});
+
+test("wird das Blatt geschlossen, geht die Kamera aus", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", NO_STREAM);
+  await fakeCamera(page, {});
+  await openBarcode(page);
+  await scan(page).click();
+  await expect.poll(async () => (await spy(page)).states).toEqual(["live"]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Barcode" })).toBeHidden();
   expect((await spy(page)).states).toEqual(["ended"]);
 });
 
 test("geht die App in den Hintergrund, geht die Kamera aus", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", NO_STREAM);
   await fakeCamera(page, {});
-  await open(page);
+  await openBarcode(page);
   await scan(page).click();
   await expect.poll(async () => (await spy(page)).states).toEqual(["live"]);
   await page.evaluate(() => {
@@ -273,7 +292,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`gut lesbar und bei größter Schrift ohne Überlauf: ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 320, height: 568 });
-    await open(page);
+    await openBarcode(page);
     await search(page, "123");
     await expect(main(page).getByRole("alert")).toBeVisible();
     await expectReadable(page, 8);
@@ -287,7 +306,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("Tippflächen sind groß genug", async ({ page, isMobile }) => {
   test.skip(!isMobile, "gilt für Finger");
-  await open(page);
+  await openBarcode(page);
   for (const target of [scan(page), field(page), page.getByRole("button", { name: "Suchen" })]) {
     const box = (await target.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
@@ -296,11 +315,11 @@ test("Tippflächen sind groß genug", async ({ page, isMobile }) => {
 
 // Eigene Produkte. Alle erfunden, jedes Konto ist neu und leer.
 
-const own = (page: Page) => page.getByRole("region", { name: "Eigene Produkte" });
 const input = (page: Page, label: string) => page.getByLabel(label, { exact: true });
 const save = (page: Page) => page.getByRole("button", { name: /^(Speichern|Änderungen speichern)$/ });
 
 async function create(page: Page, values: Record<string, string>) {
+  await showOwn(page);
   await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Produkt anlegen" })).toBeVisible();
   for (const [label, text] of Object.entries(values)) await input(page, label).fill(text);
@@ -311,7 +330,7 @@ async function create(page: Page, values: Record<string, string>) {
 test("unbekannte Nummer selbst anlegen, danach findet der Scan das eigene Produkt", async ({ page }) => {
   const addresses: string[] = [];
   page.on("request", (request) => addresses.push(request.url()));
-  await open(page);
+  await openBarcode(page);
   await search(page, UNKNOWN);
   await expect(results(page).getByRole("status")).toContainText("kennt Open Food Facts kein Produkt");
   await results(page).getByRole("link", { name: "Selbst anlegen" }).click();
@@ -326,7 +345,10 @@ test("unbekannte Nummer selbst anlegen, danach findet der Scan das eigene Produk
   await input(page, "davon Zucker in g").fill("2.25");
   await save(page).click();
 
+  await showOwn(page);
   await expect(own(page).getByRole("link", { name: "Dinkelbrot" })).toContainText("Backstube Muster, 245 kcal je 100 g");
+  await closeSheets(page);
+  await showBarcode(page);
   await search(page, UNKNOWN);
   await expect(results(page).getByRole("heading", { level: 3, name: "Dinkelbrot" })).toBeVisible();
   await expect(results(page).getByText(`Nummer ${UNKNOWN}, Angaben je 100 g`)).toBeVisible();
@@ -340,6 +362,7 @@ test("unbekannte Nummer selbst anlegen, danach findet der Scan das eigene Produk
 
 test("Produkt ohne Nummer anlegen, ändern und löschen, doppeltes Tippen legt nichts doppelt an", async ({ page }) => {
   await open(page);
+  await showOwn(page);
   await expect(own(page).getByRole("heading", { name: "Noch keine eigenen Produkte" })).toBeVisible();
   await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
   await expect(input(page, "Nummer unter dem Barcode")).toHaveValue("");
@@ -348,6 +371,8 @@ test("Produkt ohne Nummer anlegen, ändern und löschen, doppeltes Tippen legt n
   await page.getByLabel("je 100 g").check();
   await input(page, "Energie in kcal").fill("52");
   await save(page).dblclick();
+  await expect(page.getByRole("heading", { level: 1, name: "Ernährung" })).toBeVisible();
+  await showOwn(page);
   await expect(own(page).getByRole("listitem")).toHaveCount(1);
   await expect(own(page).getByRole("link", { name: "Apfel vom Markt" })).toContainText("52 kcal je 100 g");
 
@@ -358,6 +383,7 @@ test("Produkt ohne Nummer anlegen, ändern und löschen, doppeltes Tippen legt n
   await input(page, "Energie in kcal").fill("");
   await page.getByLabel("je 100 ml").check();
   await save(page).click();
+  await showOwn(page);
   await expect(own(page).getByRole("link", { name: "Apfel" })).toBeVisible();
   await expect(own(page).getByRole("link", { name: "Apfel" })).not.toContainText("kcal");
 
@@ -371,11 +397,13 @@ test("Produkt ohne Nummer anlegen, ändern und löschen, doppeltes Tippen legt n
     void dialog.accept();
   });
   await page.getByRole("button", { name: "Produkt löschen" }).click();
+  await showOwn(page);
   await expect(own(page).getByRole("heading", { name: "Noch keine eigenen Produkte" })).toBeVisible();
 });
 
 test("falsche Eingaben: Meldung am Feld, nichts wird gesendet", async ({ page }) => {
   await open(page);
+  await showOwn(page);
   await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
   const actions: string[] = [];
   page.on("request", (request) => request.method() === "POST" && actions.push(request.url()));
@@ -398,6 +426,7 @@ test("falsche Eingaben: Meldung am Feld, nichts wird gesendet", async ({ page })
 
 test("ohne Internet bleiben die Eingaben stehen", async ({ page, context }) => {
   await open(page);
+  await showOwn(page);
   await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
   await input(page, "Name").fill("Haferflocken");
   await context.setOffline(true);
@@ -406,6 +435,7 @@ test("ohne Internet bleiben die Eingaben stehen", async ({ page, context }) => {
   await expect(input(page, "Name")).toHaveValue("Haferflocken");
   await context.setOffline(false);
   await save(page).click();
+  await showOwn(page);
   await expect(own(page).getByRole("link", { name: "Haferflocken" })).toBeVisible();
   await expect(own(page).getByRole("listitem")).toHaveCount(1);
 });
@@ -413,6 +443,7 @@ test("ohne Internet bleiben die Eingaben stehen", async ({ page, context }) => {
 test("zu einer Nummer gibt es nur ein eigenes Produkt", async ({ page }) => {
   await open(page);
   await create(page, { Name: "Dinkelbrot", "Nummer unter dem Barcode": UNKNOWN });
+  await showOwn(page);
   await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
   await input(page, "Name").fill("Roggenbrot");
   await input(page, "Nummer unter dem Barcode").fill(` ${UNKNOWN.slice(0, 3)} ${UNKNOWN.slice(3)} `);
@@ -421,18 +452,23 @@ test("zu einer Nummer gibt es nur ein eigenes Produkt", async ({ page }) => {
   await expect(input(page, "Nummer unter dem Barcode")).toBeFocused();
   await input(page, "Nummer unter dem Barcode").fill("");
   await save(page).click();
+  await showOwn(page);
   await expect(own(page).getByRole("listitem")).toHaveCount(2);
 });
 
 test("das zweite Konto sieht keine fremden Produkte", async ({ page, browser, baseURL }) => {
   await open(page);
   await create(page, { Name: "Dinkelbrot", "Nummer unter dem Barcode": UNKNOWN });
+  await showOwn(page);
   await own(page).getByRole("link", { name: "Dinkelbrot" }).click();
   const address = page.url();
 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await open(other);
+  await showOwn(other);
   await expect(own(other).getByRole("heading", { name: "Noch keine eigenen Produkte" })).toBeVisible();
+  await closeSheets(other);
+  await showBarcode(other);
   await search(other, UNKNOWN);
   await expect(results(other).getByRole("status")).toContainText("kennt Open Food Facts kein Produkt");
   await other.goto(address);
@@ -447,8 +483,8 @@ test("ohne Anmeldung keine Seite für eigene Produkte", async ({ request }) => {
 });
 
 test("Lizenzen des Barcode-Lesers sind erreichbar", async ({ page }) => {
-  await open(page);
-  const link = page.getByRole("region", { name: "Barcode" }).getByRole("link", { name: "Lizenzen des Barcode-Lesers" });
+  await openBarcode(page);
+  const link = page.getByRole("dialog", { name: "Barcode" }).getByRole("link", { name: "Lizenzen des Barcode-Lesers" });
   const answer = await page.request.get((await link.getAttribute("href"))!);
   expect(answer.ok()).toBe(true);
   const text = await answer.text();
@@ -460,13 +496,17 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 320, height: 568 });
     await open(page);
+    await showOwn(page);
     await expectReadable(page, 8);
     await page.goto(PATH);
+    await showBarcode(page);
     await search(page, UNKNOWN);
     await expect(results(page).getByRole("link", { name: "Selbst anlegen" })).toBeVisible();
     await expectReadable(page, 8);
     await page.goto(PATH);
     await create(page, { Name: "Ein sehr langer Produktname für ein selbst gemachtes Vollkornbrot", Marke: "Backstube Muster", "Energie in kcal": "245" });
+    await showOwn(page);
+    await expect(own(page).getByRole("listitem")).toHaveCount(1);
     await expectReadable(page, 8);
     await page.goto(`${PATH}/produkt`);
     await input(page, "Energie in kcal").fill("1e3");
@@ -480,7 +520,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("Tippflächen für eigene Produkte sind groß genug", async ({ page, isMobile }) => {
   test.skip(!isMobile, "gilt für Finger");
-  await open(page);
+  await openBarcode(page);
   await search(page, UNKNOWN);
   await expect(results(page).getByRole("link", { name: "Selbst anlegen" })).toBeVisible();
   const expectLarge = async (target: Locator) => {
@@ -488,6 +528,8 @@ test("Tippflächen für eigene Produkte sind groß genug", async ({ page, isMobi
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   };
   await expectLarge(results(page).getByRole("link", { name: "Selbst anlegen" }));
+  await closeSheets(page);
+  await showOwn(page);
   await expectLarge(own(page).getByRole("link", { name: "Produkt anlegen" }));
   await own(page).getByRole("link", { name: "Produkt anlegen" }).click();
   for (const target of [input(page, "Name"), input(page, "Salz in g"), page.locator("label").filter({ hasText: "je 100 ml" }), save(page)]) await expectLarge(target);
