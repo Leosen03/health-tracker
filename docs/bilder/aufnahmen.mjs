@@ -1,6 +1,7 @@
-// Macht titel-*.webp und funktionen-*.webp für das README: startet die App, füllt zwei Konten mit erfundenen Werten und fotografiert sie.
+// Macht titel-*.webp und funktionen-*.webp für das README: startet die App, füllt Konten mit erfundenen Personen und Werten und fotografiert sie.
 // Aufruf nach `npm run build`: node docs/bilder/aufnahmen.mjs. Dauert unter einer Minute und erreicht nie ein echtes Projekt.
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
@@ -72,7 +73,8 @@ const diary = [
 ];
 /** Ein erfundener Tag: Uhrzeit, Name, Menge in Gramm, dann je 100 g kcal, Fett, Kohlenhydrate und Eiweiß. */
 const meals = [["08:30", "Haferflocken", 80, 370, 7, 59, 13.5], ["08:30", "Joghurt", 200, 62, 3.5, 4, 3.5], ["12:45", "Reis mit Hähnchen", 450, 145, 3.5, 18, 10.5], ["16:00", "Banane", 120, 89, 0.3, 20, 1.1], ["19:10", "Vollkornbrot mit Käse", 180, 265, 9.5, 31, 12.5]];
-async function fillByHand(email) {
+/** Meldet ein Konto an und gibt zurück, womit es direkt in die Datenbank schreibt. */
+async function connect(email) {
   const headers = { "content-type": "application/json", apikey: "sb_publishable_test" };
   const post = async (path, body) => {
     const answer = await fetch(`http://localhost:${AUTH}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
@@ -80,6 +82,57 @@ async function fillByHand(email) {
     return answer;
   };
   headers.authorization = `Bearer ${(await (await post("/auth/v1/token?grant_type=password", { email, password: "richtiges-passwort" })).json()).access_token}`;
+  return post;
+}
+
+/** Zehn erfundene Wochen im Gym: Übung, Gewicht am Anfang, Gewicht heute, Wiederholungen. */
+const lifts = [
+  ["Oberkörper A", 5, [["bankdruecken", 50, 65, 8], ["latzug", 45, 60, 10], ["schulterdruecken", 26, 36, 8]]],
+  ["Unterkörper A", 3, [["kniebeuge", 60, 90, 8], ["beinpresse", 110, 160, 10]]],
+];
+async function fillWorkouts(post) {
+  for (let week = 9; week >= 0; week--)
+    for (const [name, ago, exercises] of lifts) {
+      // Mal ein Schritt zurück, wie im echten Leben.
+      const progress = (9 - week - (week === 4 ? 1.5 : 0)) / 9;
+      const sets = exercises.flatMap(([exercise, from, to, reps]) => [1, 2, 3, 4].map((set) => ({ exercise, set, reps, weight: Math.round((from + (to - from) * progress) / 2.5) * 2.5 })));
+      await post("/rest/v1/workouts", { id: crypto.randomUUID(), started_at: `${dayBefore(week * 7 + ago)}T17:00:00Z`, time_zone: "Europe/Berlin", seconds: 3900, name, program: "gym", goal: "build", kcal: 350, sets });
+    }
+}
+
+/** Drei erfundene Freunde, die in einer Gruppe Schritte, Schlaf und Gym vergleichen. */
+const friends = [[["mira", "nora"], 9600, 440, 4], [["tom", "paul"], 7100, 405, 2], [["ida", "emma"], 10900, 465, 3]];
+const shared = ["steps", "sleep_minutes", "gym"];
+async function fillGroup(mine, scheme) {
+  const ask = async (post, name, values) => (await post(`/rest/v1/rpc/${name}`, values)).json();
+  // Hell und Dunkel teilen sich eine Datenbank, und Namen gibt es nur einmal.
+  const pick = ([light, dark]) => (scheme === "dark" ? dark : light);
+  const me = pick(["lea", "lena"]);
+  const idOf = async (post, name) => (await ask(post, "search_people", { p_text: name })).find(({ username }) => username === name).id;
+  const group = crypto.randomUUID();
+  await mine("/rest/v1/rpc/set_username", { p_username: me });
+  await mine("/rest/v1/rpc/create_group", { p_id: group, p_name: "Lauftreff", p_metrics: shared });
+  for (const [names, steps, sleep, gym] of friends) {
+    const name = pick(names);
+    const post = await connect(`bilder-${name}-${scheme}@example.test`);
+    await post("/rest/v1/rpc/set_username", { p_username: name });
+    const person = await idOf(mine, name);
+    await mine("/rest/v1/rpc/request_friend", { p_id: person });
+    await post("/rest/v1/rpc/answer_friend", { p_id: await idOf(post, me), p_accept: true });
+    await mine("/rest/v1/rpc/invite_to_group", { p_group: group, p_person: person });
+    await post("/rest/v1/rpc/answer_invite", { p_group: group, p_accept: true, p_metrics: shared });
+    const key = `ht_${Buffer.from(`${name}-${scheme}`.padEnd(32, "-")).toString("base64url")}`;
+    await post("/rest/v1/ingest_keys", { key_hash: createHash("sha256").update(key).digest("hex") });
+    const values = earlier.flatMap((ago) => [["steps", steps + ((ago * 137) % 900) - 450], ["sleep_minutes", sleep + ((ago * 7) % 30) - 15]].map(([metric, value]) => ({ day: dayBefore(ago), metric, value })));
+    const answer = await fetch(`http://localhost:${PORT}/api/ingest`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify({ schemaVersion: 1, source: "apple", timeZone: "Europe/Berlin", dailyMetrics: values }) });
+    if (!answer.ok) throw new Error(await answer.text());
+    for (let ago = 0; ago < 28; ago++)
+      if (ago % 7 < gym) await post("/rest/v1/workouts", { id: crypto.randomUUID(), started_at: `${dayBefore(ago)}T16:00:00Z`, time_zone: "Europe/Berlin", seconds: 3600, name: "Gym", program: "gym", goal: "build", kcal: 300, sets: [{ exercise: "bankdruecken", set: 1, reps: 8, weight: 40 }] });
+  }
+  return group;
+}
+
+async function fillByHand(post, email) {
   for (const [index, [ago, clock, mood, energy, stress, more]] of diary.entries())
     // Feste Kennungen, denn aus ihnen ergibt sich der Platz jedes Tropfens. Hell und Dunkel zeigen so dasselbe Bild.
     await post("/rest/v1/entries", { id: `${(Math.imul(index + 1, 2654435761) >>> 0).toString(16).padStart(8, "0")}-${email.includes("dark") ? "a" : "b"}${String(index).padStart(3, "0")}-4111-8111-${(Math.imul(index + 5, 1597334677) >>> 0).toString(16).padStart(8, "0")}1111`, occurred_at: `${dayBefore(ago)}T${clock}:00+01:00`, time_zone: "Europe/Berlin", custom: {}, mood, energy, stress, caffeine_mg: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, ...more });
@@ -114,7 +167,9 @@ async function fill(page, email) {
     if (!answer.ok()) throw new Error(await answer.text());
   }
 
-  await fillByHand(email);
+  const post = await connect(email);
+  await fillByHand(post, email);
+  await fillWorkouts(post);
   await page.goto("/trends/gewicht");
   await page.getByLabel("Größe in cm").fill("180");
   await page.getByLabel("Alter").fill("30");
@@ -128,6 +183,7 @@ async function fill(page, email) {
     await dialog.getByRole("button", { name: "Speichern" }).click();
     await dialog.waitFor({ state: "hidden" });
   }
+  return post;
 }
 
 const data = (buffer) => `data:image/png;base64,${buffer.toString("base64")}`;
@@ -153,7 +209,7 @@ async function shoot(browser, colorScheme) {
     return data(await locator.screenshot({ omitBackground: true, animations: "disabled" }));
   };
 
-  await fill(page, `bilder-${colorScheme}@example.test`);
+  const group = await fillGroup(await fill(page, `bilder-${colorScheme}@example.test`), colorScheme);
   const shots = {};
   // Platz für die runden Ecken des gezeichneten iPhones.
   const below = "main { padding-top: 24px !important }";
@@ -199,6 +255,14 @@ async function shoot(browser, colorScheme) {
   await page.keyboard.press("Enter");
   await page.waitForTimeout(500);
   shots.rest = await part(stage);
+  const bare = "main section > h2, main section > p[class*='footnote'], main fieldset, main details { display: none !important }";
+  await open("/eintragen/training/uebungen/bankdruecken", bare);
+  shots.progress = await part(page.getByRole("region", { name: "Dein Fortschritt" }));
+  await open(`/wir/gruppe/${group}`, `${bare} section [class*='stack'] > :nth-child(n+2) { display: none !important }`);
+  shots.group = await part(page.getByRole("region", { name: "Vergleich" }));
+  await open("/tagebuch", bare);
+  shots.caffeine = await part(page.getByRole("region", { name: /Koffein/ }));
+  if (process.env.ROH) for (const [name, url] of Object.entries(shots)) writeFileSync(`${process.env.ROH}/${name}-${colorScheme}.png`, Buffer.from(url.split(",")[1], "base64"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open("/eintragen/atemuebung");
   await page.getByRole("button", { name: "Starten", exact: true }).click();
@@ -244,9 +308,11 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   section > img { display: block; width: 100%; margin-top: 44px }
   .high { height: 1450px }
   .high > .scale { margin-bottom: -20px }
-  .high.center > img { margin: auto 0 }
-  .breath { height: auto; display: grid; grid-template-columns: 1fr 720px; align-items: center; padding: 40px 68px }
-  .breath > img { margin: 0 }
+  .center > img { margin: auto 0 }
+  .group, .breath { height: auto; display: grid; align-items: center; padding: 40px 68px }
+  .group { grid-template-columns: 1fr 960px; gap: 40px }
+  .breath { grid-template-columns: 1fr 720px }
+  .group > img, .breath > img { margin: 0 }
   .day { height: auto; padding-bottom: 44px }
   .day div { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 48px -24px 0 }
   .day img, .diary > img { display: block; width: 100%; border-radius: 68px }
@@ -272,6 +338,9 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   <section class="high center"><h2>Erholung</h2><p>Gut, Normal oder Niedrig, immer mit dem Grund dazu</p><img src="${shots.recovery}"></section>
   <section class="high"><h2>Gewicht</h2><p>Vom Start bis zum Ziel, mit Prognose</p><img class="scale" src="${shots.scale}"><img src="${shots.line}"></section>
   <section class="wide train"><h2>Training</h2><p>Pläne für Gym und Zuhause. In der Pause steht dein letztes Gewicht schon da.</p><div><img src="${shots.body}"><img src="${shots.rest}"></div></section>
+  <section class="high center"><h2>Fortschritt</h2><p>Jede Übung mit Bestwert und Vorschlag fürs nächste Mal</p><img src="${shots.progress}"></section>
+  <section class="high center"><h2>Koffein</h2><p>Wie viel bis zum Schlafen noch wirkt</p><img src="${shots.caffeine}"></section>
+  <section class="wide group"><div><h2>Gruppen</h2><p>Mit bis zu drei Freunden. Geteilt wird nur, was vorher feststeht.</p></div><img src="${shots.group}"></section>
   <section class="wide rings"><div><h2>Gewohnheiten</h2><p>Jeder Haken ist ein Stück, jede Woche ein Ring</p></div><img src="${shots.rings}"></section>
   <section class="wide diary"><h2>Tagebuch</h2><p>Jeder Tag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress.</p><img src="${shots.drops}"></section>
   <section class="wide diary"><h2>Ernährung</h2><p>Was du isst und trinkst, füllt die Scheibe deines Tages.</p><img src="${shots.food}"></section>

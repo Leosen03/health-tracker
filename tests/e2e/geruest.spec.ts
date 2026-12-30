@@ -43,6 +43,8 @@ test("jeder Tab ist mit einem Tipp erreichbar und markiert, das Fenster heißt w
   for (const area of areas.filter(({ tabs }) => tabs.length > 1)) {
     await tab(page, area.name).click();
     for (const { name, href } of [...area.tabs, area.tabs[0]]) {
+      // Mit dem Inhalt entstehen die Tabs neu. Ein Klick, der genau in diesen Tausch fällt, ginge verloren.
+      await expect(page.getByText("Lädt", { exact: true })).toHaveCount(0);
       await view(page, name).click();
       await expect(page).toHaveURL(href);
       await expect(title(page, area.name)).toBeVisible();
@@ -176,9 +178,12 @@ test("die Leiste bleibt sichtbar und verdeckt nichts", async ({ page }) => {
   await signIn(page);
   for (const path of ["/", "/trends", "/konto", "/trends/herz", "/trends/jahresrueckblick"]) {
     await page.goto(path);
-    const top = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-    const bar = (await nav(page).boundingBox())!;
-    expect(bar.y + bar.height <= top.y || bar.y >= top.y + top.height, path).toBe(true);
+    // Der Titel wird mit den Werten noch einmal neu gezeichnet. Mitten im Tausch lässt er sich nicht messen, dann kurz darauf noch einmal.
+    await expect(async () => {
+      const top = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+      const bar = (await nav(page).boundingBox())!;
+      expect(bar.y + bar.height <= top.y || bar.y >= top.y + top.height, path).toBe(true);
+    }).toPass({ timeout: 5_000 });
     // Werte ersetzen ihre Platzhalter erst nach dem Laden. Wird die Seite dabei länger, noch einmal ans Ende scrollen.
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
