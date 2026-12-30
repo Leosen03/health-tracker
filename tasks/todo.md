@@ -281,7 +281,7 @@ Teilen, vergleichen und gegeneinander antreten.
 
 Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ernährung und Trainingsübersicht. Siehe [Spezifikation](../SPEC-neuer-aufbau.md) und [Plan](plan-neuer-aufbau.md).
 
-**Stand 30.12.2026:** Von Leandro freigegeben, Block A ist gebaut. Er lässt alle Aufgaben bauen, auch die in Justins Ordnern. Justin entscheidet im Pull Request, vorher geht nichts online. Diese Aufgaben zählen nicht zur Roadmap der Stufen 0 bis 9. Für jede gilt zusätzlich: `npm run check` ist grün, Test auf dem iPhone, der andere prüft.
+**Stand 30.12.2026:** Von Leandro freigegeben, Block A ist gebaut. Er lässt alle Aufgaben bauen, auch die in Justins Ordnern. Fertige Blöcke führt er selbst zusammen, Justin sieht sie im Pull Request und kann auch danach widersprechen. Diese Aufgaben zählen nicht zur Roadmap der Stufen 0 bis 9. Für jede gilt zusätzlich: `npm run check` ist grün, Test auf dem iPhone, der andere prüft.
 
 **Block A: Navigation**
 
@@ -289,11 +289,12 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Prüfen: Jede heutige Adresse führt noch zum richtigen Inhalt. Bereich und Tab sind auf jeder Seite richtig markiert, auch mit Tastatur und Screenreader. Ab 320 Pixel und bei größter Schrift läuft nichts über.
   - Ordner: `ui`, `app`, `tests`.
   - Stand 30.12.2026: Gebaut und automatisch getestet, auf dem Branch `l/u1-navigation`. „Rezepte“ und „Läufe“ erscheinen erst mit Block C und D, vorher führten die Tabs ins Leere. „Labor“ ist entfernt. Es fehlt der Test auf dem iPhone.
+  - Offen seit 30.12.2026: Auf dem iPhone schnell zwischen Tabs und Bereichen wechseln. Unter Last kam ein Wechsel in WebKit, dem Browser des iPhones, bei etwa jedem siebzigsten Mal erst nach fünf Sekunden, obwohl der Server nach 0,2 Sekunden geantwortet hatte. Bis dahin zeichnete der Browser kein einziges Bild. Zeichnete er dauernd, trat es nie auf, in Chromium auch nicht. Ob es echte iPhones betrifft, ist offen. Manchmal scheitert daran ein Browsertest, der einen Wechsel erwartet.
 - [ ] **U2 · Leandro · Texte und Wege.** Zurück-Links, Hinweise auf „Eintragen“, README und Entscheidung in `docs/decisions.md`. *Braucht: U1*
   - Prüfen: „Eintragen“ steht nirgends mehr als Name eines Bereichs. Kein Zurück-Link führt über eine Weiterleitung.
   - Stand 30.12.2026: Zurück-Links, Hinweise, README und Entscheidungen sind angepasst.
 - [ ] **Block A geprüft**
-  - Stand 30.12.2026: `pruefer` fand nichts Kritisches, seine Funde sind behoben. Offen sind der Test auf dem iPhone und Justins Prüfung im Pull Request.
+  - Stand 30.12.2026: `pruefer` fand nichts Kritisches, seine Funde sind behoben. Offen sind der Test auf dem iPhone und Justins Blick darauf.
   - Beim Zusammenführen klären: In `CLAUDE.md` steht noch der Ordner `labor`. Die Datei ändern wir nur gemeinsam.
 
 **Block B: Tagebuch**
@@ -321,6 +322,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Prüfen: Rezepte ohne Angaben sind weiter zu finden. Ohne Treffer und ohne Rezepte steht da, was man tun kann.
   - Stand 30.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft, hell, dunkel, bei 320 Pixel und größter Schrift. Rezepte ohne Mahlzeit stehen in einer eigenen Reihe. Statt eines Fotos steht bis U14 ein gezeichneter Teller da (`ernaehrung/teller.tsx`), sein Rand zeigt die Nährwerte. Am PC stehen die Karten untereinander statt in einer Reihe zum Schieben. Nach dem Eintragen geht es im Kalorientracker bei der Mahlzeit weiter. Offen: Test auf dem iPhone.
 - [ ] **Block C geprüft**, online
+  - Stand 30.12.2026: `pruefer` hat U8 einzeln und danach den ganzen Block geprüft. Kritisches fand er nicht. Zwei wichtige Funde zu verlorenen Antworten beim Eintragen und die kleinen sind behoben, bis auf einen, den Leandro entscheidet: An einem Tag ohne Einträge steht wie im Entwurf „0“, die Woche darüber zeigt für ihn „–“.
 
 **Block D: Training**
 

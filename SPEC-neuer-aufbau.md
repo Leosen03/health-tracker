@@ -96,7 +96,7 @@ Block A kommt zuerst. Jeder Block ist für sich nutzbar.
 
 | Punkt | Nötig bis |
 |---|---|
-| Justins Zustimmung. Der Umbau ändert seine Entscheidungen zu den fünf Bereichen (23.12.2026) und zur Tageszeit ohne eigene Spalte (Vorschlag vom 26.12.2026) | vor dem Zusammenführen, im Pull Request |
+| Justins Zustimmung. Der Umbau ändert seine Entscheidungen zu den fünf Bereichen (23.12.2026) und zur Tageszeit ohne eigene Spalte (Vorschlag vom 26.12.2026) | im Pull Request, auch nach dem Zusammenführen (Leandro, 30.12.2026) |
 | Wer baut die Blöcke A und D in Justins Ordnern? | geklärt am 30.12.2026: Leandro lässt sie bauen |
 
 ## Später

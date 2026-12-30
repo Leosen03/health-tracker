@@ -36,6 +36,8 @@ test("mit Garmin spricht die App nicht mehr vom Kurzbefehl, beim anderen Konto s
   await expect(transfer).not.toContainText("Kurzbefehl");
   await transfer.getByRole("link", { name: "Zum Tagebuch" }).click();
   await expect(page).toHaveURL("/tagebuch");
+  // Die Adresse stimmt schon beim Platzhalter. Erst mit dem Inhalt ist der Wechsel fertig, vorher käme er der nächsten Seite in die Quere.
+  await expect(page.getByLabel("Notiz")).toBeVisible();
 
   await page.goto("/trends/schlaf");
   await expect(page.getByRole("heading", { name: "Noch keine Nacht" })).toBeVisible();
