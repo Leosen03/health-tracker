@@ -603,7 +603,7 @@ select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select p
 
 ## 37. Challenges (6.4)
 
-**Noch nicht ausgeführt.** Nach den Dateien aus den Abschnitten 27 und 31 und vor dem Veröffentlichen der App, sonst steht unter „Wir“ bei den Challenges „Gerade nicht erreichbar“. Alles andere läuft ohne sie weiter, und die jetzige App läuft vorher und nachher. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270124000000_challenges.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte. Den Abschnitten 32 bis 36 greift sie nicht vor.
+**In `health-test` am 30.12.2026 ausgeführt, dort nicht noch einmal ausführen. In `health-echt` noch offen.** Nach den Dateien aus den Abschnitten 27 und 31 und vor dem Veröffentlichen der App, sonst steht unter „Wir“ bei den Challenges „Gerade nicht erreichbar“. Alles andere läuft ohne sie weiter, und die jetzige App läuft vorher und nachher. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270124000000_challenges.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte. Den Abschnitten 32 bis 36 greift sie nicht vor.
 
 Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `4`, `true`:
 
