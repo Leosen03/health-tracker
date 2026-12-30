@@ -32,7 +32,7 @@ function Glass({ share }: { share: number }) {
 }
 
 export function Water({ day, entries, goal }: { day: string; entries: LogEntry[]; goal: number | null }) {
-  const attempt = useAttempt();
+  const attempt = useAttempt(entries);
   const heading = useRef<HTMLHeadingElement>(null);
   const [amount, setAmount] = useState("");
   const [open, setOpen] = useState<"own" | "list">();

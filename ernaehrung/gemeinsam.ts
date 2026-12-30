@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useToday } from "../gewohnheiten/haken";
 import { shiftDay } from "../heute/rechnen";
-import type { Meal } from "./mahlzeit";
+import { type Meal, withPlace } from "./mahlzeit";
 
 export const PAGE = "/eintragen/ernaehrung";
 export const RECIPES = `${PAGE}/rezepte`;
@@ -17,8 +17,7 @@ export function useDay(tag: string | undefined, first: string) {
 
 /** Die Adresse eines Tages, auf Wunsch mit einer Mahlzeit. Heute steht nie darin, sonst zeigte ein Lesezeichen morgen den falschen Tag. */
 export function dayHref(day: string, today: string, { path = PAGE, meal }: { path?: string; meal?: Meal } = {}) {
-  const query = new URLSearchParams({ ...(day !== today && { tag: day }), ...(meal && { mahlzeit: meal }) }).toString();
-  return query ? `${path}?${query}` : path;
+  return withPlace(path, { tag: day === today ? undefined : day, meal });
 }
 
 export function dayName(day: string, today: string) {
@@ -31,14 +30,16 @@ export function dayName(day: string, today: string) {
 /**
  * Kennung für einen Eintrag. Nach einem Fehler behält dieselbe Eingabe ihre Kennung: Kam der erste Versuch doch an, bleibt es ein Eintrag.
  * Eine andere Eingabe ist immer ein neuer Eintrag. Mit der alten Kennung ginge sie still verloren.
+ * Dasselbe gilt, wenn die Kennung schon in `saved` steht: Der Eintrag ist angekommen und zu sehen, noch einmal ist also Absicht.
  */
-export function useAttempt() {
+export function useAttempt(saved: { id: string }[] = []) {
   const last = useRef<{ input: string; id: string }>(undefined);
   return {
     idFor(input: string) {
-      if (last.current?.input !== input) last.current = { input, id: crypto.randomUUID() };
+      if (last.current?.input !== input || saved.some(({ id }) => id === last.current?.id)) last.current = { input, id: crypto.randomUUID() };
       return last.current.id;
     },
     finish: () => void (last.current = undefined),
   };
 }
+export type Attempt = ReturnType<typeof useAttempt>;

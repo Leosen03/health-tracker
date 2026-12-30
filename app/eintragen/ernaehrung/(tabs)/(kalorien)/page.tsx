@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { localDay } from "../../../../../diagramme/zeitraum";
 import { getFoods } from "../../../../../ernaehrung/daten";
 import { weekOf } from "../../../../../ernaehrung/kalorientracker";
-import { isMeal } from "../../../../../ernaehrung/mahlzeit";
-import { getBurned, getEaten, getGoals, getLatestWeights, getLog, getRecent, wantedDay } from "../../../../../ernaehrung/protokoll-daten";
+import { checkPlace, getBurned, getEaten, getGoals, getLatestWeights, getLog, getRecent } from "../../../../../ernaehrung/protokoll-daten";
 import { DayView } from "../../../../../ernaehrung/tag";
 import { shiftDay } from "../../../../../heute/rechnen";
 import { requirePerson } from "../../../../../konto/sitzung";
@@ -16,7 +15,7 @@ export default async function NutritionPage({ searchParams }: PageProps<"/eintra
   // Heute in Berlin, bis der Browser übernimmt. Morgen ist anderswo schon heute, mehr nicht.
   const first = localDay(new Date(), "Europe/Berlin");
   const query = await searchParams;
-  const tag = wantedDay(query.tag, first);
+  const { tag, meal } = checkPlace(query.tag, query.mahlzeit);
   const day = tag ?? first;
   const [entries, eaten, goals, weights, burned, foods, recent] = await Promise.all([
     // Im Browser kann es schon morgen oder noch gestern sein, und damit eine andere Woche.
@@ -24,7 +23,7 @@ export default async function NutritionPage({ searchParams }: PageProps<"/eintra
   ]);
   return (
     <Page tab="/eintragen/ernaehrung">
-      <DayView entries={entries} eaten={eaten} goals={goals} weights={weights} burned={burned} recent={recent} foods={foods} tag={tag} meal={isMeal(query.mahlzeit) ? query.mahlzeit : undefined} first={first} />
+      <DayView entries={entries} eaten={eaten} goals={goals} weights={weights} burned={burned} recent={recent} foods={foods} tag={tag} meal={meal} first={first} />
     </Page>
   );
 }

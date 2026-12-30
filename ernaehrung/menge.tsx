@@ -8,7 +8,7 @@ import { Button } from "../ui/knopf";
 import { lookUp } from "./aktionen";
 import type { Target } from "./eintragen";
 import styles from "./ernaehrung.module.css";
-import { dayName, useAttempt, useDay, zone } from "./gemeinsam";
+import { dayName, useDay, zone } from "./gemeinsam";
 import type { Nutrients } from "./naehrwerte";
 import { type DayTotal, type Shares, macroShares, parseAmount } from "./protokoll";
 import { logFood, logFound } from "./protokoll-aktionen";
@@ -42,9 +42,8 @@ export const Macros = ({ shares, amounts }: { shares: Shares | null; amounts: Re
 );
 
 /** Menge zu einem Treffer wählen und eintragen. */
-export function Portion({ pick, meal, tag, first, onDone }: { pick: Choice; onDone: (text: string) => void } & Target) {
+export function Portion({ pick, meal, tag, first, attempt, onDone }: { pick: Choice; onDone: (text: string) => void } & Target) {
   const { day } = useDay(tag, first);
-  const attempt = useAttempt();
   const form = useRef<HTMLFormElement>(null);
   const [exact, setExact] = useState<{ nutrients: Shown; unit: "g" | "ml" }>();
   const [amount, setAmount] = useState(String(pick.amount).replace(".", ","));
@@ -73,7 +72,7 @@ export function Portion({ pick, meal, tag, first, onDone }: { pick: Choice; onDo
     setFailed(undefined);
     setError("error" in checked ? checked.error : undefined);
     if ("error" in checked) return;
-    const entry = attempt.idFor(`${checked.amount} ${day} ${meal}`);
+    const entry = attempt.idFor(`${pick.source} ${pick.key} ${checked.amount} ${day} ${meal}`);
     start(async () => {
       const problem = await send(() => logFound(entry, pick.source, pick.key, amount, zone(), day, meal));
       if (problem) return setFailed(problem);
@@ -104,9 +103,8 @@ export function Portion({ pick, meal, tag, first, onDone }: { pick: Choice; onDo
 }
 
 /** Menge zu einem eigenen Produkt. */
-export function LogFood({ food, name, unit, meal, tag, first }: { food: string; name: string; unit: "g" | "ml" } & Target) {
+export function LogFood({ food, name, unit, meal, tag, first, attempt }: { food: string; name: string; unit: "g" | "ml" } & Target) {
   const { today, day } = useDay(tag, first);
-  const attempt = useAttempt();
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
@@ -118,7 +116,7 @@ export function LogFood({ food, name, unit, meal, tag, first }: { food: string; 
     const checked = parseAmount(amount);
     setError("error" in checked ? checked.error : undefined);
     if ("error" in checked) return;
-    const entry = attempt.idFor(`${checked.amount} ${day} ${meal}`);
+    const entry = attempt.idFor(`own ${food} ${checked.amount} ${day} ${meal}`);
     start(async () => {
       const problem = await send(() => logFood(entry, food, amount, zone(), day, meal));
       if (problem) return setError(problem);

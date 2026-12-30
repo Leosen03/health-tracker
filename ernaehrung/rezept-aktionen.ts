@@ -9,8 +9,9 @@ import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
 import { isTimeZone } from "../tagebuch/zeit";
 import { nutrientFields } from "./eigene";
+import { type Place, withPlace } from "./mahlzeit";
 import type { Nutrients } from "./naehrwerte";
-import { when } from "./protokoll-daten";
+import { checkPlace, when } from "./protokoll-daten";
 import { type Ingredient, MAX_SHOPPING, type RecipeErrors, parsePortions, parseRecipe, parseShoppingName, scaleRecipe } from "./rezept";
 import { getRecipe } from "./rezept-daten";
 
@@ -64,8 +65,15 @@ async function scaled(recipeId: unknown, portions: unknown): Promise<{ name: str
   return "error" in items ? items : { name: recipe.name, items };
 }
 
+/** Zurück zu den Rezepten, mit Tag und Mahlzeit, falls man von dort kam. */
+function backToRecipes(place: unknown): never {
+  const { tag, meal } = (typeof place === "object" && place !== null ? place : {}) as Partial<Record<keyof Place, unknown>>;
+  revalidatePath(PAGE);
+  redirect(withPlace(PAGE, checkPlace(tag, meal)));
+}
+
 /** Anlegen und ändern. Name und Nährwerte jeder Zutat liest die Datenbank selbst aus dem eigenen Produkt oder der bisherigen Zutat. */
-export async function saveRecipe(draft: unknown): Promise<{ error: string } | { errors: RecipeErrors }> {
+export async function saveRecipe(draft: unknown, place?: unknown): Promise<{ error: string } | { errors: RecipeErrors }> {
   try {
     await requirePerson();
     const parsed = parseRecipe(draft);
@@ -80,11 +88,10 @@ export async function saveRecipe(draft: unknown): Promise<{ error: string } | { 
   } catch (error) {
     return explain("Rezepte", error);
   }
-  revalidatePath(PAGE);
-  redirect(PAGE);
+  return backToRecipes(place);
 }
 
-export async function deleteRecipe(id: unknown): Promise<{ error: string }> {
+export async function deleteRecipe(id: unknown, place?: unknown): Promise<{ error: string }> {
   try {
     await requirePerson();
     if (!isId(id)) return { error: NO_RECIPE };
@@ -95,8 +102,7 @@ export async function deleteRecipe(id: unknown): Promise<{ error: string }> {
   } catch (error) {
     return explain("Rezepte", error);
   }
-  revalidatePath(PAGE);
-  redirect(PAGE);
+  return backToRecipes(place);
 }
 
 /**

@@ -7,7 +7,7 @@ import { Icon } from "../ui/symbole";
 import type { FoodRow } from "./eigene";
 import { AddFood } from "./eintragen";
 import styles from "./ernaehrung.module.css";
-import { PAGE, dayHref, dayName, useDay } from "./gemeinsam";
+import { PAGE, dayHref, dayName, useAttempt, useDay } from "./gemeinsam";
 import type { Energy } from "./kalorientracker";
 import { type Meal, byMeal, mealKeys } from "./mahlzeit";
 import { MealCard } from "./mahlzeiten";
@@ -43,6 +43,7 @@ type Props = {
 export function DayView({ entries, eaten, goals, weights, burned, recent, foods, tag, meal: opened, first }: Props) {
   const id = useId();
   const { today, day } = useDay(tag, first);
+  const attempt = useAttempt(entries);
   const shown = onDay(entries, day);
   const totals = sumDay(shown.filter(({ water }) => !water).map(({ nutrients, amount }) => portion(nutrients, amount)));
   const energy = read(totals.kcal, goals.kcal, "kcal");
@@ -77,10 +78,10 @@ export function DayView({ entries, eaten, goals, weights, burned, recent, foods,
         <Nutrient name="Fett" look="fat" unit="g" total={totals.fat} goal={goals.fat} />
       </div>
       <hr className={styles.rule} />
-      {/* key: Meldungen und Aufgeklapptes vom vorigen Tag bleiben nicht stehen. */}
-      <div key={`m${day}`} className={styles.meals} role="group" aria-label="Mahlzeiten">
+      {/* key: Meldungen und Aufgeklapptes vom vorigen Tag bleiben nicht stehen. Um Mitternacht bleibt er gleich, sonst schlösse sich ein offenes Blatt beim Tippen. */}
+      <div key={`m${tag}`} className={styles.meals} role="group" aria-label="Mahlzeiten">
         {mealKeys.map((meal) => (
-          <MealCard key={meal} meal={meal} entries={meals[meal]} goal={goals.kcal} opened={meal === opened}><AddFood meal={meal} recent={recent} foods={foods} tag={tag} first={first} /></MealCard>
+          <MealCard key={meal} meal={meal} entries={meals[meal]} goal={goals.kcal} opened={meal === opened}><AddFood meal={meal} recent={recent} foods={foods} tag={tag} first={first} attempt={attempt} /></MealCard>
         ))}
       </div>
       <div className={styles.meals} role="group" aria-label="Gewicht und Aktivität">
@@ -88,7 +89,7 @@ export function DayView({ entries, eaten, goals, weights, burned, recent, foods,
         <Activity burned={burned} day={day} />
       </div>
       <hr className={styles.rule} />
-      <Water key={`w${day}`} day={day} entries={shown.filter(({ water }) => water)} goal={goals.water} />
+      <Water key={`w${tag}`} day={day} entries={shown.filter(({ water }) => water)} goal={goals.water} />
     </section>
   );
 }

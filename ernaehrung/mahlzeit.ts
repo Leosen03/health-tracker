@@ -11,6 +11,13 @@ export type Meal = keyof typeof MEALS;
 export const mealKeys = Object.keys(MEALS) as Meal[];
 export const isMeal = (value: unknown): value is Meal => typeof value === "string" && Object.hasOwn(MEALS, value);
 
+/** Wohin eingetragen wird, solange es in der Adresse steht. Ohne `tag` ist es heute. */
+export type Place = { tag?: string; meal?: Meal };
+export function withPlace(path: string, { tag, meal }: Place) {
+  const query = new URLSearchParams({ ...(tag && { tag }), ...(meal && { mahlzeit: meal }) }).toString();
+  return query ? `${path}?${query}` : path;
+}
+
 /** Bis wann welche Mahlzeit gilt. Der Nachmittag ist ein Snack. */
 const UNTIL: [string, Meal][] = [["11:00", "breakfast"], ["15:00", "lunch"], ["18:00", "snack"], ["24:00", "dinner"]];
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Notice } from "../ui/bausteine";
 import { Sheet } from "../ui/blatt";
 import { Icon } from "../ui/symbole";
@@ -19,6 +19,10 @@ export function MealCard({ meal, entries, goal, opened = false, children }: { me
   const id = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(opened);
+  // Nach dem Eintragen eines Rezepts kommt man hier an. Der Fokus zeigt die Stelle, auch dem Screenreader.
+  useEffect(() => {
+    if (opened) toggle.current?.focus();
+  }, [opened]);
   const [gone, setGone] = useState<string>();
   const [count, setCount] = useState(entries.length);
   // Kommt etwas dazu, klappt die Karte auf. So sieht man beim Schließen des Blatts, wo es gelandet ist.

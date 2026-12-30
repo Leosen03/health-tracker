@@ -176,6 +176,8 @@ test("eintragen: eine Zeile je Rezept, aufgeklappt die Zutaten, ändern, lösche
   // Danach steht man im Kalorientracker, und die Mahlzeit ist aufgeklappt.
   await expect(page).toHaveURL(`${PATH}?mahlzeit=breakfast`);
   await expect(entries(page).getByRole("button", { name: /^Frühstück(?!:)/ })).toHaveAttribute("aria-expanded", "true");
+  await expect(entries(page).getByRole("button", { name: /^Frühstück(?!:)/ })).toBeFocused();
+  await expect(entries(page).getByRole("button", { name: /^Frühstück(?!:)/ })).toBeInViewport();
 
   await expect(entries(page).getByRole("listitem")).toHaveCount(1);
   const group = entries(page).getByRole("button", { name: /Porridge/ });
@@ -344,6 +346,24 @@ test("über das Plus einer Mahlzeit an einem früheren Tag: Tag und Mahlzeit geh
   // Heute ist davon nichts zu sehen.
   await page.goto(PATH);
   await expect(entries(page).getByText("Noch nichts eingetragen", { exact: true })).toHaveCount(4);
+});
+
+test("Tag und Mahlzeit bleiben, wenn man zwischendurch das Rezept ändert, eins anlegt oder die Einkaufsliste ansieht", async ({ page }) => {
+  await seed(page, await signIn(page), [{ name: "Porridge", kcal: 200 }]);
+  const yesterday = new Date(Date.now() - DAY).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  const from = `${RECIPES}?tag=${yesterday}&mahlzeit=dinner`;
+  await page.goto(from);
+  await editRecipe(page);
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page).toHaveURL(from);
+  await recipes(page).getByRole("link", { name: "Einkaufsliste" }).click();
+  await page.getByRole("link", { name: "Zurück zu Rezepte" }).click();
+  await expect(page).toHaveURL(from);
+  await recipes(page).getByRole("link", { name: "Rezept anlegen" }).click();
+  await page.getByRole("link", { name: "Zurück zu Rezepte" }).click();
+  await expect(page).toHaveURL(from);
+  await openRecipe(page);
+  await expect(sheet(page)).toContainText("Für gestern.");
 });
 
 test("Mahlzeit, Dauer und „Vegetarisch“: eintragen, Meldung bei falscher Dauer, wieder leeren", async ({ page }) => {

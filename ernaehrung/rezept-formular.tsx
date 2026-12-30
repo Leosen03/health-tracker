@@ -8,7 +8,7 @@ import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import type { FoodRow } from "./eigene";
 import styles from "./ernaehrung.module.css";
-import { MEALS, mealKeys } from "./mahlzeit";
+import { MEALS, type Place, mealKeys } from "./mahlzeit";
 import { type Ingredient, type ItemDraft, MAX_ITEMS, type Recipe, type RecipeErrors, parseRecipe } from "./rezept";
 import { deleteRecipe, saveRecipe } from "./rezept-aktionen";
 
@@ -39,7 +39,7 @@ function SelectField({ label, error, children, ...select }: ComponentProps<"sele
 }
 
 /** Neues Rezept, oder mit `recipe` ein vorhandenes zum Ändern. Die Kennung bleibt bis zum Erfolg gleich. */
-export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recipe }) {
+export function RecipeForm({ foods, recipe, place }: { foods: FoodRow[]; /** Kam man über eine Mahlzeit, geht es dorthin zurück. */ place: Place; recipe?: Recipe }) {
   const prefix = useId();
   const counter = useRef(0);
   const [id] = useState(() => recipe?.id ?? crypto.randomUUID());
@@ -110,7 +110,7 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
     setErrors({});
     start(async () => {
       try {
-        const result = await saveRecipe(draft());
+        const result = await saveRecipe(draft(), place);
         setErrors("errors" in result ? result.errors : { id: result.error });
       } catch (error) {
         unstable_rethrow(error); // Nach dem Speichern geht es weiter zur Ernährung. Auch das ist für Next.js ein Fehler.
@@ -185,14 +185,14 @@ export function RecipeForm({ foods, recipe }: { foods: FoodRow[]; recipe?: Recip
   );
 }
 
-export function DeleteRecipe({ id, name }: { id: string; name: string }) {
+export function DeleteRecipe({ id, name, place }: { id: string; name: string; place: Place }) {
   const [problem, setProblem] = useState<string>();
   const [pending, start] = useTransition();
   const remove = () => {
     if (!window.confirm(`„${name}“ löschen? Das lässt sich nicht rückgängig machen.`)) return;
     start(async () => {
       try {
-        setProblem((await deleteRecipe(id)).error);
+        setProblem((await deleteRecipe(id, place)).error);
       } catch (error) {
         unstable_rethrow(error); // Nach dem Löschen geht es weiter zur Ernährung.
         setProblem("Keine Verbindung. Sieh bei den Rezepten nach, ob es trotzdem geklappt hat.");

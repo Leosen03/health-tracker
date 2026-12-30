@@ -7,15 +7,14 @@ import { Actions, ButtonLink, Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import styles from "./ernaehrung.module.css";
-import { PAGE, dayHref, dayName, type useAttempt, useDay, zone } from "./gemeinsam";
-import { MEALS, type Meal, mealKeys } from "./mahlzeit";
+import { type Attempt, PAGE, dayHref, dayName, useDay, zone } from "./gemeinsam";
+import { MEALS, type Meal, mealKeys, withPlace } from "./mahlzeit";
 import { Macros } from "./menge";
 import { type Recipe, kcalText, parsePortions, perPortion, recipeShares, scaleRecipe } from "./rezept";
 import { logRecipe, shopRecipe } from "./rezept-aktionen";
 import { Plate } from "./teller";
 import { NumberLine } from "./zeile";
 
-type Attempt = ReturnType<typeof useAttempt>;
 /** Wohin eingetragen wird. `meal` steht nur fest, wenn man über das Plus einer Mahlzeit kommt. */
 export type Use = { tag?: string; meal?: Meal; first: string; eat: Attempt; shop: Attempt };
 
@@ -98,7 +97,7 @@ export function RecipeSheet({ recipe, tag, meal: wanted, first, eat, shop }: { r
       {done && <Notice tone="good">{done}</Notice>}
       <Actions>
         <Button icon="clipboard" pending={pending && which === "shop"} aria-disabled={pending} onClick={() => run("shop")}>Auf die Einkaufsliste</Button>
-        <ButtonLink look="plain" icon="pen" href={`${PAGE}/rezept/${recipe.id}`}>Rezept ändern</ButtonLink>
+        <ButtonLink look="plain" icon="pen" href={withPlace(`${PAGE}/rezept/${recipe.id}`, { tag, meal: wanted })}>Rezept ändern</ButtonLink>
       </Actions>
     </div>
   );

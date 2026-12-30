@@ -6,7 +6,7 @@ import { answerInTime } from "../konto/supabase";
 import { toInstant } from "../tagebuch/zeit";
 import { nutrientFields } from "./eigene";
 import type { Energy } from "./kalorientracker";
-import { type Meal, isMeal, toInstantOf } from "./mahlzeit";
+import { type Meal, type Place, isMeal, toInstantOf } from "./mahlzeit";
 import type { Nutrients } from "./naehrwerte";
 import type { Goals } from "./protokoll";
 
@@ -37,8 +37,11 @@ function toEntry(row: any): LogEntry {
 export const isDay = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value)) && shiftDay(value, 0) === value;
 
-/** Der Tag aus der Adresse. Morgen darf er sein, denn anderswo ist schon morgen. Ohne gültigen Tag gilt heute. */
-export const wantedDay = (value: unknown, today: string) => (isDay(value) && value <= shiftDay(today, 1) && value >= "2000-01-02" ? value : undefined);
+/** Tag und Mahlzeit aus der Adresse, Unsinniges fällt weg. Morgen darf der Tag sein, denn anderswo ist schon morgen. */
+export function checkPlace(tag: unknown, meal: unknown): Place {
+  const latest = shiftDay(localDay(new Date(), "Europe/Berlin"), 1);
+  return { tag: isDay(tag) && tag <= latest && tag >= "2000-01-02" ? tag : undefined, meal: isMeal(meal) ? meal : undefined };
+}
 
 /** Mit Mahlzeit gilt deren Uhrzeit, siehe toInstantOf(). Ohne: Für heute gilt jetzt. Für frühere Tage 12 Uhr am Ort der Person: So bleibt der Eintrag auch bei einer Zeitumstellung am richtigen Tag. */
 export function when(day: unknown, timeZone: string, meal?: unknown): string | { error: string } {

@@ -124,6 +124,9 @@ describe("Rezept speichern", () => {
       errors: { meal: "Wähl eine Mahlzeit aus der Liste.", minutes: "Gib ganze Minuten von 1 bis 1440 ein oder lass das Feld leer." },
     });
     expect(await getRecipes()).toMatchObject([{ meal: "breakfast", minutes: 10, vegetarian: true }]);
+    // Kam man über eine Mahlzeit, geht es dorthin zurück. Unsinniges fällt weg.
+    await expect(saveRecipe(draft, { tag: "2026-01-14", meal: "dinner" })).rejects.toThrow(/\/rezepte\?tag=2026-01-14&mahlzeit=dinner$/);
+    for (const place of [null, "x", { tag: "2026-02-30", meal: "brunch" }, { tag: ["2026-01-14"], meal: "//boese.test" }]) await expect(saveRecipe(draft, place)).rejects.toThrow(SAVED);
     // Ein Formular von vor der Umstellung kennt die Angaben nicht und löscht sie deshalb auch nicht.
     await expect(saveRecipe({ ...draft, name: "Haferbrei" })).rejects.toThrow(SAVED);
     expect(await getRecipes()).toMatchObject([{ name: "Haferbrei", meal: "breakfast", minutes: 10, vegetarian: true }]);

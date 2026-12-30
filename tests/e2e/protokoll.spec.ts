@@ -1,5 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
-import { DAY, closeSheets, expand, own, showBarcode, showOwn, writer } from "../support/ernaehrung";
+import { DAY, addTo, closeSheets, expand, own, showBarcode, showOwn, writer } from "../support/ernaehrung";
+import { toInstant } from "../../tagebuch/zeit";
 import { expectReadable, signIn } from "../support/konto";
 
 // Tagesprotokoll. Alle Produkte und Mengen sind erfunden, jedes Konto ist neu und leer.
@@ -263,6 +264,87 @@ test("Tippflächen sind groß genug", async ({ page, isMobile }) => {
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("um Mitternacht bleibt ein offenes Blatt mit der angefangenen Menge stehen", async ({ page }) => {
+  const { post } = await writer(page.request, await signIn(page));
+  await post("foods", { id: crypto.randomUUID(), name: "Quark", unit: "g", kcal: 70 });
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  await page.clock.install({ time: toInstant(`${today}T23:59`, "Europe/Berlin")! });
+  await page.goto(PATH);
+  await showOwn(page);
+  await own(page).getByRole("button", { name: "Quark eintragen" }).click();
+  await own(page).getByLabel("Menge in g").fill("175");
+  // Woran man den neuen Tag sieht: Der alte steht jetzt mit Datum in der Adresse seines Tages.
+  const old = page.locator(`a[href="${PATH}?tag=${today}"]`);
+  await expect(old).toHaveCount(0);
+  await page.clock.fastForward("02:00");
+  await expect(old).not.toHaveCount(0);
+  await expect(own(page).getByLabel("Menge in g")).toHaveValue("175");
+});
+
+/** Der Server speichert noch, aber die App erfährt es beim nächsten Mal nicht. */
+async function loseNextAnswer(page: Page) {
+  let lost = false;
+  await page.route(`**${PATH}`, async (route) => {
+    if (route.request().method() !== "POST" || lost) return route.continue();
+    lost = true;
+    await route.fetch();
+    await route.abort();
+  });
+}
+
+test("geht die Antwort beim Glas verloren und steht es danach doch da, zählt das nächste Glas dazu", async ({ page }) => {
+  await open(page);
+  const glass = day(page).getByRole("button", { name: "Ein Glas mehr" });
+  await glass.click();
+  await expect(total(page, "Wasser")).toContainText("0,25 L");
+  await loseNextAnswer(page);
+  await glass.click();
+  await expect(day(page).getByRole("alert")).toBeVisible();
+  // Das Entfernen lädt den Tag neu: Das erste Glas ist weg, das verlorene zu sehen.
+  await day(page).getByRole("button", { name: "Ein Glas weniger" }).click();
+  await expect(day(page).getByText("250 ml Wasser entfernt.")).toBeVisible();
+  await expect(total(page, "Wasser")).toContainText("0,25 L");
+  await glass.click();
+  await expect(day(page).getByText("250 ml Wasser eingetragen.")).toBeVisible();
+  await expect(total(page, "Wasser")).toContainText("0,50 L");
+});
+
+for (const [from, log] of [
+  ["der Suche", async (page: Page) => {
+    await addTo(page);
+    await page.getByRole("list", { name: "Zuletzt gegessen" }).getByRole("button", { name: /Skyr/ }).click();
+    await page.getByRole("dialog", { name: "Skyr" }).getByRole("button", { name: "Eintragen" }).click();
+  }],
+  ["den eigenen Produkten", async (page: Page) => {
+    await showOwn(page);
+    await own(page).getByRole("button", { name: "Quark eintragen" }).click();
+    await own(page).getByLabel("Menge in g").fill("200");
+    await own(page).getByRole("button", { name: "Eintragen", exact: true }).click();
+  }],
+] as const) {
+  test(`geht die Antwort beim Eintragen aus ${from} verloren, bleibt es auch nach dem Schließen des Blatts ein Eintrag`, async ({ page }) => {
+    const { eat, post } = await writer(page.request, await signIn(page));
+    await eat({ occurred_at: new Date(Date.now() - DAY).toISOString() });
+    await post("foods", { id: crypto.randomUUID(), name: "Quark", unit: "g", kcal: 70 });
+    await page.goto(PATH);
+    await loseNextAnswer(page);
+    const list = meals(page).getByRole("button", { name: /^(Skyr|Quark)/ });
+    await log(page);
+    await expect(page.locator("dialog[open]").last().getByRole("alert")).toBeVisible();
+    await closeSheets(page);
+    await expect(list).toHaveCount(0);
+    await log(page);
+    await expect(page.getByText(/^200 g „(Skyr|Quark)“ eingetragen\.$/)).toBeVisible();
+    await closeSheets(page);
+    await expect(list).toHaveCount(1);
+    // Jetzt steht es da. Noch einmal ist deshalb Absicht.
+    await log(page);
+    await expect(page.getByText(/^200 g „(Skyr|Quark)“ eingetragen\.$/)).toBeVisible();
+    await closeSheets(page);
+    await expect(list).toHaveCount(2);
+  });
+}
 
 test("geht die Antwort verloren: dieselbe Menge bleibt ein Eintrag, eine andere wird ein neuer", async ({ page }) => {
   await open(page);

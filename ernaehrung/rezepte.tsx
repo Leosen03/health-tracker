@@ -8,12 +8,12 @@ import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import styles from "./ernaehrung.module.css";
 import { PAGE, useAttempt } from "./gemeinsam";
+import { withPlace } from "./mahlzeit";
 import { type Recipe, kcalText, perPortion } from "./rezept";
 import { RecipeSheet, type Use } from "./rezeptblatt";
 import { FILTERS, type Filter, filterKeys, findRecipes, shelves } from "./rezeptsuche";
 import { Plate } from "./teller";
 
-const NEW = `${PAGE}/rezept`;
 const countText = (count: number) => `${count} ${count === 1 ? "Rezept" : "Rezepte"}`;
 
 function FilterSheet({ chosen, onChange, count }: { chosen: Filter[]; onChange: (filters: Filter[]) => void; count: number }) {
@@ -52,11 +52,12 @@ export function Recipes({ recipes, ...target }: { recipes: Recipe[] } & Omit<Use
   // Hier und nicht im Blatt: Nach einem Netzfehler überleben die Kennungen auch das Schließen.
   const eat = useAttempt();
   const shop = useAttempt();
-  const list = <ButtonLink href={`${PAGE}/einkauf`} icon="clipboard">Einkaufsliste</ButtonLink>;
+  const create = withPlace(`${PAGE}/rezept`, target);
+  const list = <ButtonLink href={withPlace(`${PAGE}/einkauf`, target)} icon="clipboard">Einkaufsliste</ButtonLink>;
   if (recipes.length === 0) {
     return (
       <div className={styles.recipes} role="region" aria-label="Rezepte">
-        <Empty icon="book" title="Noch keine Rezepte" action={<div className={styles.pills}><ButtonLink look="primary" href={NEW} icon="plus">Rezept anlegen</ButtonLink>{list}</div>}>Ein Rezept fasst deine eigenen Produkte zusammen. So trägst du alles auf einmal ein.</Empty>
+        <Empty icon="book" title="Noch keine Rezepte" action={<div className={styles.pills}><ButtonLink look="primary" href={create} icon="plus">Rezept anlegen</ButtonLink>{list}</div>}>Ein Rezept fasst deine eigenen Produkte zusammen. So trägst du alles auf einmal ein.</Empty>
       </div>
     );
   }
@@ -86,7 +87,7 @@ export function Recipes({ recipes, ...target }: { recipes: Recipe[] } & Omit<Use
           </Sheet>
         </div>
       </WhenReady>
-      <div className={styles.pair}><ButtonLink href={NEW} icon="plus"><span><span className={styles.srOnly}>Rezept </span>Anlegen</span></ButtonLink>{list}</div>
+      <div className={styles.pair}><ButtonLink href={create} icon="plus"><span><span className={styles.srOnly}>Rezept </span>Anlegen</span></ButtonLink>{list}</div>
       <p role="status" className={found.length ? styles.srOnly : styles.nothing}>{found.length === 0 ? "Kein Rezept passt dazu." : searching ? countText(found.length) : ""}</p>
       {shelves(found).map(({ name, recipes: row }, index) => (
         <section key={name} aria-labelledby={`${id}${index}`}>

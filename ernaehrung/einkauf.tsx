@@ -13,8 +13,8 @@ import { useAttempt } from "./gemeinsam";
 
 const amountText = ({ amount, unit }: ShoppingItem) => (amount === null ? undefined : `${amount.toLocaleString("de-DE", { maximumFractionDigits: 1 })} ${unit}`);
 
-function AddItem() {
-  const attempt = useAttempt();
+function AddItem({ items }: { items: ShoppingItem[] }) {
+  const attempt = useAttempt(items);
   const field = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
@@ -120,7 +120,7 @@ function Items({ items }: { items: ShoppingItem[] }) {
 export function ShoppingList({ items }: { items: ShoppingItem[] }) {
   return (
     <>
-      <AddItem />
+      <AddItem items={items} />
       <Items items={items} />
     </>
   );
