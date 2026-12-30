@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 import { setBroken, signIn } from "../support/konto";
 
 for (const [from, to, title] of [
@@ -49,17 +49,21 @@ test("trotz Platzhalter leitet der Server selbst zur Anmeldung um", async ({ req
   }
 });
 
+/** Öffnet `from` und wartet, bis `path` vorgeladen ist. Ruhe im Netz allein reicht nicht: Auf einem langsamen Rechner beginnt das Vorladen erst danach. */
+async function openAndPreload(page: Page, from: string, path: string) {
+  const answer = page.waitForResponse((response) => new URL(response.url()).pathname === path);
+  await page.goto(from, { waitUntil: "networkidle" });
+  await (await answer).finished();
+}
+
 test("auch bei Tabs ohne eigene Werte bleibt eine Störung beim Vorladen nicht hängen", async ({ page, request }) => {
   const email = await signIn(page);
   for (const [from, path, name] of [["/tagebuch", "/eintragen/atemuebung", "Einträge"], ["/", "/trends", "Heute"]] as const) {
-    let preloaded = false;
     await page.route((url) => url.pathname === path, async (route) => {
-      preloaded = true;
       await setBroken(request, email, true);
       await route.continue();
     });
-    await page.goto(from, { waitUntil: "networkidle" });
-    expect(preloaded, path).toBe(true);
+    await openAndPreload(page, from, path);
     await page.unrouteAll();
     await setBroken(request, email, false);
     await page.locator(`nav a[href="${path}"]:visible`).click();
@@ -71,14 +75,11 @@ test("auch bei Tabs ohne eigene Werte bleibt eine Störung beim Vorladen nicht h
 test("eine Störung beim Vorladen bleibt nicht hängen, eine beim Antippen wird gemeldet", async ({ page, request }) => {
   const path = "/trends/schlaf";
   const email = await signIn(page);
-  let preloaded = false;
   await page.route((url) => url.pathname === path, async (route) => {
-    preloaded = true;
     await setBroken(request, email, true);
     await route.continue();
   });
-  await page.goto("/trends", { waitUntil: "networkidle" });
-  expect(preloaded).toBe(true);
+  await openAndPreload(page, "/trends", path);
   await page.unrouteAll();
   const link = page.locator(`a[href="${path}"]:visible`).last();
   await setBroken(request, email, false);
