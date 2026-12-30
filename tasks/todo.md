@@ -304,8 +304,9 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
 - [x] **U4 · Leandro · Sofort speichern.** Ein Speicherweg für alle Eingaben, dazu der Name des Getränks in der Datenbank. *Braucht: U3*
   - Prüfen: Zweimal gesendet ergibt eine Zeile. Berichtigen innerhalb von zehn Minuten ändert die Zeile, danach entsteht eine neue. Ein fremdes Konto kommt an nichts. Herunterladen, Löschen, Sicherung und Lesezugang kennen den Namen.
   - Stand 30.12.2026: gebaut und automatisch getestet. **Leandro führt `20270119000000_getraenke.sql` noch aus** (`docs/supabase-einrichten.md`, Abschnitt 32). `contracts/` kennt den Namen als `drink`, das bestätigt Justin.
-- [ ] **U5 · Leandro · Seite „Tagebuch“.** Der offene Tag, „Geändert“, letzte Tage, Ändern früherer Tage, passender Abend-Rückblick. *Braucht: U4*
+- [x] **U5 · Leandro · Seite „Tagebuch“.** Der offene Tag, „Geändert“, letzte Tage, Ändern früherer Tage, passender Abend-Rückblick. *Braucht: U4*
   - Prüfen: Morgens Kaffee, mittags Espresso, beide stehen ohne „Speichern“ im selben Tag. Um Mitternacht beginnt bei offener App ein leerer Tag. Ohne Internet steht „Noch nicht gespeichert“ da und verschwindet, sobald es wieder geht. Im Speicher des Browsers liegt nichts.
+  - Stand 30.12.2026: gebaut und automatisch getestet, auf dem Branch `l/u3-tagebuch`. Offen: Test auf dem iPhone. Die Bilder im README zeigen noch die alte Seite, sie lohnen sich erst neu, wenn alle Blöcke online sind.
 - [ ] **Block B geprüft**, online
 
 **Block C: Ernährung**

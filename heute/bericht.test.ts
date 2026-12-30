@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type DiaryRow, clockText, diaryOf, diaryRows, isNight, momentOf } from "./bericht";
+import { type DiaryRow, clockText, diaryOf, diaryRows, entered, isNight, momentOf } from "./bericht";
 
 const at = (iso: string) => momentOf(new Date(iso), "Europe/Berlin");
 const row = (occurred_at: string, values: Partial<DiaryRow> = {}): DiaryRow =>
@@ -27,12 +27,12 @@ describe("momentOf", () => {
 describe("diaryOf", () => {
   test("Nur der eigene Tag zählt, nach Mitternacht beginnt der nächste", () => {
     const rows = [row("2026-01-15T22:59:00Z", { mood: 4 }), row("2026-01-15T23:01:00Z", { mood: 1 }), row("2026-01-14T23:00:00Z", { mood: 2 })];
-    expect(diaryOf(rows, "2026-01-15")).toMatchObject({ count: 2, mood: { value: 4, time: "23:59" } });
-    expect(diaryOf(rows, "2026-01-16")).toMatchObject({ count: 1, mood: { value: 1, time: "0:01" } });
+    expect(diaryOf(rows, "2026-01-15")).toMatchObject({ events: [{ at: 0 }, { at: 1439 }], mood: { value: 4, time: "23:59" } });
+    expect(diaryOf(rows, "2026-01-16")).toMatchObject({ events: [{ at: 1 }], mood: { value: 1, time: "0:01" } });
   });
   test("Der Tag eines Eintrags richtet sich nach seiner Zeitzone", () => {
     const rows = [row("2026-01-16T04:00:00Z", { time_zone: "America/New_York", caffeine_mg: 90 })];
-    expect(diaryOf(rows, "2026-01-15")).toMatchObject({ count: 1, caffeine: { total: 90, last: "23:00" } });
+    expect(diaryOf(rows, "2026-01-15")).toMatchObject({ events: [{ at: 1380 }], caffeine: { total: 90, last: "23:00" } });
     expect(diaryOf(rows, "2026-01-16")).toBeNull();
   });
   test("Letzter Stand bei Stimmung, Summe bei Koffein und Übungen, egal in welcher Reihenfolge", () => {
@@ -43,9 +43,19 @@ describe("diaryOf", () => {
       row("2026-01-15T18:00:00Z", { caffeine_mg: 0 }),
     ];
     const diary = diaryOf(rows, "2026-01-15")!;
-    expect(diary).toMatchObject({ count: 4, mood: { value: 5, time: "20:00" }, stress: { value: 4, time: "8:00" }, energy: null, caffeine: { total: 170, last: "14:30" }, alcohol: null, pause: 13 });
+    expect(diary).toMatchObject({ mood: { value: 5, time: "20:00" }, stress: { value: 4, time: "8:00" }, energy: null, caffeine: { total: 170, last: "14:30" }, alcohol: null, pause: 13 });
     expect(diary.events).toEqual([{ at: 480, icon: "drop" }, { at: 870, icon: "wind" }, { at: 1140, icon: "pen" }, { at: 1200, icon: "wind" }]);
     expect(diaryOf([], "2026-01-15")).toBeNull();
+  });
+  test("Stufen, die nacheinander angetippt werden, sind ein Punkt auf dem Bogen, Getränke zählen einzeln", () => {
+    const rows = [["07:00", { mood: 4 }], ["07:01", { energy: 3 }], ["07:02", { stress: 1 }], ["07:03", { caffeine_mg: 90 }], ["07:04", { caffeine_mg: 80 }], ["17:00", { mood: 3 }]] as const;
+    expect(diaryOf(rows.map(([time, values]) => row(`2026-01-15T${time}:00Z`, values)), "2026-01-15")!.events).toEqual([{ at: 480, icon: "pen" }, { at: 483, icon: "drop" }, { at: 484, icon: "drop" }, { at: 1080, icon: "pen" }]);
+  });
+  test("In einem Satz steht, was eingetragen ist, nicht wie oft", () => {
+    const of = (...rows: DiaryRow[]) => entered(diaryOf(rows, "2026-01-15")!);
+    expect(of(row("2026-01-15T07:00:00Z", { mood: 4 }))).toBe("Stimmung eingetragen");
+    expect(of(row("2026-01-15T07:00:00Z", { mood: 4 }), row("2026-01-15T08:00:00Z", { caffeine_mg: 90 }), row("2026-01-15T09:00:00Z", { caffeine_mg: 80 }))).toBe("Stimmung und Koffein eingetragen");
+    expect(of(row("2026-01-15T07:00:00Z"))).toBe("Im Tagebuch steht schon etwas");
   });
   test("Zeilen nennen nur, was eingetragen ist", () => {
     const rows = [row("2026-01-15T07:00:00Z", { mood: 4, caffeine_mg: 90, alcohol_drinks: 1.5 }), row("2026-01-15T09:00:00Z", { meditation_minutes: 1 })];

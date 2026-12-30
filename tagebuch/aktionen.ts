@@ -1,17 +1,17 @@
 "use server";
 
-import { refresh, revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { refresh } from "next/cache";
 import { explain } from "../konto/fehler";
 import { getAuthClient, requirePerson } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import { getDay, getFields } from "./daten";
-import { type Write, changes, parseInput } from "./eingabe";
+import { type Input, type Write, changes, parseInput } from "./eingabe";
 import { type Draft, type Field, MAX_FIELDS, isId, parseEntry, parseField } from "./eintrag";
 
-const GONE = "Den Eintrag gibt es nicht mehr.";
 /** So meldet Postgres eine Kennung, die es schon gibt: Dieselbe Eingabe kam ein zweites Mal. */
 const DUPLICATE = "23505";
+/** So meldet Postgres Werte, die eine Regel der Tabelle verletzen, etwa eine Zeile ohne jede Angabe. */
+const REFUSED = "23514";
 
 type Result = { error: string } | { done: true };
 
@@ -27,20 +27,33 @@ export async function record(owner: string, raw: unknown): Promise<Recorded> {
     if ((await requirePerson()).id !== owner) return { error: "Hier ist inzwischen ein anderes Konto angemeldet. Was noch nicht gespeichert war, ist verworfen.", final: "all" };
     const parsed = parseInput(raw, (raw as { kind?: unknown } | null)?.kind === "field" ? await getFields() : [], new Date());
     if ("error" in parsed) return { ...parsed, final: "input" };
-    const writes = changes(await getDay(parsed.input.day), parsed.input);
-    if ("error" in writes) return { ...writes, final: "input" };
-    for (const write of writes) {
-      const { data, error } = await save(write);
+    let failed = await write(parsed.input);
+    // Zwei Geräte haben zugleich aus derselben Zeile das Vorletzte entfernt. Mit dem neuen Stand gerechnet geht es.
+    if (failed && "code" in failed && failed.changed && failed.code === REFUSED) failed = await write(parsed.input);
+    if (failed && "code" in failed) {
+      const { error } = explain("Tagebuch", failed);
       // Lehnt die Datenbank den Wert selbst ab, hilft kein weiterer Versuch. Sonst hielte er alles Folgende auf.
-      if (error && error.code !== DUPLICATE) return { ...explain("Tagebuch", error), ...(/^2[23]/.test(error.code) && { final: "input" }) };
-      // Ein anderes Gerät hat die Zeile gerade entfernt. Der nächste Versuch rechnet mit dem neuen Stand.
-      if ("update" in write && data?.length === 0) return explain("Tagebuch", { code: "Zeile fehlt" });
+      return /^2[23]/.test(failed.code) ? { error: "Das lässt sich so nicht speichern.", final: "input" } : { error };
     }
+    if (failed) return { ...failed, final: "input" };
   } catch (error) {
     return explain("Tagebuch", error);
   }
   refresh();
   return { done: true, savedAt: Date.now() };
+}
+
+/** Rechnet mit dem Stand der Datenbank und schreibt das Ergebnis. Gibt zurück, was dagegen sprach. */
+async function write(input: Input): Promise<{ code: string; /** Es ging um eine vorhandene Zeile. */ changed: boolean } | { error: string } | undefined> {
+  const writes = changes(await getDay(input.day), input, Date.now());
+  if ("error" in writes) return writes;
+  for (const one of writes) {
+    const changed = "update" in one;
+    const { data, error } = await save(one);
+    if (error && error.code !== DUPLICATE) return { code: error.code, changed };
+    // Ein anderes Gerät hat die Zeile gerade entfernt. Der nächste Versuch rechnet mit dem neuen Stand.
+    if (changed && data?.length === 0) return { code: "Zeile fehlt", changed };
+  }
 }
 
 async function save(write: Write) {
@@ -50,24 +63,8 @@ async function save(write: Write) {
   return answerInTime(Promise.resolve(entries.update(write.values).eq("id", write.update).select("id")));
 }
 
-export async function createEntry(draft: Draft): Promise<Result> {
-  try {
-    await requirePerson();
-    const parsed = parseEntry(draft, await getFields(), new Date());
-    if ("error" in parsed) return parsed;
-    const supabase = await getAuthClient();
-    const { error } = await answerInTime(Promise.resolve(supabase.from("entries").insert(parsed.entry)));
-    if (error?.code === DUPLICATE) return await update(parsed.entry);
-    if (error) return explain("Tagebuch", error);
-  } catch (error) {
-    return explain("Tagebuch", error);
-  }
-  refresh();
-  return { done: true };
-}
-
 /**
- * Ergebnis des Timers. Er sendet auch von selbst, deshalb gelten zwei Regeln mehr als beim Formular:
+ * Ergebnis des Timers. Er sendet auch von selbst, deshalb gelten zwei Regeln:
  * Einen vorhandenen Eintrag ändert er nie, und er schreibt nur in das Konto, in dem die Übung begann.
  */
 export async function saveExercise(owner: string, draft: Draft): Promise<Result> {
@@ -86,44 +83,6 @@ export async function saveExercise(owner: string, draft: Draft): Promise<Result>
   }
   refresh();
   return { done: true };
-}
-
-export async function changeEntry(draft: Draft): Promise<Result> {
-  try {
-    await requirePerson();
-    const parsed = parseEntry(draft, await getFields(), new Date());
-    if ("error" in parsed) return parsed;
-    const result = await update(parsed.entry);
-    if ("error" in result) return result;
-  } catch (error) {
-    return explain("Tagebuch", error);
-  }
-  revalidatePath("/tagebuch");
-  redirect("/tagebuch");
-}
-
-async function update({ id, ...values }: { id: string }): Promise<Result> {
-  const supabase = await getAuthClient();
-  const { data, error } = await answerInTime(Promise.resolve(supabase.from("entries").update(values).eq("id", id).select("id")));
-  if (error) return explain("Tagebuch", error);
-  if (data.length === 0) return { error: GONE };
-  refresh();
-  return { done: true };
-}
-
-export async function deleteEntry(id: string): Promise<Result> {
-  try {
-    await requirePerson();
-    if (!isId(id)) return { error: GONE };
-    const supabase = await getAuthClient();
-    // Ist der Eintrag schon weg, etwa nach doppeltem Senden, ist das Ziel auch erreicht.
-    const { error } = await answerInTime(Promise.resolve(supabase.from("entries").delete().eq("id", id).select("id")));
-    if (error) return explain("Tagebuch", error);
-  } catch (error) {
-    return explain("Tagebuch", error);
-  }
-  revalidatePath("/tagebuch");
-  redirect("/tagebuch");
 }
 
 export async function addField(input: Pick<Field, "id" | "name" | "type">): Promise<Result> {

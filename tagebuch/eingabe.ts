@@ -1,7 +1,7 @@
 import { localDay } from "../diagramme/zeitraum";
 import { type Entry, type Field, Invalid, MAX_NAME, MAX_NOTE, clean, isId, numberIn, rating, scales } from "./eintrag";
 import { type Item, type Scale, dayOf, inOrder } from "./tag";
-import { isTimeZone, localTime, toInstant } from "./zeit";
+import { isDay, isTimeZone, localTime, toInstant } from "./zeit";
 
 type What = Item["what"];
 /** Was jemand im Tagebuch tut. `target` ist die Zeile, in der das Getränk oder die Übung steht. */
@@ -23,6 +23,7 @@ export type Write = { insert: Entry } | { update: string; values: Partial<Entry>
 
 const TEN_MINUTES = 10 * 60_000;
 const TOLERANCE = 5 * 60_000;
+const EARLIEST = Date.parse("2000-01-01T00:00:00Z");
 export const GONE = "Den Eintrag gibt es nicht mehr.";
 const RELOAD = "Lade die Seite neu und versuch es noch einmal.";
 
@@ -90,6 +91,10 @@ function changeIn(raw: Record<string, unknown>, fields: Field[]): Change {
   }
 }
 
+/** Trägt etwas Neues ein, statt nur Vorhandenes zu berichtigen oder zu entfernen. */
+const addsTo = (change: Change) =>
+  change.kind === "add" || (change.kind === "total" && change.amount !== null) || (change.kind === "note" && change.text !== "") || ((change.kind === "rate" || change.kind === "field") && change.value !== null);
+
 /** Prüft eine Eingabe, im Browser vor dem Senden und auf dem Server noch einmal. Nur Bekanntes kommt durch. */
 export function parseInput(raw: unknown, fields: Field[], now: Date): { error: string } | { input: Input } {
   const { id, day, at, timeZone, ...rest } = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
@@ -97,12 +102,15 @@ export function parseInput(raw: unknown, fields: Field[], now: Date): { error: s
     if (!isTimeZone(timeZone)) throw new Invalid(timeZone === undefined ? RELOAD : "Die Zeitzone ist unbekannt.");
     const instant = typeof at === "string" ? new Date(at) : null;
     if (!instant || Number.isNaN(instant.getTime())) throw new Invalid(RELOAD);
-    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !toInstant(`${day}T12:00`, "UTC")) throw new Invalid(RELOAD);
-    // Vor 2000 nimmt die Datenbank nichts an.
-    if (day < "2000-01-02") throw new Invalid("Der Tag liegt zu weit zurück.");
+    if (!isDay(day)) throw new Invalid(typeof day === "string" && /^\d{4}-/.test(day) && day < "2000-01-02" ? "Der Tag liegt zu weit zurück." : RELOAD);
+    // Ein Jahr mit weniger oder mehr als vier Ziffern ließe sich unten nicht mit dem Tag vergleichen.
+    if (instant.getTime() < EARLIEST) throw new Invalid(RELOAD);
     if (instant.getTime() > now.getTime() + TOLERANCE) throw new Invalid("Die Uhr deines Geräts geht vor. Stell sie richtig und trag es noch einmal ein.");
-    if (day > localDay(instant, timeZone)) throw new Invalid("Der Tag liegt in der Zukunft.");
-    return { input: { id: idIn(id), day, at: instant.toISOString(), timeZone, ...changeIn(rest, fields) } };
+    const change = changeIn(rest, fields);
+    // Nach einer Reise nach Westen stehen vielleicht schon Einträge von „morgen“ da. Berichtigen und entfernen geht trotzdem.
+    if (day > localDay(instant, timeZone) && addsTo(change)) throw new Invalid("Der Tag liegt in der Zukunft.");
+    if ("target" in change && change.target === id) throw new Invalid(RELOAD);
+    return { input: { id: idIn(id), day, at: instant.toISOString(), timeZone, ...change } };
   } catch (error) {
     if (error instanceof Invalid) return { error: error.message };
     throw error;
@@ -123,15 +131,20 @@ const omit = (custom: Entry["custom"], field: string) => Object.fromEntries(Obje
  * Was eine Eingabe an den Zeilen ändert. Der Server schreibt das Ergebnis, der Browser zeigt damit vorab, was gilt.
  * Die Reihenfolge zählt: Erst wird geschrieben, dann geleert. Bricht es dazwischen ab, geht nichts verloren,
  * und dieselbe Eingabe noch einmal führt ans Ziel.
+ *
+ * `now` ist die Ankunft beim Server. Hat eine Eingabe von heute ohne Internet gewartet, kann ein anderes Gerät inzwischen
+ * Neueres gespeichert haben. Das hat sie nicht gekannt, deshalb fasst sie es nicht an.
  */
-export function changes(all: Entry[], input: Input): Write[] | { error: string } {
-  const rows = inOrder(all.filter((row) => dayOf(row) === input.day));
+export function changes(all: Entry[], input: Input, now = Date.parse(input.at)): Write[] | { error: string } {
   const at = new Date(input.at);
   const live = localDay(at, input.timeZone) === input.day;
+  const late = live && now - at.getTime() > TEN_MINUTES;
+  const whole = inOrder(all.filter((row) => dayOf(row) === input.day));
+  const rows = late ? whole.filter((row) => Date.parse(row.occurred_at) <= at.getTime()) : whole;
   const instant = live ? at : toInstant(`${input.day}T12:00`, input.timeZone)!;
   const create = (values: Partial<Entry>): Write => ({ insert: { ...NOTHING, id: input.id, occurred_at: instant.toISOString(), time_zone: input.timeZone, ...values } });
   // Die Zeile dieser Eingabe steht schon da, nur die Antwort ging verloren.
-  const arrived = rows.some(({ id }) => id === input.id);
+  const arrived = whole.some(({ id }) => id === input.id);
 
   switch (input.kind) {
     case "rate": {
@@ -165,13 +178,13 @@ export function changes(all: Entry[], input: Input): Write[] | { error: string }
       });
     }
     case "amount": {
-      const row = rows.find(({ id }) => id === input.target);
+      const row = whole.find(({ id }) => id === input.target);
       if (!row || row[input.what] === null) return input.amount === null ? [] : { error: GONE };
       if (input.amount === null) return [put(row, without(input.what))];
       return row[input.what] === input.amount ? [] : [put(row, { [input.what]: input.amount })];
     }
     case "time": {
-      const row = rows.find(({ id }) => id === input.target);
+      const row = whole.find(({ id }) => id === input.target);
       if (!row || row[input.what] === null) return arrived ? [] : { error: GONE };
       if (localTime(new Date(row.occurred_at), row.time_zone).slice(11) === input.time) return [];
       const moved = toInstant(`${input.day}T${input.time}`, row.time_zone)!;
@@ -183,7 +196,7 @@ export function changes(all: Entry[], input: Input): Write[] | { error: string }
       return [...(arrived ? [] : [{ insert: own }]), rest];
     }
     case "note": {
-      if (arrived) return [];
+      if (arrived || (late && whole.some(({ note }) => note === input.text))) return [];
       const [last, ...others] = rows.filter((row) => row.note !== null).toReversed();
       if (!input.text) return [last, ...others].flatMap((row) => (row ? [put(row, { note: null })] : []));
       if (!last) return [create({ note: input.text })];

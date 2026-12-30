@@ -9,13 +9,17 @@
   margin-top: 20px;
 }
 
+.diary section .form {
+  margin-top: 0;
+}
+
 .sheet {
   position: relative;
   scroll-margin: 80px 0;
 }
 
 /* Liegt auf dem Blatt, damit beim Speichern nichts verrutscht. */
-.done {
+.sheet .done {
   position: absolute;
   right: 0;
   bottom: 14px;
@@ -35,7 +39,7 @@
   pointer-events: none;
 }
 
-.done:empty {
+.sheet .done:empty {
   padding: 0;
   box-shadow: none;
 }
@@ -161,6 +165,127 @@
   font-size: 0.8125rem;
 }
 
+/* Erscheint nur, wenn sich eine Stufe später am Tag geändert hat. */
+.scale .trail {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  font-size: 0.9375rem;
+}
+
+.trail svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  color: var(--accent-text);
+}
+
+.clock {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Summe des Tages und woraus sie besteht */
+
+.sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.sum p + p {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.free {
+  margin-top: 12px;
+}
+
+.items {
+  margin: 12px 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Name und Menge stehen nebeneinander, solange Platz ist. Uhrzeit und Knopf bleiben immer in ihrer Spalte. */
+.what {
+  display: flex;
+  flex: 1 1 5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-width: 0;
+}
+
+.what > span {
+  flex: 1 1 5rem;
+  min-width: 0;
+}
+
+.items input[type="time"] {
+  flex: none;
+  width: 5.6rem;
+}
+
+.items input {
+  min-height: 44px;
+  padding: 4px 6px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.items .amount input {
+  width: 3.6rem;
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.items button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--label-2);
+  cursor: pointer;
+}
+
+.items button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.items .problem {
+  order: 1;
+  flex: 1 0 100%;
+  text-align: start;
+}
+
 /* Name links, Wert rechts */
 
 .line {
@@ -220,7 +345,7 @@
 }
 
 .card .wide input,
-.card input[type="datetime-local"] {
+.card input[type="date"] {
   width: 100%;
   font-size: 1.0625rem;
   font-weight: 500;
@@ -337,42 +462,12 @@
   resize: none;
 }
 
-.when {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  padding-block: 10px;
-}
-
-.when p,
-.when label {
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-
-.when p span {
-  color: var(--label-2);
-  font-weight: 500;
-}
-
-.when input[type="datetime-local"] {
-  flex: 1 1 14rem;
-}
-
-.remove {
-  display: grid;
-  gap: 12px;
-  margin-top: 14px;
-}
-
 .problem {
   color: var(--bad);
   font-weight: 600;
 }
 
-/* Zeitleiste */
+/* Letzte Tage */
 
 .none {
   color: var(--label-2);
@@ -382,22 +477,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.list h3 {
-  margin: 0;
-  padding: 22px 0 8px;
-  color: var(--label-2);
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.list > li:first-child h3 {
-  padding-top: 4px;
-}
-
-.list > li:not(:has(h3)) {
-  margin-top: 8px;
 }
 
 .entry {
@@ -410,17 +489,20 @@
   background: var(--surface);
 }
 
+.entry + .entry {
+  margin-top: 8px;
+}
+
+.entry h3 {
+  padding-top: 4px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
 .entry > svg {
   width: 60px;
   height: 60px;
   overflow: visible;
-}
-
-.time {
-  padding-top: 4px;
-  font-size: 1.1875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .facts {
@@ -453,25 +535,73 @@
 }
 
 .pages {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 16px;
   margin-top: 12px;
 }
 
-.pages a {
-  display: inline-flex;
+.other {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  color: var(--accent-text);
-  font-weight: 600;
-  text-decoration: none;
+  gap: 8px 14px;
+  margin-top: 28px;
 }
 
-.pages a[aria-disabled="true"] {
-  color: var(--label-2);
+.other label {
+  flex: 1 0 100%;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.other input {
+  flex: 1 1 9rem;
+}
+
+/* Klebt am unteren Rand, solange etwas nicht gespeichert ist, und liegt über der Leiste und ihrem Verlauf. Ganz unten auf der Seite verdeckt es nichts. */
+.waiting {
+  position: sticky;
+  bottom: calc(max(12px, env(safe-area-inset-bottom) - 12px) + 76px);
+  z-index: 11;
+}
+
+.waiting > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--low-soft);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  color: var(--low);
+}
+
+.waiting > [data-bad] {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.waiting > div > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.waiting p {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: 0.9375rem;
+}
+
+.waiting strong {
+  display: block;
+  font-size: 1.0625rem;
+}
+
+@media (min-width: 52rem) {
+  .waiting {
+    bottom: 20px;
+  }
 }
 
 /* Eigene Felder */
@@ -520,6 +650,13 @@
     background: var(--fill);
   }
 
+  /* Am Computer steht neben der Uhrzeit eine kleine Uhr, je nach Sprache auch AM oder PM. Wie viel Platz das braucht, weiß nur der Browser. */
+  .items input[type="time"] {
+    width: auto;
+    min-width: 5.6rem;
+  }
+
+  .items button:hover,
   .entry a:hover {
     background: var(--fill);
   }

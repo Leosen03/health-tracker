@@ -29,6 +29,19 @@ export const dayOf = (entry: Pick<Entry, "occurred_at" | "time_zone">) => localO
 /** Alle Tage mit Einträgen, der neueste zuerst. */
 export const daysOf = (rows: Entry[]) => [...new Set(rows.map(dayOf))].sort().reverse();
 
+/**
+ * Teilt gelesene Zeilen in ganze Tage auf, höchstens `count`, der neueste zuerst. `rows` sind die neuesten zuerst.
+ * `cut`: Es gibt noch mehr Zeilen als diese. Dann fehlt dem ältesten Tag vielleicht etwas, und er kommt erst auf die nächste Seite.
+ * `older` ist der Tag, vor dem die nächste Seite beginnt.
+ */
+export function pageOf(rows: Entry[], { count, cut, before }: { count: number; cut: boolean; before?: string }) {
+  const all = daysOf(rows).filter((day) => before === undefined || day < before);
+  // Ein Tag beginnt irgendwo auf der Welt schon um 10 Uhr UTC am Tag davor.
+  const whole = all.filter((day) => !cut || Date.parse(`${day}T00:00:00Z`) - 14 * 60 * 60_000 >= Date.parse(rows.at(-1)!.occurred_at));
+  const days = (whole.length ? whole : all.slice(0, 1)).slice(0, count);
+  return { rows: rows.filter((row) => days.includes(dayOf(row))), older: cut || all.length > days.length ? days.at(-1) : undefined };
+}
+
 /** Älteste zuerst. Es zählt der Zeitpunkt, denn die Uhrzeit gibt es bei der Zeitumstellung doppelt. */
 export const inOrder = (rows: Entry[]) => [...rows].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at) || (a.id < b.id ? -1 : 1));
 

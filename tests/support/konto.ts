@@ -59,3 +59,22 @@ export async function expectReadable(page: Page, atLeast: number) {
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 }
+
+/** Trägt mit der Anmeldung dieser Person etwas ein, wie ein zweites Gerät. */
+export async function device(request: APIRequestContext, email: string) {
+  const headers = { apikey: "sb_publishable_test" };
+  const session = await (await request.post(`${API}/auth/v1/token?grant_type=password`, { headers, data: { email, password: "richtiges-passwort" } })).json();
+  const post = async (path: string, data: object) => {
+    const answer = await request.post(`${API}/rest/v1/${path}`, { headers: { ...headers, authorization: `Bearer ${session.access_token}` }, data });
+    expect(answer.ok(), await answer.text()).toBe(true);
+  };
+  return {
+    entry: (occurred_at: string, values: object) =>
+      post("entries", { id: crypto.randomUUID(), occurred_at, time_zone: "Europe/Berlin", mood: null, energy: null, stress: null, caffeine_mg: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, custom: {}, ...values }),
+    async habit(name: string, day: string) {
+      const id = crypto.randomUUID();
+      await post("habits", { id, name, symbol: "leaf", weekly_goal: 7 });
+      await post("habit_checks", { habit_id: id, day });
+    },
+  };
+}

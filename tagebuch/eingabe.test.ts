@@ -58,6 +58,28 @@ describe("Stufe", () => {
     expect(moods(after(rows, input(2, "11:58", rate(4))))).toEqual([["13:00", 4]]);
   });
 
+  test("was lange gewartet hat, fasst nichts an, das inzwischen auf einem anderen Gerät dazukam", () => {
+    const arrival = Date.parse(`${DAY}T12:00:00Z`);
+    const late = (rows: Entry[], one: Input) => changes(rows, one, arrival);
+    const rated = [row(1, `${DAY}T07:00:00Z`, { mood: 4 }), row(2, `${DAY}T10:00:00Z`, { mood: 2 })];
+    expect(late(rated, input(9, "09:52", rate(5)))).toEqual([{ insert: row(9, `${DAY}T09:52:00.000Z`, { mood: 5 }) }]);
+    expect(late(rated, input(9, "09:00", rate(null)))).toEqual([{ remove: id(1) }]);
+    const glasses = ["07:00", "10:00", "11:00"].map((time, index) => row(index + 1, `${DAY}T${time}:00Z`, { alcohol_drinks: 1 }));
+    expect(late(glasses, input(9, "07:05", total(0.5)))).toEqual([{ update: id(1), values: { alcohol_drinks: 0.5 } }]);
+    const fields = [row(1, `${DAY}T10:00:00Z`, { custom: { [SAUNA]: true } })];
+    expect(late(fields, input(9, "08:00", { kind: "field", field: SAUNA, value: null }))).toEqual([]);
+    // Kommt die Eingabe gleich an, gilt sie für den ganzen Tag, auch wenn eine Uhr etwas vorgeht.
+    expect(changes(rated, input(9, "09:52", rate(null)), Date.parse(`${DAY}T09:53:00Z`))).toEqual([{ remove: id(1) }, { remove: id(2) }]);
+  });
+
+  test("zwei Notizen, die sich nicht kannten, bleiben beide stehen", () => {
+    const arrival = Date.parse(`${DAY}T12:00:00Z`);
+    const rows = [row(1, `${DAY}T11:00:00Z`, { note: "neuer" })];
+    expect(changes(rows, input(9, "08:00", { kind: "note", text: "älter" }), arrival)).toEqual([{ insert: row(9, `${DAY}T08:00:00.000Z`, { note: "älter" }) }]);
+    // Beim ersten Mal kam sie an, nur die Antwort ging verloren.
+    expect(changes(rows, input(9, "08:00", { kind: "note", text: "neuer" }), arrival)).toEqual([]);
+  });
+
   test("abwählen leert alle Zeilen des Tages und löscht nur die, in denen nichts mehr steht", () => {
     const rows = [row(1, `${DAY}T07:00:00Z`, { mood: 4 }), row(2, `${DAY}T08:00:00Z`, { mood: 3, note: "bleibt" }), row(3, "2026-01-14T08:00:00Z", { mood: 5 })];
     expect(after(rows, input(9, "12:00", rate(null)))).toEqual([row(2, `${DAY}T08:00:00Z`, { note: "bleibt" }), rows[2]]);
@@ -237,6 +259,21 @@ describe("Prüfung", () => {
     ["zu lange Notiz", { kind: "note", text: "x".repeat(2001) }, "Die Notiz ist zu lang. Möglich sind 2000 Zeichen."], ["unbekanntes Feld", { kind: "field", field: id(5), value: 1 }, "Feld gibt es nicht mehr"], ["Zahl statt Ja oder Nein", { kind: "field", field: SAUNA, value: 1 }, "Sauna: Wähl Ja oder Nein."], ["Ja statt Zahl", { kind: "field", field: SCREEN, value: true }, "Bildschirmzeit"],
   ])("abgelehnt: %s", (_, change, message) => {
     expect(parse(change)).toEqual({ error: expect.stringContaining(message) });
+  });
+
+  test("nach einer Reise nach Westen lässt sich am Tag von „morgen“ nichts eintragen, aber entfernen und berichtigen", () => {
+    const tomorrow = { id: id(1), day: "2026-01-16", at: `${DAY}T12:00:00.000Z`, timeZone: "Europe/Berlin" };
+    for (const change of [rate(4), coffee(), total(1), { kind: "note", text: "x" }]) expect(parseInput({ ...tomorrow, ...change }, fields, NOW)).toEqual({ error: "Der Tag liegt in der Zukunft." });
+    for (const change of [rate(null), total(null), { kind: "note", text: "" }, { kind: "field", field: SAUNA, value: null }, { kind: "amount", target: id(2), what: "caffeine_mg", amount: null }, { kind: "time", target: id(2), what: "caffeine_mg", time: "07:00" }])
+      expect(parseInput({ ...tomorrow, ...change }, fields, NOW)).toHaveProperty("input");
+  });
+
+  test("ein Zeitpunkt vor dem Jahr 2000 kommt nicht durch, sonst gälte jeder Tag danach als vergangen", () => {
+    for (const at of ["0999-01-01T00:00:00Z", "-002999-01-01T00:00:00Z"]) expect(parseInput({ id: id(1), day: "8000-05-05", at, timeZone: "Europe/Berlin", ...coffee() }, fields, NOW)).toHaveProperty("error");
+  });
+
+  test("die neue Kennung darf nicht die der Zeile sein, sonst ginge das Getränk beim Umziehen verloren", () => {
+    expect(parseInput({ id: id(1), day: DAY, at: `${DAY}T07:10:00.000Z`, timeZone: "Europe/Berlin", kind: "time", target: id(1), what: "caffeine_mg", time: "07:00" }, fields, NOW)).toHaveProperty("error");
   });
 
   test.each([null, "text", 5, []])("abgelehnt: %j statt einer Eingabe", (raw) => expect(parseInput(raw, fields, NOW)).toEqual({ error: expect.stringContaining("Lade die Seite neu") }));

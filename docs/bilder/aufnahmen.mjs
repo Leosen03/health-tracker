@@ -273,7 +273,7 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   <section class="high"><h2>Gewicht</h2><p>Vom Start bis zum Ziel, mit Prognose</p><img class="scale" src="${shots.scale}"><img src="${shots.line}"></section>
   <section class="wide train"><h2>Training</h2><p>Pläne für Gym und Zuhause. In der Pause steht dein letztes Gewicht schon da.</p><div><img src="${shots.body}"><img src="${shots.rest}"></div></section>
   <section class="wide rings"><div><h2>Gewohnheiten</h2><p>Jeder Haken ist ein Stück, jede Woche ein Ring</p></div><img src="${shots.rings}"></section>
-  <section class="wide diary"><h2>Tagebuch</h2><p>Jeder Eintrag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress.</p><img src="${shots.drops}"></section>
+  <section class="wide diary"><h2>Tagebuch</h2><p>Jeder Tag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress.</p><img src="${shots.drops}"></section>
   <section class="wide diary"><h2>Ernährung</h2><p>Was du isst und trinkst, füllt die Scheibe deines Tages.</p><img src="${shots.food}"></section>
   <section class="wide breath"><div><h2>Atemübung</h2><p>Ruhige Minuten, die danach im Tagebuch stehen</p></div><img src="${shots.breath}"></section>
   <section class="wide" style="height:auto"><h2>Kommt von selbst</h2><div class="steps">

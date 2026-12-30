@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Entry, Field } from "./eintrag";
-import { dayOf, daysOf, describeDay, stateOf } from "./tag";
+import { dayOf, daysOf, describeDay, pageOf, stateOf } from "./tag";
 
 // Erfundene Einträge. Im Januar liegt Berlin eine Stunde vor UTC.
 const DAY = "2026-01-15";
@@ -13,6 +13,32 @@ const row = (occurred_at: string, values: Partial<Entry> = {}): Entry => ({
   mood: null, energy: null, stress: null, caffeine_mg: null, drink: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, custom: {}, ...values,
 });
 const steps = (rows: Entry[], day = DAY) => stateOf(rows, day).ratings.mood.map(({ time, value }) => [time, value]);
+
+describe("Seiten mit letzten Tagen", () => {
+  const days = (page: ReturnType<typeof pageOf>) => daysOf(page.rows);
+  const rows = ["2026-01-15T08:00:00Z", "2026-01-14T20:00:00Z", "2026-01-14T08:00:00Z", "2026-01-13T20:00:00Z"].map((at) => row(at, { mood: 3 }));
+
+  test("passt alles, gibt es keine weitere Seite", () => {
+    expect(pageOf(rows, { count: 3, cut: false })).toEqual({ rows, older: undefined });
+    expect(pageOf([], { count: 3, cut: false })).toEqual({ rows: [], older: undefined });
+  });
+
+  test("die nächste Seite beginnt vor dem ältesten gezeigten Tag, und kein Tag fehlt oder kommt doppelt", () => {
+    const first = pageOf(rows, { count: 2, cut: false });
+    expect([days(first), first.older]).toEqual([["2026-01-15", "2026-01-14"], "2026-01-14"]);
+    const second = pageOf(rows, { count: 2, cut: false, before: first.older });
+    expect([days(second), second.older]).toEqual([["2026-01-13"], undefined]);
+  });
+
+  test("ein Tag, von dem vielleicht Zeilen fehlen, kommt erst auf die nächste Seite", () => {
+    const page = pageOf(rows, { count: 3, cut: true });
+    expect([days(page), page.older]).toEqual([["2026-01-15"], "2026-01-15"]);
+  });
+
+  test("hat ein Tag mehr Zeilen, als auf einmal gelesen werden, geht es trotzdem weiter", () => {
+    expect(pageOf(rows.slice(0, 1), { count: 3, cut: true })).toEqual({ rows: rows.slice(0, 1), older: "2026-01-15" });
+  });
+});
 
 describe("Stufen", () => {
   test("es gilt der letzte Wert, davor steht der Verlauf, egal in welcher Reihenfolge die Zeilen kommen", () => {

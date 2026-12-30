@@ -39,7 +39,6 @@ export type DiaryRow = Omit<Entry, "id" | "drink" | "note" | "custom">;
 export type DiaryEvent = { at: number; icon: "drop" | "wind" | "pen" };
 type Last = { value: number; time: string };
 export type Diary = {
-  count: number;
   mood: Last | null;
   energy: Last | null;
   stress: Last | null;
@@ -67,14 +66,15 @@ export function diaryOf(rows: DiaryRow[], day: string): Diary | null {
   };
   const [caffeine, cup] = [sum("caffeine_mg"), own.findLast((row) => row.caffeine_mg)];
   return {
-    count: own.length,
     mood: last("mood"),
     energy: last("energy"),
     stress: last("stress"),
     caffeine: caffeine === null ? null : { total: caffeine, ...(cup && { last: clockText(cup.at) }) },
     alcohol: sum("alcohol_drinks"),
     pause: sum("breathing_minutes", "meditation_minutes"),
-    events: own.map((row) => ({ at: row.at, icon: row.breathing_minutes || row.meditation_minutes ? "wind" : row.caffeine_mg ? "drop" : "pen" })),
+    // Das Tagebuch schreibt für jede Stufe eine eigene Zeile. Kurz nacheinander angetippt sind sie ein Punkt.
+    events: own.map((row): DiaryEvent => ({ at: row.at, icon: row.breathing_minutes || row.meditation_minutes ? "wind" : row.caffeine_mg ? "drop" : "pen" }))
+      .filter(({ at, icon }, index, all) => icon !== "pen" || all[index - 1]?.icon !== "pen" || at - all[index - 1]!.at > 10),
   };
 }
 
@@ -94,4 +94,11 @@ export function diaryRows({ mood, energy, stress, caffeine, alcohol, pause }: Di
   if (alcohol !== null) rows.push({ name: "Alkohol", value: `${number(alcohol)} ${alcohol === 1 ? "Getränk" : "Getränke"}`, badge: { icon: "flask", color: "#a046b8" } });
   if (pause) rows.push({ name: "Atmen und Meditation", value: `${number(pause)} Min.`, badge: { icon: "wind", color: "#0a7f8c" } });
   return rows;
+}
+
+/** Was eingetragen ist, in einem Satz. Notizen und eigene Felder kennt der Bericht nicht. */
+export function entered(diary: Diary): string {
+  // „Alkohol und Atmen und Meditation“ liest sich wie drei Dinge.
+  const names = diaryRows(diary).map(({ name }) => name.replace(" und ", "/"));
+  return names.length ? `${new Intl.ListFormat("de-DE").format(names)} eingetragen` : "Im Tagebuch steht schon etwas";
 }

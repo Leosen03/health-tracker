@@ -149,10 +149,23 @@ test("eigene Felder prüft der Server gegen die eigenen", async () => {
 
 test("was die Datenbank ablehnt, hält die Folgenden nicht auf. Eine Störung lohnt einen neuen Versuch", async () => {
   state.fail = { method: "POST", code: "23514" };
-  expect(await send(1, "07:10", espresso)).toEqual({ ...FAILED, final: "input" });
+  expect(await send(1, "07:10", espresso)).toEqual({ error: "Das lässt sich so nicht speichern.", final: "input" });
   state.fail = { method: "GET" };
   expect(await send(1, "07:10", espresso)).toEqual(FAILED);
   expect(refresh).not.toHaveBeenCalled();
+});
+
+test("leeren zwei Geräte zugleich dieselbe Zeile, geht keine der beiden Eingaben verloren", async () => {
+  await state.db.query("insert into public.entries (id, person_id, occurred_at, time_zone, mood, caffeine_mg) values ($1, $2, $3, 'Europe/Berlin', 4, 90)", [id(1), PERSON_A, `${DAY}T07:00:00Z`]);
+  expect(await Promise.all([send(2, "11:59", rate(null)), send(3, "11:59", { kind: "amount", target: id(1), what: "caffeine_mg", amount: null })])).toEqual([DONE, DONE]);
+  expect(await rows()).toEqual([foreign]);
+});
+
+test("was lange gewartet hat, verdrängt keinen späteren Wert", async () => {
+  await send(1, "10:00", rate(2));
+  await send(2, "09:52", rate(5));
+  await send(3, "09:55", rate(null));
+  expect(await rows()).toEqual([own(1, "10:00", { mood: 2 }), foreign]);
 });
 
 test("ohne Anmeldung geht es zur Anmeldung", async () => {
@@ -164,6 +177,6 @@ test("ohne Anmeldung geht es zur Anmeldung", async () => {
 test("ein Tag am Rand der Zeitzonen wird ganz gelesen", async () => {
   // Auf Kiritimati (UTC+14) beginnt der 15. schon am 14. um 10 Uhr UTC, auf den Baker-Inseln (UTC−12) endet er am 16. um 12 Uhr UTC.
   await state.db.query("insert into public.entries (id, person_id, occurred_at, time_zone, mood) values ($1, $3, '2026-01-14T10:00:00Z', 'Pacific/Kiritimati', 1), ($2, $3, '2026-01-16T11:59:59Z', 'Etc/GMT+12', 2)", [id(1), id(2), PERSON_A]);
-  expect(await send(3, "09:00", rate(null))).toEqual(DONE);
+  expect(await send(3, "12:00", rate(null))).toEqual(DONE);
   expect(await rows("id")).toEqual([{ id: id(500) }]);
 });
