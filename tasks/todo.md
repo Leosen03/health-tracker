@@ -6,6 +6,8 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
+**Umfang, 30.12.2026:** Gebaut wird vorerst nur bis Stufe 6. Die Stufen 7 bis 9 sind zurückgestellt, von beiden entschieden. Vielleicht greifen wir sie in zwei bis drei Monaten wieder auf. Bis beide sie freigeben, fängt niemand eine Aufgabe daraus an.
+
 **Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6, 1.1, 1.2 und 1.13 sind seit dem 25.12.2026 ebenfalls erledigt, 6.6 seit dem 27.12.2026. Gebaut, aber noch nicht abgenommen sind 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3, 5.4, 6.1, 6.3, 6.7, 6.8 und 6.9. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 1.11, sobald die Uhr da ist. 6.1 und 6.3 sind vorgezogen und gebaut, Justin holt den eigenen Angriffstest (6.2) nach.
 
 ## Stufe 0: Techniktest
@@ -295,7 +297,6 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Stand 30.12.2026: Zurück-Links, Hinweise, README und Entscheidungen sind angepasst.
 - [x] **Block A geprüft**, online
   - Stand 30.12.2026: `pruefer` fand nichts Kritisches, seine Funde sind behoben. Offen sind der Test auf dem iPhone und Justins Blick darauf.
-  - Beim Zusammenführen klären: In `CLAUDE.md` steht noch der Ordner `labor`. Die Datei ändern wir nur gemeinsam.
 
 **Block B: Tagebuch**
 
@@ -360,13 +361,14 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
 - **Leandro, PC:** Sicherung neu einrichten (`docs/sicherung.md`, Schritt 2).
 - **Leandro entscheidet:** An einem Tag ohne Einträge zeigt der Kalorientracker „0“, die Woche darüber „–“.
 - **Justin:** die neuen Felder in `contracts/` (`drink`, `meal`, `minutes`, `vegetarian`) und die Änderungen in `ui`, `training` und `gewicht`.
-- **Beide:** In `CLAUDE.md` steht noch der Ordner `labor`.
 
 **Fertig, wenn:** Alle Punkte unter „Fertig, wenn“ in `SPEC-neuer-aufbau.md` sind erfüllt.
 
 ## Stufe 7: Claude als Coach
 
 Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
+
+**Zurückgestellt, 30.12.2026:** Vorerst bauen wir nur bis Stufe 6.
 
 **Vor Beginn klären:** Leandro nutzt den Coach vorerst nicht. Bauen wir ihn trotzdem, bleibt er für jeden aus, bis er ihn selbst einschaltet.
 
@@ -384,7 +386,7 @@ Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
 
 Werte vergleichen und Gesundheitsdaten ordnen.
 
-**Zurückgestellt, 30.12.2026:** Zusammenhänge (8.1, 8.3) und Gesundheitsakte (8.4 bis 8.6) bleiben geplant, werden aber vorerst nicht gebaut. Der Bereich „Labor“ ist aus der App entfernt. Wo die Module später stehen, klären wir vor dem Bau. Experimente (8.2) brauchen 8.1 und warten deshalb mit. Ob sie bleiben, ist noch nicht entschieden.
+**Zurückgestellt, 30.12.2026:** Vorerst bauen wir nur bis Stufe 6. Die ganze Stufe wartet, auch die Experimente (8.2). Der Bereich „Labor“ ist aus der App entfernt. Wo die Module später stehen und ob die Experimente bleiben, klären wir vor dem Bau.
 
 - [ ] **8.1 · Justin · Zusammenhänge.** Zwei Werte vergleichen, immer mit Zahl der Tage. Hinweis statt Beweis. *Braucht: 7.4*
 - [ ] **8.2 · Justin · Experimente.** Zeitraum mit und ohne Änderung vergleichen. *Braucht: 8.1*
@@ -401,6 +403,8 @@ Werte vergleichen und Gesundheitsdaten ordnen.
 ## Stufe 9: Ausbau
 
 Rückblicke, Erfolge und Widgets für den Home-Bildschirm.
+
+**Zurückgestellt, 30.12.2026:** Vorerst bauen wir nur bis Stufe 6.
 
 - [ ] **9.1 · Justin · Jahresrückblick.** Rekorde, Entwicklung und schönste Trainings. *Braucht: 8.2*
 - [ ] **9.2 · Leandro · Erfolge.** Abzeichen für Serien, Ziele und Rekorde. *Braucht: 8.6*

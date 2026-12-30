@@ -5,6 +5,8 @@
 **Geplante Änderung:** [Freunde und Gruppen statt „für zwei“](SPEC-freunde-gruppen.md), von Leandro freigegeben am 27.12.2026, Justins Freigabe steht aus.
 **Umgesetzt am 30.12.2026:** [Neuer Aufbau der App](SPEC-neuer-aufbau.md), von Leandro freigegeben. Justins Freigabe und der Test auf dem iPhone stehen aus.
 
+**Umfang, 30.12.2026:** Gebaut wird vorerst nur bis Stufe 6. Die Stufen 7 bis 9 sind zurückgestellt, von beiden entschieden. Vielleicht greifen wir sie in zwei bis drei Monaten wieder auf.
+
 ## Ziel
 
 Unsere Uhren sammeln viele Zahlen. Die App erklärt, was sie bedeuten, und verbindet sie mit Training, Essen und Alltag.
@@ -37,7 +39,7 @@ Die Daten kommen zeitversetzt, meist einmal am Morgen.
 | Training | Pläne, Sätze, Läufe, Summen für Woche, Monat und Jahr, Bestleistungen, Belastung | 4 |
 | Ernährung | Barcode-Scan, Makros und Kalorien je Mahlzeit, Wasser, Rezepte mit Foto | 5 |
 | Freunde und Gruppen | Vergleich in Gruppen, Challenges, geteilte Pläne | 6 |
-| Coach | Claude beantwortet Fragen zu den eigenen Daten | 7 |
+| Coach | Claude beantwortet Fragen zu den eigenen Daten. Vorerst zurückgestellt (30.12.2026) | 7 |
 | Zusammenhänge | Zwei Werte nebeneinander, eigene Experimente. Vorerst zurückgestellt, einen Bereich „Labor“ gibt es nicht mehr (30.12.2026) | 8 |
 | Gesundheitsakte | Blutwerte, Medikamente, PDF für den Arzt. Vorerst zurückgestellt (30.12.2026) | 8 |
 

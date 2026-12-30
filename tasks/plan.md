@@ -4,6 +4,8 @@
 **Umbau von Stufe 6:** [Freunde und Gruppen](plan-freunde-gruppen.md), von Leandro freigegeben am 27.12.2026, Justins Freigabe steht aus.
 **Umbau der Navigation:** [Neuer Aufbau der App](plan-neuer-aufbau.md), von Leandro freigegeben am 30.12.2026, Justins Freigabe steht aus.
 
+**Umfang, 30.12.2026:** Vorerst nur bis Stufe 6, die Stufen 7 bis 9 sind zurückgestellt.
+
 ## Stufen
 
 Jede Stufe endet mit einer Prüfung. Erst wenn sie bestanden ist, beginnt die nächste. Nur 4 und 5 laufen gleichzeitig.
@@ -16,9 +18,9 @@ Jede Stufe endet mit einer Prüfung. Erst wenn sie bestanden ist, beginnt die n�
 | 3 Tagebuch, Gewohnheiten | Ziele, Morgenbericht | Eingabe, Mitteilungen |
 | 4 Training / 5 Ernährung | Pläne, Sätze, Fortschritt | Barcode, Makros, Rezepte |
 | 6 Freunde und Gruppen | Angriffstest, Challenges | Freunde, Gruppen, Vergleich |
-| 7 Coach | Anweisungen, Kontrollfragen | Connector, Schalter |
+| 7 Coach (zurückgestellt, 30.12.2026) | Anweisungen, Kontrollfragen | Connector, Schalter |
 | 8 Zusammenhänge, Gesundheitsakte (zurückgestellt, 30.12.2026) | Zusammenhänge, Experimente | Blutwerte, PDF für den Arzt |
-| 9 Ausbau | Jahresrückblick, Widgets | Erfolge, Daten für Widgets |
+| 9 Ausbau (zurückgestellt, 30.12.2026) | Jahresrückblick, Widgets | Erfolge, Daten für Widgets |
 
 **Stand 22.12.2026:** Stufe 0 läuft, 0.1, 0.2, 0.3, 0.5 und 0.7 sind erledigt. Den Fortschritt jeder Stufe zeigt das [README](../README.md).
 
