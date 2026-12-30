@@ -10,8 +10,9 @@ import { type Waiting, add, deliver, parseWaiting, remove } from "./warteschlang
 /**
  * Trainings, die noch auf dem Gerät warten. Sie gehen von selbst raus, sobald es geht.
  * Mit `saved`, den Kennungen vom Server, bleibt ein gesendetes dabei, bis die Seite es wirklich kennt. Sonst fehlte es dazwischen kurz.
+ * Dazu gehören auch die aus der Liste: Die Summen kennen nur den gezeigten Zeitraum.
  */
-export function useOutbox(person: string, saved?: string[]) {
+export function useOutbox(person: string, saved?: string[] | null) {
   const [sent, setSent] = useState<Workout[]>([]);
   // Einmal angekommen, gilt nur noch der Server. Sonst stünde ein danach gelöschtes wieder da.
   if (saved && sent.some(({ id }) => saved.includes(id))) setSent(sent.filter(({ id }) => !saved.includes(id)));
