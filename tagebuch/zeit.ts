@@ -3,8 +3,13 @@ const formats = new Map<string, Intl.DateTimeFormat>();
 
 /** Uhrzeit an einem Ort als „2026-01-15T08:05“, so wie das Eingabefeld sie braucht. */
 export function localTime(instant: Date, timeZone: string) {
-  const format = formats.get(timeZone) ?? new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone });
-  formats.set(timeZone, format);
+  let format = formats.get(timeZone);
+  if (!format) {
+    // Auf dem Server käme sonst mit jeder Schreibweise einer Zeitzone einer dazu, ohne Ende.
+    if (formats.size >= 100) formats.clear();
+    format = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone });
+    formats.set(timeZone, format);
+  }
   return format.format(instant).replace(" ", "T");
 }
 

@@ -50,7 +50,7 @@ async function fakePush(page: Page, { permission = "default", answer = "granted"
     });
     Object.defineProperty(navigator, "serviceWorker", {
       configurable: true,
-      value: { ready: Promise.resolve(registration), getRegistration: async () => registration, register: async () => registration },
+      value: { addEventListener() {}, removeEventListener() {}, ready: Promise.resolve(registration), getRegistration: async () => registration, register: async () => registration },
     });
   }, { permission, answer, supported });
 }

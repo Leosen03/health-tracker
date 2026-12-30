@@ -51,6 +51,68 @@ test("ohne Internet führt kein Link und kein Knopf von der Seite weg, solange e
   await expect(page.getByLabel("Notiz")).toHaveValue("noch offen");
 });
 
+test("ein Lauf lässt sich ohne Internet auch eintragen, während im Tagebuch noch etwas wartet", async ({ page, context, request }) => {
+  const email = await openDiary(page);
+  await setBroken(request, email, "entries");
+  await coffee(page);
+  await expect(unsaved(page)).toBeVisible();
+  await area(page, "Training").click();
+  await expect(page).toHaveURL("/eintragen/training");
+  await expect(page.getByRole("button", { name: "Lauf eintragen" })).toBeVisible();
+  await expect(page.getByText("Lädt")).toHaveCount(0);
+  // Erst wenn die Figur gemalt ist, reagieren die Knöpfe.
+  await expect(page.locator("canvas[data-drawn]")).toBeVisible();
+  await expect(unsaved(page)).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Lauf eintragen" }).click();
+  const sheet = page.getByRole("dialog", { name: "Lauf eintragen" });
+  await sheet.getByLabel("Wie viele Minuten?").fill("500");
+  await sheet.getByRole("button", { name: "Speichern" }).click();
+  await expect(sheet).toContainText("Gib 5 bis 120 Minuten ein.");
+  await sheet.getByLabel("Wie viele Minuten?").fill("32");
+  await sheet.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Lauf eingetragen.")).toBeVisible();
+});
+
+test("antwortet das Netz gar nicht, sagt ein Link nach kurzer Zeit, warum nichts passiert", async ({ page, context }) => {
+  await openDiary(page);
+  await offline(context, page);
+  // Verbunden, aber alles hängt.
+  await page.route("**/*", () => {});
+  await context.setOffline(false);
+  await area(page, "Heute").click();
+  await expect(page.getByRole("status").getByText("Ohne Internet öffnet sich keine andere Seite")).toBeVisible({ timeout: 8_000 });
+  await expect(page).toHaveURL("/tagebuch");
+  await expect(cups(page)).toHaveCount(1);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("ohne Internet geht auch mit der Zurück-Geste nichts Ungespeichertes verloren", async ({ page, context }) => {
+  await signIn(page);
+  await area(page, "Heute").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  await area(page, "Einträge").click();
+  await expect(page.getByLabel("Notiz")).toBeEnabled();
+  await page.evaluate(() => Object.assign(window, { same: true }));
+  // Jedes Speichern holt die Seiten neu, die vorige liegt danach nicht mehr bereit.
+  await coffee(page);
+  await saved(page);
+  await offline(context, page);
+  await page.evaluate(() => history.back());
+  await expect(page.getByRole("status").getByText("Ohne Internet öffnet sich keine andere Seite")).toBeVisible();
+  await expect(page).toHaveURL("/tagebuch");
+  await expect(cups(page)).toHaveCount(2);
+  expect(await page.evaluate(() => "same" in window)).toBe(true);
+  // Mit Internet führt dieselbe Geste wieder dorthin, wo man vorher war.
+  await context.setOffline(false);
+  await expect(unsaved(page)).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+  await page.goto("/tagebuch");
+  await expect(cups(page)).toHaveCount(2);
+});
+
 test("scheitert nur das Speichern, lässt sich die Seite wechseln, und der Hinweis kommt mit", async ({ page, request }) => {
   const email = await openDiary(page);
   await setBroken(request, email, "entries");
@@ -59,6 +121,10 @@ test("scheitert nur das Speichern, lässt sich die Seite wechseln, und der Hinwe
   await area(page, "Wir").click();
   await expect(page).toHaveURL(/\/wir/);
   await expect(unsaved(page)).toBeInViewport({ ratio: 1 });
+  await page.goBack();
+  await expect(page).toHaveURL("/tagebuch");
+  await expect(cups(page)).toHaveCount(1);
+  await expect(unsaved(page)).toBeVisible();
   await setBroken(request, email, false);
   await page.getByRole("button", { name: "Noch einmal versuchen" }).click();
   await expect(unsaved(page)).toHaveCount(0);

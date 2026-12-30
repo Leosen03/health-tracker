@@ -10,3 +10,16 @@ test("legt je Zeitzone nur einen Formatierer an, denn das ist teuer und passiert
   expect(create).toHaveBeenCalledTimes(2);
   create.mockRestore();
 });
+
+test("merkt sich auch bei vielen Schreibweisen einer Zeitzone nur begrenzt viele, sonst liefe der Server voll", () => {
+  const set = vi.spyOn(Map.prototype, "set");
+  const letters = "europe/berlin";
+  for (let bits = 0; bits < 250; bits++) {
+    const zone = [...letters].map((letter, index) => ((bits >> index) & 1 ? letter.toUpperCase() : letter)).join("");
+    expect(localTime(new Date(Date.UTC(2026, 0, 15, 7, 5)), zone)).toBe("2026-01-15T08:05");
+  }
+  const formats = set.mock.contexts.find((map) => (map as Map<string, unknown>).has(letters.toUpperCase()) || [...(map as Map<string, unknown>).keys()].some((key) => String(key).toLowerCase() === letters)) as Map<string, unknown>;
+  expect(formats.size).toBeGreaterThan(0);
+  expect(formats.size).toBeLessThanOrEqual(100);
+  set.mockRestore();
+});

@@ -25,8 +25,8 @@ export const { add, wake, resume, dismiss } = queue;
 /** Etwas ist noch nicht gespeichert. */
 export const waits = ({ inputs }: Snapshot = queue.snapshot()) => inputs.some(({ savedAt }) => savedAt === null);
 
-/** Etwas wartet, und es gibt wohl keine Verbindung. Ein Wechsel der Seite scheitert dann, der Browser lädt neu, und der Arbeitsspeicher ist leer. */
-export const stranded = () => waits() && (!navigator.onLine || queue.snapshot().problem === "offline");
+/** Etwas wartet schon länger, vielleicht fehlt die Verbindung. Ein Wechsel der Seite scheitert dann, der Browser lädt neu, und der Arbeitsspeicher ist leer. */
+export const stranded = () => waits() && (!navigator.onLine || queue.snapshot().late);
 
 /** Der Stand für alle Konten. Nur für Angaben, die nichts über den Inhalt verraten. */
 export const useAnyQueue = () => useSyncExternalStore(queue.subscribe, queue.snapshot, () => EMPTY);

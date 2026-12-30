@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import styles from "./ungespeichert.module.css";
@@ -13,6 +13,20 @@ function leaving(event: MouseEvent) {
   if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if (!link.protocol.startsWith("http") || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
   return link.hash && link.href.split("#")[0] === location.href.split("#")[0] ? undefined : link;
+}
+
+/** „Zurück“ und „Vor“. Next.js hört auch darauf, und wer sich zuerst anmeldet, ist zuerst dran. In einem Effekt wäre es zu spät. */
+const traversal: { hold: ((event: PopStateEvent) => void) | null } = { hold: null };
+if (typeof window !== "undefined") window.addEventListener("popstate", (event) => traversal.hold?.(event));
+
+/** Vielleicht scheitert nur das Speichern, oder das Internet ist gerade zurück. */
+async function reachable() {
+  try {
+    await fetch("/icon.svg", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(3000) });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -31,6 +45,14 @@ export function Unsaved({ signedOut }: { signedOut: boolean }) {
     if (!signedOut) resume();
   }, [signedOut]);
 
+  /** Wo wir gerade sind, samt dem, was Next.js sich dazu im Verlauf merkt. */
+  const here = useRef<{ state: unknown; href: string }>(null);
+  usePathname();
+  useSearchParams();
+  useEffect(() => {
+    here.current = { state: history.state, href: location.href };
+  });
+
   useEffect(() => {
     const returned = () => document.visibilityState === "visible" && wake();
     let passing = false;
@@ -38,12 +60,7 @@ export function Unsaved({ signedOut }: { signedOut: boolean }) {
       if (passing || !stranded()) return;
       event.preventDefault();
       event.stopPropagation();
-      try {
-        // Vielleicht scheitert nur das Speichern, oder das Internet ist gerade zurück. Dann geht es ohne Umweg weiter.
-        await fetch("/icon.svg", { method: "HEAD", cache: "no-store" });
-      } catch {
-        return setHeld(true);
-      }
+      if (!(await reachable())) return setHeld(true);
       passing = true;
       again();
       passing = false;
@@ -54,13 +71,29 @@ export function Unsaved({ signedOut }: { signedOut: boolean }) {
     };
     const submit = (event: SubmitEvent) => {
       const { target: form, submitter } = event;
-      if (form instanceof HTMLFormElement && form.method === "get") void hold(event, () => form.requestSubmit(submitter));
+      // Nur ein Formular mit eigener Adresse öffnet eine Seite. Die anderen arbeiten auf der Seite, ein Lauf etwa auch ohne Internet.
+      if (form instanceof HTMLFormElement && form.method === "get" && form.getAttribute("action")?.startsWith("/")) void hold(event, () => form.requestSubmit(submitter));
+    };
+    let returning = false;
+    traversal.hold = async (event) => {
+      const from = here.current;
+      if (returning || !stranded() || !from || from.href.split("#")[0] === location.href.split("#")[0]) {
+        returning = false;
+        return;
+      }
+      // Der Browser steht schon auf der anderen Adresse. Next.js erfährt davon nichts, und unsere kommt wieder obenauf.
+      event.stopImmediatePropagation();
+      history.pushState(from.state, "", from.href);
+      if (!(await reachable())) return setHeld(true);
+      returning = true;
+      history.back();
     };
     window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", returned);
     document.addEventListener("click", click, true);
     document.addEventListener("submit", submit, true);
     return () => {
+      traversal.hold = null;
       window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", returned);
       document.removeEventListener("click", click, true);

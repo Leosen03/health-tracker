@@ -13,6 +13,10 @@
   bottom: max(12px, env(safe-area-inset-bottom));
 }
 
+.waiting:empty {
+  display: none;
+}
+
 .waiting > div {
   display: flex;
   flex-wrap: wrap;
