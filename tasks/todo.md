@@ -309,7 +309,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Prüfen: Morgens Kaffee, mittags Espresso, beide stehen ohne „Speichern“ im selben Tag. Um Mitternacht beginnt bei offener App ein leerer Tag. Ohne Internet steht „Noch nicht gespeichert“ da und verschwindet, sobald es wieder geht. Im Speicher des Browsers liegt nichts.
   - Stand 30.12.2026: gebaut und automatisch getestet, auf dem Branch `l/u3-tagebuch`. Offen: Test auf dem iPhone. Die Bilder im README zeigen noch die alte Seite, sie lohnen sich erst neu, wenn alle Blöcke online sind.
 - [ ] **Block B geprüft**, online
-  - Stand 30.12.2026: `pruefer` hat zweimal geprüft, seine Funde sind behoben. Der wichtigste: Ungespeichertes ging bei Wegen von der Seite still verloren. Offen sind der Test auf dem iPhone, Justins Blick auf `contracts/` und das Veröffentlichen.
+  - Stand 30.12.2026: `pruefer` hat zweimal geprüft, seine Funde sind behoben. Der wichtigste: Ungespeichertes ging bei Wegen von der Seite still verloren. Die letzten Korrekturen (Zurück-Geste, Formulare, Zeitgrenze) hat er nicht mehr gesehen, sie sind nur getestet. Offen sind der Test auf dem iPhone, Justins Blick auf `contracts/` und das Veröffentlichen.
   - Auf dem iPhone besonders prüfen: ohne Internet etwas eintragen und zurückwischen. Und im Feld „Andere Menge in mg“ halb tippen und die App wechseln, daraus darf kein Eintrag werden.
 
 **Block C: Ernährung**

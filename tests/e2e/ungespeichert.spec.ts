@@ -58,10 +58,10 @@ test("ein Lauf lässt sich ohne Internet auch eintragen, während im Tagebuch no
   await expect(unsaved(page)).toBeVisible();
   await area(page, "Training").click();
   await expect(page).toHaveURL("/eintragen/training");
+  await expect(page.getByText("Lädt")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Ansichten" }).getByRole("link", { name: "Läufe" }).click();
   await expect(page.getByRole("button", { name: "Lauf eintragen" })).toBeVisible();
   await expect(page.getByText("Lädt")).toHaveCount(0);
-  // Erst wenn die Figur gemalt ist, reagieren die Knöpfe.
-  await expect(page.locator("canvas[data-drawn]")).toBeVisible();
   await expect(unsaved(page)).toBeVisible();
   await context.setOffline(true);
   await page.getByRole("button", { name: "Lauf eintragen" }).click();
