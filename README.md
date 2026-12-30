@@ -65,9 +65,9 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 |---|---|
 | 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, Wochenbelastung, Laufstrecken |
 | 6&nbsp;·&nbsp;Freunde und Gruppen | Challenges, Pläne und Rezepte teilen |
-| 7&nbsp;·&nbsp;Coach | Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
+| 7&nbsp;·&nbsp;Coach | Vorerst zurückgestellt: Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
 | 8&nbsp;·&nbsp;Zusammenhänge und Akte | Vorerst zurückgestellt: Werte vergleichen, eigene Experimente, Blutwerte, PDF für den Arzt |
-| 9&nbsp;·&nbsp;Ausbau | Jahresrückblick, Abzeichen, Widgets für das iPhone |
+| 9&nbsp;·&nbsp;Ausbau | Vorerst zurückgestellt: Jahresrückblick, Abzeichen, Widgets für das iPhone |
 
 Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles gebaut, es fehlt die Abnahme. Alle [76 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
 
