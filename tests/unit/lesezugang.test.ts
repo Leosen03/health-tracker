@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, shopping_items, health_values, settings, reminders, push_devices, health_requests");
+  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, health_values, settings, reminders, push_devices, health_requests");
   await db.query("insert into read_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", [hash(SENDING_KEY), PERSON_A]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
@@ -102,7 +102,7 @@ test("die Beispielantwort entspricht dem Vertrag, und genau sie kommt bei diesen
   const field = example.diaryFields[0];
   await add("entry_fields", { person_id: PERSON_A, id: field.id, name: field.name, type: field.type, created_at: field.createdAt });
   const entry = example.diaryEntries[0];
-  await add("entries", { person_id: PERSON_A, id: entry.id, occurred_at: entry.occurredAt, time_zone: entry.timeZone, mood: 4, energy: 3, caffeine_mg: 80, meditation_minutes: 10, note: entry.note, custom: entry.custom });
+  await add("entries", { person_id: PERSON_A, id: entry.id, occurred_at: entry.occurredAt, time_zone: entry.timeZone, mood: 4, energy: 3, caffeine_mg: 80, drink: entry.drink, meditation_minutes: 10, note: entry.note, custom: entry.custom });
   const habit = example.habits[0];
   await add("habits", { person_id: PERSON_A, id: habit.id, name: habit.name, weekly_goal: habit.weeklyGoal, created_at: habit.createdAt });
   for (const { habitId, day } of example.habitChecks) await add("habit_checks", { person_id: PERSON_A, habit_id: habitId, day });
@@ -164,7 +164,7 @@ const GIVEN: Record<string, Record<string, [unknown, unknown, name?: string]>> =
   },
   entries: {
     id: [uuid(21), uuid(22)], occurred_at: ["2026-01-15T07:30:00.000Z", "2026-01-14T06:20:00.000Z"], time_zone: ["Europe/Berlin", "Europe/London"],
-    mood: [4, 2], energy: [3, 1], stress: [5, 2], caffeine_mg: [80, 95], alcohol_drinks: [1.5, 2.5], breathing_minutes: [6, 7], meditation_minutes: [10, 12],
+    mood: [4, 2], energy: [3, 1], stress: [5, 2], caffeine_mg: [80, 95], drink: ["Espresso", "Schwarztee"], alcohol_drinks: [1.5, 2.5], breathing_minutes: [6, 7], meditation_minutes: [10, 12],
     note: ["Tagebuch A", "Tagebuch B"],
   },
   habits: {
@@ -210,6 +210,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   groups: allFor("gehört zu den Gruppen und ist kein Messwert", ["id", "name", "metrics", "created_at"]),
   group_members: allFor("gehört zu den Gruppen und ist kein Messwert", ["group_id", "slot", "invited_by", "invited_at", "joined_at"]),
   weight_photos: allFor("Fotos bleiben draußen, entschieden von Leandro am 26.12.2026", ["id", "created_at", "content"]),
+  recipe_photos: allFor("Fotos bleiben draußen, wie die beim Gewicht", ["recipe_id", "id", "created_at", "content"]),
   daily_metrics: { time_zone: "der Tag steht schon fest", updated_at: "nur Technik" },
   sleep_segments: { time_zone: "der Tag des Aufwachens steht schon fest", updated_at: "nur Technik" },
   health_values: { updated_at: "nur Technik" },
@@ -299,12 +300,16 @@ test("auch das Gewicht der Uhr und die Angaben zum Wiegen kommen nur von der eig
 test("Schlüssel, Geräte, Fotos und Technisches verlassen die App nie", async () => {
   const photo = "11111111-1111-4111-8111-111111111111";
   await add("weight_photos", { id: photo, person_id: PERSON_A, content: "fotoinhalt" });
+  const dish = "22222222-2222-4222-8222-222222222222";
+  const recipe = "33333333-3333-4333-8333-333333333333";
+  await add("recipes", { id: recipe, person_id: PERSON_A, name: "Porridge" });
+  await add("recipe_photos", { recipe_id: recipe, id: dish, person_id: PERSON_A, content: "tellerbild" });
   await add("push_devices", { person_id: PERSON_A, endpoint: "https://web.push.apple.com/geraeteadresse" });
   await add("health_requests", { person_id: PERSON_A, metric: "nachgefragt", day: DAY });
   await add("sync_runs", { person_id: PERSON_A, accepted_count: 7654, rejected_count: 0 });
   await addWeight(PERSON_A, 80.4, { details: { photos: { front: photo }, unbekannt: "nichtvorgesehen" } });
   const text = JSON.stringify(await read());
-  for (const secret of [photo, "fotoinhalt", "geraeteadresse", "nachgefragt", "7654", "nichtvorgesehen", PERSON_A, KEY_A, hash(KEY_A), hash(SENDING_KEY)]) expect(text).not.toContain(secret);
+  for (const secret of [photo, "fotoinhalt", dish, "tellerbild", "geraeteadresse", "nachgefragt", "7654", "nichtvorgesehen", PERSON_A, KEY_A, hash(KEY_A), hash(SENDING_KEY)]) expect(text).not.toContain(secret);
 });
 
 test("Umfänge, Messlinien und Einschätzung: Geschätztes steht getrennt vom Gemessenen", async () => {
@@ -596,4 +601,12 @@ test("Störung der Datenbank: allgemeine Antwort, keine Werte im Protokoll", asy
   await expectError(await call(`?from=${DAY}&to=${DAY}`), 500, "INTERNAL_ERROR");
   expect(message + JSON.stringify(log.mock.calls)).not.toMatch(/80\.4|hr_|[0-9a-f]{64}/);
   expect(log).toHaveBeenCalledTimes(2);
+});
+
+test("der Name des Getränks kam in die Funktion, ohne dass ein zweiter Lauf der Datei etwas ändert", async () => {
+  const definition = async () => (await db.query<{ text: string }>("select pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) as text")).rows[0]!.text;
+  const before = await definition();
+  expect(before.split("'drink', drink,")).toHaveLength(2);
+  await db.exec(readFileSync(new URL("../../supabase/migrations/20270119000000_getraenke.sql", import.meta.url), "utf8"));
+  expect(await definition()).toBe(before);
 });

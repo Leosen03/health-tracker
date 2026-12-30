@@ -18,7 +18,7 @@ const PORTIONS = `Gib eine ganze Zahl von 1 bis ${MAX_PORTIONS} ein.`;
 export type Ingredient = { id: string; name: string; amount: number; unit: "g" | "ml"; nutrients: Nutrients };
 /** Freiwillige Angaben. null heißt nicht angegeben, auch bei „Vegetarisch“. Aus den Zutaten schätzt die App nichts. */
 export type RecipeFacts = { meal: Meal | null; minutes: number | null; vegetarian: boolean | null };
-export type Recipe = { id: string; name: string; portions: number; ingredients: Ingredient[] } & RecipeFacts;
+export type Recipe = { id: string; name: string; portions: number; ingredients: Ingredient[]; /** Kennung des Fotos, null heißt keins. */ photo: string | null } & RecipeFacts;
 
 /** Was das Formular je Zutat schickt. Ohne Produkt bleibt die gespeicherte Zutat mit dieser Kennung. Zahlen als getippter Text. */
 export type ItemDraft = { id: string; food?: string; amount: string };

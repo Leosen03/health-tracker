@@ -78,6 +78,11 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, recipe_id: person_id, id: person_id, position: 0, name: "Haferflocken", amount: 80, kcal: 372.5 }),
     change: "name = 'x'",
   },
+  recipe_photos: { // nach recipes, zu einem davon gehört jedes Foto
+    readable: true,
+    row: (person_id) => ({ person_id, recipe_id: person_id, id: person_id, content: "verschlüsselt" }),
+    change: "content = 'x'",
+  },
   shopping_items: {
     readable: true,
     row: (person_id) => ({ person_id, id: person_id, name: "Milch" }),
@@ -252,6 +257,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     push_devices: "DELETE SELECT",
     read_keys: "SELECT",
     recipe_items: "INSERT SELECT",
+    recipe_photos: "INSERT SELECT",
     recipes: "INSERT SELECT",
     reminders: "INSERT SELECT",
     settings: "INSERT SELECT",
@@ -316,6 +322,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "save_ingest", ...server },
     { name: "save_recipe", ...person },
     { name: "save_recipe", ...person }, // dieselbe mit Mahlzeit, Dauer und „Vegetarisch“
+    { name: "save_recipe_photo", ...person },
     { name: "search_people", ...person },
     { name: "set_picture", ...person },
     { name: "set_username", ...person },
@@ -327,7 +334,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
   const { rows } = await db.query(`
     select grantee || ' ' || table_name || ' ' || privilege_type as right, string_agg(column_name, ' ' order by column_name) as columns from information_schema.column_privileges
     where table_schema = 'public' and grantee in ('authenticated', 'anon', 'PUBLIC') and privilege_type <> 'SELECT' group by 1 order by 1`);
-  const entry = "alcohol_drinks breathing_minutes caffeine_mg custom energy";
+  const entry = "alcohol_drinks breathing_minutes caffeine_mg custom drink energy";
   const food = "brand carbohydrates code fat fiber kcal name protein salt saturated_fat sugars unit";
   expect(rows).toEqual([
     { right: "authenticated consents INSERT", columns: "version" },
@@ -351,6 +358,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated read_keys INSERT", columns: "key_hash" },
     { right: "authenticated read_keys UPDATE", columns: "revoked_at" },
     { right: "authenticated recipe_items INSERT", columns: "amount carbohydrates fat fiber id kcal name position protein recipe_id salt saturated_fat sugars unit" },
+    { right: "authenticated recipe_photos INSERT", columns: "content id recipe_id" },
     { right: "authenticated recipes INSERT", columns: "id name portions" },
     { right: "authenticated recipes UPDATE", columns: "meal minutes name portions vegetarian" },
     { right: "authenticated reminders INSERT", columns: "remind_at time_zone" },
@@ -980,6 +988,17 @@ describe("eigene Einträge im Tagebuch", () => {
   const insert = "insert into public.entries (id, occurred_at, time_zone, mood) values ($1, '2026-01-16T07:00:00Z', 'Europe/Berlin', 3)";
   const as = (person: string, sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(person), sql, params);
 
+  test("der Name des Getränks steht beim Herunterladen dabei, fremde Namen nicht, und beim Löschen geht er mit", async () => {
+    await as(PERSON_A, "insert into public.entries (id, occurred_at, time_zone, caffeine_mg, drink) values ($1, '2026-01-16T07:00:00Z', 'Europe/Berlin', 80, 'Espresso')", [NEW_ID]);
+    await db.query("update public.entries set caffeine_mg = 90, drink = 'Kaffee' where person_id = $1", [PERSON_B]);
+    const drinks = async () => ((await as(PERSON_A, "select public.export_my_data() as data")).rows[0] as { data: { entries: Row[] } }).data.entries.map(({ drink }) => drink);
+    expect(await drinks()).toEqual([null, "Espresso"]);
+    await as(PERSON_A, "update public.entries set drink = 'Tee' where caffeine_mg is not null");
+    expect(await drinks()).toEqual([null, "Tee"]);
+    await as(PERSON_A, "select public.delete_my_data()");
+    expect((await db.query("select drink from public.entries")).rows).toEqual([{ drink: "Kaffee" }]);
+  });
+
   test("anlegen: die Person kommt aus der Anmeldung, bei Einträgen und Feldern", async () => {
     await as(PERSON_A, insert, [NEW_ID]);
     await as(PERSON_A, "insert into public.entry_fields (id, name, type) values ($1, 'Sauna', 'boolean')", [NEW_ID]);
@@ -1009,10 +1028,10 @@ describe("eigene Einträge im Tagebuch", () => {
 
   test.each([
     ["Stimmung 0", { mood: 0 }], ["Stimmung 6", { mood: 6 }], ["Energie 6", { energy: 6 }], ["Stress 0", { stress: 0 }],
-    ["Koffein unter 0", { caffeine_mg: -1 }], ["zu viel Koffein", { caffeine_mg: 2001 }], ["Alkohol unter 0", { alcohol_drinks: -1 }], ["zu viel Alkohol", { alcohol_drinks: 51 }],
+    ["Koffein unter 0", { caffeine_mg: -1 }], ["zu viel Koffein", { caffeine_mg: 2001 }], ["Getränk ohne Namen", { drink: "" }], ["zu langer Name des Getränks", { drink: "x".repeat(41) }], ["Alkohol unter 0", { alcohol_drinks: -1 }], ["zu viel Alkohol", { alcohol_drinks: 51 }],
     ["keine Minute geatmet", { breathing_minutes: 0 }], ["zu lange geatmet", { breathing_minutes: 241 }], ["keine Minute meditiert", { meditation_minutes: 0 }], ["zu lange meditiert", { meditation_minutes: 241 }],
     ["leere Notiz", { note: "" }], ["zu lange Notiz", { note: "x".repeat(2001) }], ["eigene Felder als Liste", { custom: "[1]" }], ["zu viele eigene Felder", { custom: JSON.stringify({ x: "x".repeat(5000) }) }],
-    ["ohne jeden Wert", { mood: null, note: null }], ["vor dem Jahr 2000", { occurred_at: "1999-12-31T00:00:00Z" }],
+    ["ohne jeden Wert", { mood: null, note: null }], ["nur der Name eines Getränks", { mood: null, note: null, drink: "Kaffee" }], ["vor dem Jahr 2000", { occurred_at: "1999-12-31T00:00:00Z" }],
   ])("Eintrag wird abgelehnt: %s", async (_, wrong) => {
     await expect(db.query(...insertSql("entries", { ...TABLES.entries!.row(PERSON_A), id: NEW_ID, ...wrong }))).rejects.toThrow("violates check constraint");
   });
@@ -1461,7 +1480,7 @@ describe("Rezepte und Einkaufsliste", () => {
   });
 
   test("Grenzwerte sind erlaubt", async () => {
-    await db.exec("truncate public.recipes, public.recipe_items, public.shopping_items");
+    await db.exec("truncate public.recipes, public.recipe_items, public.recipe_photos, public.shopping_items");
     await wrong("recipes", { portions: 50, name: "ü".repeat(100) });
     await db.query(...insertSql("recipe_items", { ...TABLES.recipe_items!.row(PERSON_A), recipe_id: RECIPE, position: 39, amount: 5000, unit: "ml", kcal: 900 }));
     await wrong("shopping_items", { amount: 99999.9, unit: "ml" });
@@ -1787,6 +1806,7 @@ describe("Konto löschen", () => {
       request_friend: [`'${id}'`, "no_name"],
       save_recipe: [`'${ALONE}', 'Suppe', 2, '${item}'`, "42501"], // abgelehnt von der Zugriffsregel
       "save_recipe mit Angaben": [`'${ALONE}', 'Suppe', 2, '${item}', 'lunch', 20, true`, "42501"],
+      save_recipe_photo: [`'${PERSON_B}', '${ALONE}', 'neu'`, false],
       search_people: ["'per'", []],
       set_picture: [`'${ALONE}', 'neu'`, false],
       set_username: ["'neu'", "23502"], // abgelehnt, weil die Person fehlt

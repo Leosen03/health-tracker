@@ -1,5 +1,5 @@
 import { type APIRequestContext, type Locator, type Page, expect, test } from "@playwright/test";
-import { expectReadable, problem, signIn } from "../support/konto";
+import { expectReadable, gotoAfterMove, problem, signIn } from "../support/konto";
 import { API } from "../support/ports";
 
 const PATH = "/eintragen/training";
@@ -413,7 +413,7 @@ test("Gewicht und Wiederholungen je Satz, und beim nächsten Mal steht alles sch
 
   await page.getByRole("link", { name: "Fertig" }).click();
   await page.waitForURL(/\/workout\?/); // Sonst bricht der noch laufende Wechsel den nächsten Aufruf ab.
-  await page.goto(PATH);
+  await gotoAfterMove(page, PATH);
   await expect(page.getByRole("list", { name: "Letzte Trainings" }).getByRole("listitem")).toHaveCount(1);
   await firstSet(page);
   await expect(page.getByRole("main")).toContainText("Zuletzt 6 × 63,75 kg");

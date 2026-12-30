@@ -29,11 +29,12 @@ export const TABLES = [
   { name: "training_goals", order: "person_id" },
   { name: "training_exercises", order: "person_id,key" },
   { name: "nutrition_goals", order: "person_id" },
-  // Zutaten verweisen auf Rezepte.
+  // Zutaten und Fotos verweisen auf Rezepte.
   { name: "recipes", order: "id" },
   { name: "recipe_items", order: "recipe_id,id" },
-  { name: "shopping_items", order: "id" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
+  { name: "recipe_photos", order: "recipe_id,person_id", page: 10 },
+  { name: "shopping_items", order: "id" },
   { name: "weight_photos", order: "id", page: 10 },
   // Zuletzt, und beim Zurückspielen einzeln: Ein Name kann inzwischen jemand anderem gehören. Dann fehlt nur dieses eine Profil.
   { name: "profiles", order: "person_id", alone: true },
@@ -152,9 +153,10 @@ export async function backUp(access, folder) {
   // Entstand eine Gewohnheit erst, als ihre Tabelle schon gelesen war, fehlt sie hier. Ihre Haken würden das Zurückspielen abbrechen.
   const habits = new Set(tables.habits?.map((row) => /** @type {{ id: string }} */ (row).id));
   tables.habit_checks = tables.habit_checks?.filter((row) => habits.has(/** @type {{ habit_id: string }} */ (row).habit_id)) ?? [];
-  // Dasselbe gilt für ein neues Rezept und seine Zutaten.
+  // Dasselbe gilt für ein neues Rezept mit seinen Zutaten und seinem Foto.
   const recipes = new Set(tables.recipes?.map((row) => /** @type {{ id: string }} */ (row).id));
   tables.recipe_items = tables.recipe_items?.filter((row) => recipes.has(/** @type {{ recipe_id: string }} */ (row).recipe_id)) ?? [];
+  tables.recipe_photos = tables.recipe_photos?.filter((row) => recipes.has(/** @type {{ recipe_id: string }} */ (row).recipe_id)) ?? [];
   const createdAt = new Date().toISOString();
   const bytes = encrypt({ createdAt, source: access.url, accounts: await readAccounts(access), tables }, access.password);
 

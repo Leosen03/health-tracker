@@ -1,6 +1,7 @@
 import "server-only";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
+import { unlock } from "../gewicht/schloss";
 import { type FoodRow, nutrientFields } from "./eigene";
 import type { Nutrients } from "./naehrwerte";
 import type { Ingredient, Recipe } from "./rezept";
@@ -32,10 +33,18 @@ async function allItems(id?: string): Promise<ItemRow[]> {
 async function select(id?: string): Promise<Recipe[]> {
   const supabase = await getAuthClient();
   const query = supabase.from("recipes").select(RECIPES);
-  const [recipes, items] = await Promise.all([answerInTime(Promise.resolve(id ? query.eq("id", id) : query.order("name").order("id"))), allItems(id)]);
+  // Nur die Kennungen. Das Foto selbst holt der Browser einzeln.
+  const pictures = supabase.from("recipe_photos").select("recipe_id, id");
+  const [recipes, items, photos] = await Promise.all([
+    answerInTime(Promise.resolve(id ? query.eq("id", id) : query.order("name").order("id"))),
+    allItems(id),
+    answerInTime(Promise.resolve(id ? pictures.eq("recipe_id", id) : pictures)),
+  ]);
   if (recipes.error) throw new Error(`Rezepte nicht lesbar: ${recipes.error.code}`);
+  if (photos.error) throw new Error(`Rezeptfotos nicht lesbar: ${photos.error.code}`);
+  const photoOf = new Map(photos.data.map((photo) => [photo.recipe_id, photo.id]));
   return recipes.data.map(({ id, name, portions, meal, minutes, vegetarian }) => ({
-    id, name, portions, meal, minutes, vegetarian,
+    id, name, portions, meal, minutes, vegetarian, photo: photoOf.get(id) ?? null,
     ingredients: items.filter((item) => item.recipe_id === id).map((item): Ingredient => {
       const nutrients = {} as Nutrients;
       for (const { key, column } of nutrientFields) nutrients[key] = item[column];
@@ -47,6 +56,13 @@ async function select(id?: string): Promise<Recipe[]> {
 export const getRecipes = () => select();
 
 export const getRecipe = async (id: string): Promise<Recipe | undefined> => (await select(id))[0];
+
+/** Das Foto als JPEG. Fremde findet die Abfrage nicht, für sie gibt es das Foto also nicht. */
+export async function readRecipePhoto(id: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+  const { data, error } = await answerInTime(Promise.resolve((await getAuthClient()).from("recipe_photos").select("content").eq("id", id)));
+  if (error) throw error;
+  return data[0] && new Uint8Array(unlock(data[0].content, id));
+}
 
 /** Die eigene Einkaufsliste in der Reihenfolge des Anlegens. Zutaten eines Rezepts entstehen gleichzeitig, sie stehen nach Name. */
 export async function getShopping(): Promise<ShoppingItem[]> {

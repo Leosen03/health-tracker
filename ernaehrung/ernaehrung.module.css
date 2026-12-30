@@ -86,6 +86,7 @@
 .day,
 .card,
 .portion,
+.photoForm,
 .recipes {
   --track: #e2e2e8;
   --kcal: var(--good);
@@ -99,6 +100,7 @@
   .day,
   .card,
   .portion,
+  .photoForm,
   .recipes {
     --track: #39393d;
     --protein: #ff6f8d;
@@ -1191,7 +1193,17 @@ p.energy.energy {
   color: var(--good);
 }
 
-/* Hier steht später das Foto, im selben Format. */
+/* Im selben Format wie der Teller, der sonst hier steht. Die Farbe ist zu sehen, bis es da ist. */
+.dishPhoto {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 240 / 220;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  object-fit: cover;
+}
+
 .plate {
   position: relative;
   display: grid;
@@ -1245,6 +1257,28 @@ p.energy.energy {
 .photo {
   width: min(100%, 200px); /* Klein genug, dass „Eintragen bei“ nicht weit unten liegt. */
   margin: 0 auto;
+}
+
+.photoBox {
+  display: grid;
+  gap: 12px;
+}
+
+.photoForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+}
+
+.photoNow {
+  flex: 0 1 140px;
+}
+
+/* Hebt den Abstand der Knopfzeile nach oben auf, sonst säße sie unter der Mitte des Fotos. */
+.photoForm > div:last-child {
+  flex: 1 1 12rem;
+  margin: -14px 0 0;
 }
 
 p.recipeFacts.recipeFacts {

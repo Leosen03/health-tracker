@@ -3,7 +3,9 @@ import { expectReadable, setBroken, signIn } from "../support/konto";
 
 const PATH = "/eintragen/atemuebung";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const entries = (page: Page) => page.getByRole("list", { name: "Letzte Einträge" }).getByRole("listitem");
+/** Die Übungen, die heute im Tagebuch stehen. */
+const entries = (page: Page) => page.getByRole("list", { name: "Atmen und Meditation, einzeln" }).getByRole("listitem");
+const minutes = (page: Page, kind = "Atemübung") => page.getByLabel(`${kind} in Minuten`);
 const left = (page: Page) => page.getByRole("timer", { name: "Restzeit" });
 
 /** Mit einer Uhr, die der Test vorstellen kann. Gestellt wird nur die im Browser. */
@@ -36,8 +38,8 @@ test("vom Bereich „Einträge“ zur fertigen Übung: Sie steht von selbst im T
   await expect(page.getByText("Atemübung, 3 Minuten: steht im Tagebuch.")).toBeVisible();
   await page.getByRole("link", { name: "Zum Tagebuch" }).click();
   await expect(entries(page)).toHaveCount(1);
-  await expect(entries(page)).toContainText("Atemübung 3 Minuten");
-  await expect(entries(page)).not.toContainText("Stimmung");
+  await expect(minutes(page)).toHaveValue("3");
+  await expect(minutes(page, "Meditation")).toHaveCount(0);
 });
 
 test("nach langer Pause im Hintergrund zählt nur die gewählte Zeit", async ({ page }) => {
@@ -77,7 +79,8 @@ test("unter einer Minute wird nichts gespeichert", async ({ page }) => {
   await expect(page.getByText("Unter einer Minute wird nichts gespeichert.")).toBeVisible();
   await expect(button(page, "Starten")).toBeVisible();
   await page.goto("/tagebuch");
-  await expect(page.getByText("Noch kein Eintrag.")).toBeVisible();
+  await expect(page.getByLabel("Notiz")).toBeEnabled();
+  await expect(entries(page)).toHaveCount(0);
 });
 
 test("im Flugmodus bleiben die Minuten stehen und werden danach von selbst gespeichert", async ({ page, context }) => {
@@ -106,19 +109,18 @@ test("ging nur die Antwort verloren, bleibt ein inzwischen geänderter Eintrag, 
   await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
   await page.unroute(`**${PATH}`);
   await page.getByRole("link", { name: "Zum Tagebuch" }).click();
-  await entries(page).getByRole("link", { name: /ändern/ }).click();
-  await page.getByLabel("Atemübung in Minuten").fill("4"); // Gibt es nur beim Ändern, die Notiz auch auf der Seite davor.
+  await minutes(page).fill("4");
   await page.getByLabel("Notiz").fill("hat gut getan");
-  await page.getByRole("button", { name: "Änderungen speichern" }).click();
-  await expect(entries(page)).toContainText("hat gut getan");
+  await page.getByLabel("Notiz").blur();
+  await expect(page.getByText("Gespeichert um")).toBeVisible();
 
   await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Einträge" }).click();
   await page.getByRole("navigation", { name: "Ansichten" }).getByRole("link", { name: "Atemübung" }).click();
   await expect(page.getByText("steht im Tagebuch.")).toBeVisible();
   await page.goto("/tagebuch");
   await expect(entries(page)).toHaveCount(1);
-  await expect(entries(page)).toContainText("hat gut getan");
-  await expect(entries(page)).toContainText("Atemübung 4 Minuten");
+  await expect(page.getByLabel("Notiz")).toHaveValue("hat gut getan");
+  await expect(minutes(page)).toHaveValue("4");
 });
 
 test("nach einem gescheiterten Speichern verspricht „Verwerfen“ nicht zu viel", async ({ page, request }) => {
@@ -141,7 +143,8 @@ test("meldet sich in einem zweiten Tab jemand anderes an, landet nichts in desse
   await page.clock.fastForward("01:00");
   await expect(page.getByRole("main").getByRole("alert")).toContainText("ein anderes Konto");
   await second.goto("/tagebuch");
-  await expect(second.getByText("Noch kein Eintrag.")).toBeVisible();
+  await expect(second.getByLabel("Notiz")).toBeEnabled();
+  await expect(entries(second)).toHaveCount(0);
 });
 
 test("geht die Uhr des Geräts vor, liegt der Eintrag trotzdem nicht in der Zukunft", async ({ page }) => {
@@ -150,7 +153,8 @@ test("geht die Uhr des Geräts vor, liegt der Eintrag trotzdem nicht in der Zuku
   await begin(page, "1 Minute");
   await page.clock.fastForward("01:00");
   await page.getByRole("link", { name: "Zum Tagebuch" }).click();
-  await expect(entries(page)).toContainText("Heute");
+  // Die Uhr des Geräts ist schon einen Tag weiter. Für sie steht die Übung deshalb bei „Gestern“ oder davor.
+  await expect(page.getByRole("list", { name: "Letzte Einträge" }).getByRole("listitem")).toContainText("Atemübung 1 Minute");
 });
 
 test("der Bildschirm bleibt nur während der Übung an", async ({ page }) => {
@@ -250,12 +254,18 @@ test("Minuten im Tagebuch berichtigen, nur dort, wo es welche gibt", async ({ pa
   await begin(page, "5 Minuten");
   await page.clock.fastForward("05:00");
   await page.getByRole("link", { name: "Zum Tagebuch" }).click();
-  await expect(page.getByLabel("Atemübung in Minuten")).toBeHidden();
-  await entries(page).getByRole("link", { name: /ändern/ }).click();
-  await expect(page.getByLabel("Meditation in Minuten")).toBeHidden();
-  await page.getByLabel("Atemübung in Minuten").fill("4");
-  await page.getByRole("button", { name: "Änderungen speichern" }).click();
-  await expect(entries(page)).toContainText("Atemübung 4 Minuten");
+  await expect(minutes(page)).toHaveValue("5");
+  await expect(minutes(page, "Meditation")).toHaveCount(0);
+  await minutes(page).fill("0");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("von 1 bis 240");
+  await minutes(page).fill("4");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Gespeichert um")).toBeVisible();
+  await page.reload();
+  await expect(minutes(page)).toHaveValue("4");
+  await page.getByRole("button", { name: /^Atemübung um .* entfernen$/ }).click();
+  await expect(entries(page)).toHaveCount(0);
 });
 
 test("mit der Tastatur bedienbar: der Fokus geht nicht verloren", async ({ page }) => {

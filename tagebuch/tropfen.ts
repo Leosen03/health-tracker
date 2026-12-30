@@ -1,4 +1,4 @@
-/** Jeder Eintrag ist ein leuchtender Tropfen: Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen am Rand den Stress. */
+/** Jeder Tag ist ein leuchtender Tropfen: Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen am Rand den Stress. */
 export type Drop = { id: string; mood: number | null; energy: number | null; stress: number | null };
 
 /**
@@ -24,10 +24,6 @@ export const wavesOf = (stress: number | null) => ({ count: 4 + 2 * (stress ?? 1
 
 /** Drei feste Zahlen von 0 bis 1 aus der Kennung. So fällt ein Eintrag immer an dieselbe Stelle. */
 export const numbersOf = (id: string) => [0, 9, 24].map((start) => parseInt(id.slice(start, start + 4), 16) / 0xffff) as [number, number, number];
-
-/** Was auf dem Blatt liegt: der angefangene Eintrag, der gerade gespeicherte, dann alle auf dieser Seite. Jeder nur einmal. */
-export const layers = (draft: Drop | null, saved: Drop | undefined, others: Drop[]) =>
-  [draft, saved, ...others].filter((drop, index, all) => drop && all.findIndex((other) => other?.id === drop.id) === index) as Drop[];
 
 /** So viele Tropfen passen auf das Blatt, der neueste zuerst. */
 export const MOST = 24;

@@ -16,6 +16,7 @@ export async function GET() {
     const { data, error } = await supabase.rpc("export_my_data");
     if (error) throw error;
     if (data.weight_photos) data.weight_photos = unlockAll(data.weight_photos);
+    if (data.recipe_photos) data.recipe_photos = unlockAll(data.recipe_photos);
     if (data.profiles) data.profiles = data.profiles.map(openPicture);
     const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
     const file = new Blob([JSON.stringify({ konto: email, erstellt: new Date().toISOString(), daten: data }, null, 2)]);

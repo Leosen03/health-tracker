@@ -6,7 +6,7 @@ import { type Filter, findRecipes, shelves } from "../../ernaehrung/rezeptsuche"
 // Erfundene Rezepte.
 const none: Nutrients = { kcal: null, fat: null, saturatedFat: null, carbohydrates: null, sugars: null, fiber: null, protein: null, salt: null };
 const recipe = (name: string, kcal: number | null, facts: Partial<Recipe> = {}): Recipe => ({
-  id: name, name, portions: 1, meal: null, minutes: null, vegetarian: null, ingredients: [{ id: name, name: "Zutat", amount: 100, unit: "g", nutrients: { ...none, kcal } }], ...facts,
+  id: name, name, portions: 1, meal: null, minutes: null, vegetarian: null, photo: null, ingredients: [{ id: name, name: "Zutat", amount: 100, unit: "g", nutrients: { ...none, kcal } }], ...facts,
 });
 const spice = { id: "z", name: "Zimt", amount: 2, unit: "g", nutrients: none } as const;
 const porridge = recipe("Porridge mit Äpfeln", 400, { meal: "breakfast", minutes: 10, vegetarian: true });
