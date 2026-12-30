@@ -322,7 +322,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
 
 - [ ] **U10 · Leandro · Summen für Woche, Monat und Jahr.** Zeit, Workouts, Sätze und Wiederholungen. *Braucht: U1*
   - Prüfen: Mit der Hand nachgerechnet an erfundenen Trainings, auch über den Jahreswechsel. Auf dem Gerät Wartendes zählt genau einmal. Ein Jahr mit 700 Trainings ist in einer Sekunde da.
-  - Stand 30.12.2026: Gerechnet und getestet in `training/summen.ts`, auf dem Branch `l/u10-training`. 700 Trainings mit je 27 Sätzen brauchen in der Testdatenbank 0,13 Sekunden, ohne den Weg durchs Netz.
+  - Stand 30.12.2026: Gerechnet und getestet in `training/summen.ts`, auf dem Branch `l/u10-training`. 700 Trainings mit je 27 Sätzen brauchen in der Testdatenbank 0,13 Sekunden, die fertige Seite höchstens 0,12, beides ohne den Weg durchs Netz.
 - [ ] **U11 · Leandro · Trainingsübersicht.** Summen, eigene Workouts mit dem nächsten, letzte Trainings. Der Aufbau eines Tages zieht auf eine eigene Seite. *Braucht: U10*
   - Prüfen: Training starten, Plan wechseln, Tage und Ziel ändern gehen wie bisher. Alte Links mit Plan und Tag führen zum richtigen Workout.
   - Stand 30.12.2026: Gebaut und getestet auf dem Branch `l/u10-training`. Der Aufbau eines Tages liegt unter `/eintragen/training/workout`, alte Links mit `plan` leiten dorthin um. Nebenbei behoben: In Wochen über einen Monatswechsel schrieben Server und iPhone verschiedene Leerzeichen, dadurch ging ein früher Tipp verloren. Offen: Test auf dem iPhone.

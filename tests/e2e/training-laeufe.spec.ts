@@ -100,6 +100,26 @@ test("eintragen mit und ohne Strecke, auch ohne Netz, und jeder Lauf zählt nur 
   await expect(page.getByText("Nach deinem ersten Training stehen hier")).toBeVisible();
 });
 
+test("die Summe springt beim Speichern nicht kurz zurück", async ({ page, request }) => {
+  const own = await data(request, await signIn(page));
+  await page.goto(RUNS);
+  await expect(page.getByText("Lädt", { exact: true })).toHaveCount(0);
+  await sums(page).evaluate((region) => {
+    const seen = ((window as unknown as { seen: string[] }).seen = [region.querySelector("dd")!.textContent!]);
+    new MutationObserver(() => {
+      const now = region.querySelector("dd")!.textContent!;
+      if (now !== seen.at(-1)) seen.push(now);
+    }).observe(region, { childList: true, characterData: true, subtree: true });
+  });
+  for (const count of [1, 2]) {
+    await button(page, "Lauf eintragen").click();
+    await button(page, "Speichern").click();
+    await expect.poll(async () => (await own.runs()).length).toBe(count);
+    await expect(list(page).getByRole("link")).toHaveCount(count);
+  }
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["0", "1", "2"]);
+});
+
 test("ein Lauf, der schon vor dem Update auf dem Gerät wartete, geht noch raus", async ({ page, request }) => {
   const own = await data(request, await signIn(page));
   await page.goto(RUNS);

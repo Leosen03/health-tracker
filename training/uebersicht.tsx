@@ -34,7 +34,7 @@ export function Overview({ person, today: first, period, stored, workouts, plans
   person: string; today: string; period: Period; stored: Stored | null; /** Die letzten, ohne Läufe. */ workouts: Workout[] | null; plans: Plan[] | null; goals: TrainingGoals | null;
 }) {
   const today = useToday(first);
-  const outbox = useOutbox(person);
+  const outbox = useOutbox(person, stored?.saved);
   const setup = useSetup(person, goals?.goal);
   const own = (plans ?? []).map(toProgram);
   // Wie auf der Startseite gilt der neueste eigene Plan, sonst das Gym-Programm.

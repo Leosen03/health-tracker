@@ -32,7 +32,7 @@ export function Runs({ person, today: first, period, stored, runs, tab, goals }:
   person: string; today: string; period: Period; stored: Stored | null; runs: Workout[] | null; tab: Body | null; goals: TrainingGoals | null;
 }) {
   const today = useToday(first);
-  const outbox = useOutbox(person);
+  const outbox = useOutbox(person, stored?.saved);
   const { goal } = useSetup(person, goals?.goal);
   const [body] = useBody(person, tab);
   return (

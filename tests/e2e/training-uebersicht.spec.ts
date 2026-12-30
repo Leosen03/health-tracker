@@ -187,7 +187,9 @@ test("bei einer Störung steht keine falsche Summe da, und die Programme gehen w
   await expect(page.getByText("Deine eigenen Pläne lassen sich gerade nicht laden.")).toBeVisible();
   await expect(page.getByText(/ dran$/)).toHaveCount(0);
   await plan(page, "Gym").getByRole("link", { name: /^Oberkörper A/ }).click();
-  await expect(page.getByRole("link", { name: "Training starten" })).toBeVisible();
+  // Der Server versucht es vier Sekunden lang. Der Platzhalter steht vorher da.
+  await expect(page.getByRole("heading", { level: 1, name: "Workout" })).toBeVisible({ timeout: 2_000 });
+  await expect(page.getByRole("link", { name: "Training starten" })).toBeVisible({ timeout: 10_000 });
 });
 
 test("die Bilder der Muskeln sind gezeichnet, ohne Grafikkarte erscheint die einfache Figur", async ({ page, browserName }) => {
