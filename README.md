@@ -80,7 +80,7 @@ Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles geba
   <img src="docs/bilder/daten-hell.svg" width="100%" alt="Weg der Daten: Bei der Apple Watch sendet das iPhone die Werte selbst, Garmin folgt mit der Uhr. Beides landet in einer Datenbank in der EU, in der jeder nur die eigenen Daten sieht. Die Web-App zeigt sie auf iPhone und PC.">
 </picture>
 
-Andere sehen nur, was eine Gruppe vereinbart hat, der du selbst beigetreten bist. Tageswerte, Notizen und Fotos sieht dort niemand. Die App stellt keine Diagnosen und ersetzt keinen Arzt.
+Andere sehen nur, was eine Gruppe vereinbart hat, der du selbst beigetreten bist. Notizen und Fotos sieht dort niemand, und eine laufende Summe nur, wer bei derselben Challenge mitmacht. Die App stellt keine Diagnosen und ersetzt keinen Arzt.
 
 ## Lokal starten
 

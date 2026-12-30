@@ -24,7 +24,7 @@ test("Herunterladen liefert alle eigenen Werte und nichts vom anderen", async ({
 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await signIn(other);
-  expect((await download(other)).content.daten).toEqual({ daily_metrics: [], sleep_segments: [], entries: [], entry_fields: [], weight_profile: [], weight_entries: [], weight_photos: [], habits: [], habit_checks: [], foods: [], food_log: [], workouts: [], training_plans: [], training_goals: [], training_exercises: [], nutrition_goals: [], sync_runs: [], ingest_keys: [], read_keys: [], reminders: [], push_devices: [], settings: [], health_values: [], health_requests: [], recipes: [], recipe_items: [], shopping_items: [], profiles: [], friendships: [], groups: [], consents: [], invite_codes: [] });
+  expect((await download(other)).content.daten).toEqual({ challenges: [], daily_metrics: [], sleep_segments: [], entries: [], entry_fields: [], weight_profile: [], weight_entries: [], weight_photos: [], habits: [], habit_checks: [], foods: [], food_log: [], workouts: [], training_plans: [], training_goals: [], training_exercises: [], nutrition_goals: [], sync_runs: [], ingest_keys: [], read_keys: [], reminders: [], push_devices: [], settings: [], health_values: [], health_requests: [], recipes: [], recipe_items: [], shopping_items: [], profiles: [], friendships: [], groups: [], consents: [], invite_codes: [] });
   await other.context().close();
 });
 

@@ -68,6 +68,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 - Pläne für „Zuhause“ zählen nicht als Gym. Zwei Trainings an einem Tag zählen einmal.
 - Wer keine Werte hat, erscheint mit „keine Angabe“ und nie mit 0. Beim Gym gilt 0 nur, wenn früher schon ein Gym-Training gespeichert wurde.
 - HRV von Apple und Garmin bleiben zwei getrennte Messwerte.
+- **Ausnahme Challenges (6.4, Nachtrag von Justin am 30.12.2026, Leandro prüft ihn im Pull Request):** Wer freiwillig mitmacht, zeigt den anderen Teilnehmenden die eigene Summe seit dem Start für diesen einen Messwert. Daraus lässt sich ablesen, wie viel an einem Tag dazukam. Das steht vor dem Mitmachen auf dem Bildschirm. Gezählt werden nur Schritte, Gym und, ohne Rangliste, Schlafdauer. Mit dem Aussteigen oder Austreten ist die Summe wieder weg.
 - **Neu gegenüber heute:** Jeder hat seinen eigenen Schnitt. Bisher zählten nur gemeinsame Tage, bei vier Personen blieben davon oft kaum welche.
 
 ### 5. Zugang

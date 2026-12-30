@@ -177,14 +177,17 @@ const CLOSED: Record<string, { row: (person: string) => Row; change: string }> =
 };
 const ALL_TABLES = { ...TABLES, ...CLOSED };
 const GROUP = "00000000-0000-4000-8000-0000000000aa";
+const CHALLENGE = "00000000-0000-4000-8000-0000000000c1";
 /** Auch verschlossen. Hier geht es immer um mehrere Personen, deshalb legt jeder Test seine Zeilen selbst an. */
 const SHARED: Record<string, { row: (person: string) => Row; change: string; order: string }> = {
   friendships: { row: (person_a) => ({ person_a, person_b: PERSON_B, requested_by: person_a }), change: "accepted_at = now()", order: "person_a, person_b" },
   groups: { row: (id) => ({ id, name: "Lauftreff", metrics: ["steps"] }), change: "metrics = '{weight}'", order: "id" },
   group_members: { row: (person_id) => ({ group_id: GROUP, person_id, slot: 1 }), change: "joined_at = now()", order: "group_id, slot" },
+  challenges: { row: (id) => ({ id, group_id: GROUP, kind: "race", metric: "steps", start_day: "2026-01-12", days: 7, goal: 70000 }), change: "goal = 1", order: "id" },
+  challenge_people: { row: (person_id) => ({ challenge_id: CHALLENGE, group_id: GROUP, person_id }), change: "joined_at = now()", order: "challenge_id, person_id" },
 };
-/** So heißen die Bereiche beim Herunterladen. Die Mitglieder stehen in ihrer Gruppe. */
-const EXPORTED = [...Object.keys(ALL_TABLES), "friendships", "groups"];
+/** So heißen die Bereiche beim Herunterladen. Die Mitglieder stehen in ihrer Gruppe, die eigene Teilnahme in ihrer Challenge. */
+const EXPORTED = [...Object.keys(ALL_TABLES), "friendships", "groups", "challenges"];
 
 let db: PGlite;
 
@@ -223,7 +226,8 @@ test("jede Zeile hängt am Konto ihrer Person: Ohne Konto entsteht sie nicht, un
     from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'person_id'
     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') order by c.relname`);
   // Mitglieder hängen am Profil und das Profil am Konto.
-  expect(rows).toEqual([...Object.keys(ALL_TABLES), "group_members"].sort().map((name) => ({ name, target: name === "group_members" ? "profiles cascade" : "auth.users cascade" })));
+  const members = ["group_members", "challenge_people"];
+  expect(rows).toEqual([...Object.keys(ALL_TABLES), ...members].sort().map((name) => ({ name, target: members.includes(name) ? "profiles cascade" : "auth.users cascade" })));
 });
 
 test("es gibt keine Sichten, die Zugriffsregeln umgehen könnten", async () => {
@@ -288,8 +292,10 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "answer_invite", ...person },
     { name: "ask_health_values", ...server },
     { name: "compare_group", ...person },
+    { name: "create_challenge", ...person },
     { name: "create_group", ...person },
     { name: "current_person", ...person },
+    { name: "delete_challenge", ...person },
     { name: "delete_my_account", ...person },
     { name: "delete_my_data", ...person },
     { name: "drop_empty_group", ...nobody }, // läuft nur als Trigger
@@ -297,11 +303,13 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "forget_push_devices", ...server },
     { name: "ingest_person", ...server },
     { name: "invite_to_group", ...person },
+    { name: "join_challenge", ...person },
     { name: "leave_group", ...person },
     { name: "limit_groups", ...nobody }, // läuft nur als Trigger
     { name: "limit_open_invite_codes", ...nobody }, // läuft nur als Trigger
     { name: "limit_photos", ...nobody }, // läuft nur als Trigger
     { name: "may_invite", ...person },
+    { name: "my_challenges", ...person },
     { name: "my_circle", ...person },
     { name: "my_habits", ...person },
     { name: "picture_of", ...person },
@@ -404,6 +412,14 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
     await db.query("insert into public.groups (id, name, metrics) values ($1, 'Fremde Gruppe', '{weight}')", [GROUP]);
     await db.query("insert into public.group_members (group_id, person_id, slot, invited_by, joined_at) values ($1, $2, 1, null, now()), ($1, $3, 2, $2, null)", [GROUP, PERSON_B, PERSON_C]);
     return groups();
+  };
+  const challenges = async () => [await everything("challenges"), await everything("challenge_people")];
+  /** In dieser Gruppe hat B eine Challenge gestartet. */
+  const challengeOthers = async () => {
+    await groupOthers();
+    await db.query("insert into public.challenges (id, group_id, kind, metric, start_day, days, goal, created_by) values ($1, $2, 'race', 'steps', current_date, 7, 70000, $3)", [CHALLENGE, GROUP, PERSON_B]);
+    await db.query("insert into public.challenge_people (challenge_id, group_id, person_id) values ($1, $2, $3)", [CHALLENGE, GROUP, PERSON_B]);
+    return challenges();
   };
   /** A kommt dazu, eingeladen oder schon beigetreten. */
   const addA = (joined: boolean) => db.query("insert into public.group_members (group_id, person_id, slot, invited_by, joined_at) values ($1, $2, 3, $3, case when $4 then now() end)", [GROUP, PERSON_A, PERSON_B, joined]);
@@ -619,6 +635,50 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
       await db.query("insert into public.group_members (group_id, person_id, slot, joined_at) values ($1, $2, 1, now()), ($1, $3, 2, now())", [NEW_GROUP, PERSON_A, PERSON_B]);
       expect(await compare(PERSON_A)).toBeNull();
       expect((await compare(PERSON_A, NEW_GROUP)) as Row[]).toEqual([PERSON_A, PERSON_B].map((person) => ({ id: idOf(person), steps: expect.any(Object) })));
+    },
+    my_challenges: async () => {
+      const seen = (person: string | null) => answerOf(person, "public.my_challenges()", []);
+      await challengeOthers();
+      expect(await seen(PERSON_B)).toMatchObject([{ id: CHALLENGE, joined: true, people: [{ id: idOf(PERSON_B) }] }]); // Es gäbe also etwas zu sehen.
+      for (const person of [PERSON_A, PERSON_C, null]) expect(await seen(person)).toEqual([]);
+      await addA(false);
+      expect(await seen(PERSON_A)).toEqual([]);
+      await db.query("update public.group_members set joined_at = now() where person_id = $1", [PERSON_A]);
+      // Mitglied, aber nicht dabei: Namen ja, Summen nein.
+      const [found] = (await seen(PERSON_A)) as { joined: boolean; people: Row[] }[];
+      expect(found!.joined).toBe(false);
+      expect(found!.people.map((one) => Object.keys(one).sort())).toEqual([["id", "me", "picture", "username"]]);
+    },
+    create_challenge: async () => {
+      const create = (person: string | null, id: string) => answerOf(person, "public.create_challenge($1, $2, 'race', 'steps', 7, 70000)", [id, GROUP]);
+      const before = await challengeOthers();
+      for (const person of [PERSON_A, PERSON_C, null]) for (const id of [CHALLENGE, NEW_GROUP]) expect(await create(person, id)).toBe("gone");
+      await addA(false);
+      expect(await create(PERSON_A, NEW_GROUP)).toBe("gone");
+      await db.query("update public.group_members set joined_at = now() where person_id = $1", [PERSON_A]);
+      await expect(create(PERSON_A, NEW_GROUP)).rejects.toThrow("Challenge abgelehnt"); // Diese Gruppe teilt keine Schritte.
+      await db.query("update public.groups set metrics = '{steps}'");
+      await expect(create(PERSON_A, CHALLENGE)).rejects.toThrow("Kennung vergeben");
+      expect(await challenges()).toEqual(before);
+    },
+    join_challenge: async () => {
+      const join = (person: string | null, id: string | null, wish: boolean | null) => answerOf(person, "public.join_challenge($1, $2, 'steps')", [id, wish]);
+      const before = await challengeOthers();
+      const refused = async (person: string | null) => {
+        for (const id of [CHALLENGE, NEW_GROUP, null]) for (const wish of [true, false, null]) expect(await join(person, id, wish)).toBe(false);
+      };
+      for (const person of [PERSON_A, PERSON_C, null]) await refused(person);
+      await addA(false);
+      await refused(PERSON_A);
+      expect(await challenges()).toEqual(before);
+    },
+    delete_challenge: async () => {
+      const remove = (person: string | null, id: string | null = CHALLENGE) => answerOf(person, "public.delete_challenge($1)", [id]);
+      const before = await challengeOthers();
+      for (const person of [PERSON_A, PERSON_C, null]) for (const id of [CHALLENGE, NEW_GROUP, null]) expect(await remove(person, id)).toBe(false);
+      await addA(true); // Mitglied, aber weder Leitung noch gestartet.
+      expect(await remove(PERSON_A)).toBe(false);
+      expect(await challenges()).toEqual(before);
     },
   };
 
@@ -884,7 +944,7 @@ describe("Benutzername", () => {
   const names = async () => (await db.query("select person_id, username from public.profiles order by person_id")).rows;
 
   test("wählen legt das Profil an, ändern behält die Kennung", async () => {
-    await db.exec("truncate profiles, friendships, groups, group_members");
+    await db.exec("truncate profiles, friendships, groups, group_members, challenges, challenge_people");
     await as(PERSON_A, "lea_1");
     const [first] = (await everything("profiles")) as Row[];
     expect(first).toMatchObject({ person_id: PERSON_A, username: "lea_1" });
@@ -1539,12 +1599,15 @@ describe("Konto löschen", () => {
     // A leitet, B ist dabei.
     await db.query("insert into public.groups (id, name, metrics) values ($1, 'Lauftreff', '{steps}')", [GROUP]);
     await db.query("insert into public.group_members (group_id, person_id, slot, joined_at) values ($1, $2, 1, now()), ($1, $3, 2, now())", [GROUP, PERSON_A, PERSON_B]);
+    // B hat sie gestartet, beide machen mit.
+    await db.query("insert into public.challenges (id, group_id, kind, metric, start_day, days, goal, created_by) values ($1, $2, 'race', 'steps', current_date, 7, 70000, $3)", [CHALLENGE, GROUP, PERSON_B]);
+    await db.query("insert into public.challenge_people (challenge_id, group_id, person_id) values ($1, $2, $3), ($1, $2, $4)", [CHALLENGE, GROUP, PERSON_A, PERSON_B]);
   });
 
   test("danach ist die Person in keiner Tabelle mehr zu finden, und bei den anderen fehlt nichts", async () => {
     const before = await allRows();
     // Gegenprobe: Vorher stand sie in jeder. Fehlt hier eine neue Tabelle, braucht sie eine Zeile der Person, damit dieser Test sie wirklich prüft.
-    expect(tablesIn(about(PERSON_A, before))).toEqual((await tableNames()).filter((name) => name !== "public.groups"));
+    expect(tablesIn(about(PERSON_A, before))).toEqual((await tableNames()).filter((name) => !["public.groups", "public.challenges"].includes(name)));
     await remove(PERSON_A);
     const traces = new Set(about(PERSON_A, before));
     expect(await allRows()).toEqual(before.filter((row) => !traces.has(row)));
@@ -1680,14 +1743,18 @@ describe("Konto löschen", () => {
       answer_friend: [`'${id}', true`, false],
       answer_invite: [`'${GROUP}', true, '{steps}'`, false],
       compare_group: [`'${GROUP}'`, null],
+      create_challenge: [`'${ALONE}', '${GROUP}', 'race', 'steps', 7, 70000`, "gone"],
       create_group: [`'${ALONE}', 'Neu', '{steps}'`, "no_name"],
       current_person: ["", null],
+      delete_challenge: [`'${CHALLENGE}'`, false],
       delete_my_account: ["", ""],
       delete_my_data: ["", ""],
       export_my_data: ["", Object.fromEntries(EXPORTED.map((name) => [name, []]))],
       invite_to_group: [`'${GROUP}', '${id}'`, "gone"],
+      join_challenge: [`'${CHALLENGE}', true, 'steps'`, false],
       leave_group: [`'${GROUP}'`, ""],
       may_invite: ["", false],
+      my_challenges: ["", []],
       my_circle: ["", { profile: null, friends: [], incoming: [], outgoing: [], groups: [], invitations: [] }],
       my_habits: ["", []],
       picture_of: [`'${picture}'`, null],

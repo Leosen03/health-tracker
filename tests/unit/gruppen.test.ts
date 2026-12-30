@@ -45,7 +45,7 @@ beforeAll(async () => {
 });
 afterAll(() => db.close());
 beforeEach(async () => {
-  await db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members");
+  await db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people");
   for (const who of [A, B, C, D, E]) await db.query("insert into public.profiles (person_id, id, username, picture, picture_content) values ($1, $2, $3, $4, $5)", [who, idOf(who), who.at(-1)!.repeat(3), pictureOf(who), `Bild von ${who.at(-1)}`]);
   // A kennt alle, die anderen kennen sich nicht.
   for (const who of [B, C, D, E]) await befriend(A, who);
@@ -439,7 +439,7 @@ describe("Herunterladen", () => {
   test("die Blöcke aus allen Dateien lassen sich wiederholen, und eine falsche Reihenfolge fällt auf", async () => {
     const read = (file: string) => readFileSync(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), "utf8");
     const last = (file: string) => read(file).slice(read(file).lastIndexOf("do $do$"));
-    const blocks = ["20270110000000_trainings", "20270111000000_trainingsplaene", "20270112000000_eigene_uebungen_startseite", "20270113000000_freunde", "20270114000000_gruppen", "20270115000000_freigaben_entfallen", "20270116000000_zugang", "20270117000000_konto_loeschen"].map(last);
+    const blocks = ["20270110000000_trainings", "20270111000000_trainingsplaene", "20270112000000_eigene_uebungen_startseite", "20270113000000_freunde", "20270114000000_gruppen", "20270115000000_freigaben_entfallen", "20270116000000_zugang", "20270117000000_konto_loeschen", "20270124000000_challenges"].map(last);
     const definitions = async () => (await db.query("select pg_get_functiondef(oid) as text from pg_proc where proname in ('export_my_data', 'delete_my_data') order by proname")).rows;
     const before = await definitions();
     await db.exec("begin");
@@ -506,7 +506,7 @@ describe("Sperren", () => {
     // Dafür braucht es mehrere Verbindungen. Deshalb zählt hier, was im Quelltext direkt auf das Sperren folgt.
     const { rows } = await db.query(`select proname as name, prosrc ~ 'groups where id = [a-z_.]+ for update;\\s+if not found then return' as stops
       from pg_proc where pronamespace = 'public'::regnamespace and prosrc ~ 'groups where id = [^;]+ for update' order by proname`);
-    expect(rows).toEqual(["answer_invite", "drop_empty_group", "invite_to_group", "leave_group", "remove_member", "rename_group"].map((name) => ({ name, stops: true })));
+    expect(rows).toEqual(["answer_invite", "create_challenge", "delete_challenge", "drop_empty_group", "invite_to_group", "join_challenge", "leave_group", "remove_member", "rename_group"].map((name) => ({ name, stops: true })));
   });
 
   // Die Reihenfolge ist überall gleich: Profile, Gruppen, Mitglieder. Sonst warten zwei Aufrufe gegenseitig aufeinander.

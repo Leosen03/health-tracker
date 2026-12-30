@@ -42,7 +42,10 @@ test("jeder Tab ist mit einem Tipp erreichbar und markiert, das Fenster heißt w
   await signIn(page);
   for (const area of areas.filter(({ tabs }) => tabs.length > 1)) {
     await tab(page, area.name).click();
+    await expect(page).toHaveURL(areaHref(area));
     for (const { name, href } of [...area.tabs, area.tabs[0]]) {
+      // Wird der Platzhalter gerade getauscht, geht ein Tipp ins Leere.
+      await expect(page.getByRole("main").getByText("Lädt", { exact: true })).toHaveCount(0);
       await view(page, name).click();
       await expect(page).toHaveURL(href);
       await expect(title(page, area.name)).toBeVisible();
