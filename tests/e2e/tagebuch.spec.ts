@@ -33,6 +33,7 @@ async function openDiary(page: Page) {
   const email = await signIn(page);
   await page.goto("/tagebuch");
   await expect(page.getByRole("heading", { level: 1, name: "Einträge" })).toBeVisible();
+  await expect(page.getByLabel("Notiz")).toBeEnabled(); // Vorher nimmt das Feld nichts an.
   return email;
 }
 
