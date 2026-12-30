@@ -289,6 +289,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Prüfen: Jede heutige Adresse führt noch zum richtigen Inhalt. Bereich und Tab sind auf jeder Seite richtig markiert, auch mit Tastatur und Screenreader. Ab 320 Pixel und bei größter Schrift läuft nichts über.
   - Ordner: `ui`, `app`, `tests`.
   - Stand 30.12.2026: Gebaut und automatisch getestet, auf dem Branch `l/u1-navigation`. „Rezepte“ und „Läufe“ erscheinen erst mit Block C und D, vorher führten die Tabs ins Leere. „Labor“ ist entfernt. Es fehlt der Test auf dem iPhone.
+  - Offen seit 30.12.2026: Auf dem iPhone schnell zwischen Tabs und Bereichen wechseln. Unter Last kam ein Wechsel in WebKit, dem Browser des iPhones, bei etwa jedem siebzigsten Mal erst nach fünf Sekunden, obwohl der Server nach 0,2 Sekunden geantwortet hatte. Bis dahin zeichnete der Browser kein einziges Bild. Zeichnete er dauernd, trat es nie auf, in Chromium auch nicht. Ob es echte iPhones betrifft, ist offen. Manchmal scheitert daran ein Browsertest, der einen Wechsel erwartet.
 - [ ] **U2 · Leandro · Texte und Wege.** Zurück-Links, Hinweise auf „Eintragen“, README und Entscheidung in `docs/decisions.md`. *Braucht: U1*
   - Prüfen: „Eintragen“ steht nirgends mehr als Name eines Bereichs. Kein Zurück-Link führt über eine Weiterleitung.
   - Stand 30.12.2026: Zurück-Links, Hinweise, README und Entscheidungen sind angepasst.
