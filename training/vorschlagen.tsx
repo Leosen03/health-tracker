@@ -12,7 +12,7 @@ import { Body as BodyFigure } from "./figur";
 import type { Body } from "./kalorien";
 import { BodySheet, useBody } from "./koerperdaten";
 import { planLoad } from "./last";
-import { PATH, amountText, minutesOf, partsOf } from "./programme";
+import { amountText, minutesOf, partsOf, planHref } from "./programme";
 import { type Activity, type Level, type TrainingGoals, activities, dailyTargets, runsFor, stepGoal } from "./tagesziele";
 import styles from "./training.module.css";
 import { type Place, extraPerDay, suggestPlan } from "./vorschlag";
@@ -67,7 +67,7 @@ export function SuggestForm({ person, tab, stored, food, average }: { person: st
     if (failed) return;
     setup.setGoal(goal);
     setup.setDays(days);
-    router.push(`${PATH}?plan=${id}`);
+    router.push(planHref(id));
   });
 
   return (

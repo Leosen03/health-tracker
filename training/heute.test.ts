@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Workout } from "./eingabe";
-import { doneLoad, trainingToday } from "./heute";
+import { doneLoad, doneOf, hintFor, trainingToday } from "./heute";
 import { programs } from "./programme";
 import type { Program } from "./programme";
 
@@ -52,4 +52,21 @@ test("Muskeln aus geschafften Sätzen, auch ohne Kraftübungen", () => {
   expect(doneLoad([workout("2026-01-15T10:00:00.000Z", { sets: [{ exercise: "laufen", set: 1, seconds: 600 }] })])).toEqual({});
   // Aus einer neueren Fassung der App, hier noch unbekannt.
   expect(doneLoad([workout("2026-01-15T10:00:00.000Z", { sets: [{ exercise: "gibt-es-noch-nicht", set: 1, reps: 8 }] })])).toEqual({});
+});
+
+test("nur beim nächsten Training steht, wann es dran ist", () => {
+  const hints = (workouts: Workout[], days: number[], today: string) => {
+    const found = trainingToday(workouts, days, gym, today);
+    return [0, 1, 2, 3].map((day) => hintFor(found, day));
+  };
+  // Vier Tage: Mo, Di, Do und Fr haben jede Woche denselben Teil.
+  expect(hints([], [0, 1, 3, 4], THURSDAY)).toEqual([undefined, undefined, "Heute dran", undefined]);
+  expect(hints([workout("2026-01-15T10:00:00.000Z")], [0, 1, 3, 4], THURSDAY)).toEqual([undefined, undefined, undefined, "Morgen dran"]);
+  expect(hints([], [0, 1, 3, 4], "2026-01-17")).toEqual(["Am Montag dran", undefined, undefined, undefined]);
+});
+
+test("was gespeichert ist und noch wartet, ist nur einmal geschafft, Abgelehntes gar nicht", () => {
+  const [one, two, three] = ["a", "b", "c"].map((id) => workout("2026-01-15T10:00:00.000Z", { id }));
+  expect(doneOf([{ workout: one! }, { workout: three!, refused: "Nein." }], [one!, two!]).map(({ id }) => id)).toEqual(["a", "b"]);
+  expect(doneOf([{ workout: one! }], null)).toEqual([one]);
 });

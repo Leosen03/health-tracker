@@ -48,6 +48,7 @@ beforeEach(async () => {
   await source.query("insert into foods (id, person_id, code, name, unit, kcal, saturated_fat, fat) values ($1, $2, '2001234567893', 'Hafermüsli', 'ml', 372.5, 1.25, 6.2)", [PERSON_A, PERSON_B]);
   await source.query("insert into food_log (id, person_id, occurred_at, time_zone, name, amount, kcal, fat) values ($1, $2, '2026-10-25T00:30:00.123Z', 'Europe/Berlin', 'Hafermüsli', 62.5, 372.5, 6.25)", [PERSON_A, PERSON_B]);
   await source.query("insert into workouts (id, person_id, started_at, time_zone, seconds, name, program, goal, sets) values ($1, $2, '2026-10-25T00:30:00.123Z', 'Europe/Berlin', 3600, 'Oberkörper A', 'gym', 'build', $3)", [PERSON_A, PERSON_B, JSON.stringify([{ exercise: "bankdruecken", set: 1, reps: 8, weight: 62.5 }])]);
+  await source.query("insert into workouts (id, person_id, started_at, time_zone, seconds, name, program, goal, sets, distance_m) values ($1, $1, '2026-10-26T06:00:00Z', 'Europe/Berlin', 1800, 'Lauf', 'lauf', 'keep', $2, 5230)", [PERSON_B, JSON.stringify([{ exercise: "laufen", set: 1, seconds: 1800 }])]);
   await source.query("insert into training_plans (id, person_id, name, days) values ($1, $2, 'Mein Plan', $3)", [PERSON_A, PERSON_B, JSON.stringify([{ name: "Tag 1", items: [{ exercise: "bankdruecken", sets: 3, from: 8, to: 12, rest: 90 }] }])]);
   await source.query("insert into training_goals (person_id, goal, steps, runs, run_minutes) values ($1, 'keep', 8000, 2, 30)", [PERSON_B]);
   await source.query("insert into training_exercises (person_id, key, name, hidden) values ($1, 'eigen-00000000-0000-4000-8000-0000000000aa-dr-lm-n', 'Belt Squat', true)", [PERSON_B]);
@@ -88,7 +89,7 @@ test("jede Tabelle wird nach ihrem Hauptschlüssel gelesen, sonst wäre die Reih
 
 test("sichern und in ein leeres Projekt zurückspielen ergibt genau dieselben Daten", async () => {
   const { file, counts } = await backUp(SOURCE, folder);
-  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, health_values: 1, health_requests: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, reminders: 1, consents: 1, habits: 1, habit_checks: 2, foods: 1, food_log: 1, workouts: 1, training_plans: 1, training_goals: 1, training_exercises: 1, nutrition_goals: 1, recipes: 1, recipe_items: 2, shopping_items: 2, weight_photos: 25, profiles: 1 });
+  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, health_values: 1, health_requests: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, reminders: 1, consents: 1, habits: 1, habit_checks: 2, foods: 1, food_log: 1, workouts: 2, training_plans: 1, training_goals: 1, training_exercises: 1, nutrition_goals: 1, recipes: 1, recipe_items: 2, shopping_items: 2, weight_photos: 25, profiles: 1 });
   const result = await restore(TARGET, file);
   expect(result).toMatchObject({ source: SOURCE.url, counts });
   expect(await content(target)).toEqual(await content(source));

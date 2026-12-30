@@ -603,7 +603,7 @@ select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select p
 
 ## 33. Mahlzeiten (U6)
 
-**Noch nicht ausgeführt.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270120000000_mahlzeiten.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keinen gespeicherten Eintrag. Bisherige Einträge haben keine Mahlzeit, die App ordnet sie nach Uhrzeit zu.
+**Am 30.12.2026 in `health-test` und, nach einer Sicherung, in `health-echt` ausgeführt und kontrolliert.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270120000000_mahlzeiten.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keinen gespeicherten Eintrag. Bisherige Einträge haben keine Mahlzeit, die App ordnet sie nach Uhrzeit zu.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `true`:
 
@@ -619,7 +619,7 @@ Herunterladen, Löschen und die Sicherung kennen die ganze Zeile und brauchen ke
 
 ## 34. Angaben zum Rezept (U8)
 
-**Noch nicht ausgeführt.** Nach Abschnitt 33 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270121000000_rezeptangaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert kein gespeichertes Rezept, bisherige haben einfach keine Angaben. Die Funktion `save_recipe` gibt es danach zweimal: mit vier Angaben für die bisherige App, mit sieben für die neue.
+**Am 30.12.2026 in `health-test` und, nach einer Sicherung, in `health-echt` ausgeführt und kontrolliert.** Nach Abschnitt 33 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270121000000_rezeptangaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert kein gespeichertes Rezept, bisherige haben einfach keine Angaben. Die Funktion `save_recipe` gibt es danach zweimal: mit vier Angaben für die bisherige App, mit sieben für die neue.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `true`, `true`:
 
@@ -635,3 +635,17 @@ select (select count(*) = 2 from pg_constraint where conrelid = 'public.recipes'
 ```
 
 Herunterladen, Löschen und die Sicherung kennen die ganze Zeile und brauchen keine Änderung.
+
+## 35. Strecke eines Laufs (U12)
+
+**Am 30.12.2026 in `health-test` und, nach einer Sicherung, in `health-echt` ausgeführt und kontrolliert.** Muss vor dem Veröffentlichen der neuen App laufen, sonst kann sie weder Trainings noch Läufe laden und speichern. Die alte App läuft danach unverändert weiter. Zuerst in `health-test`, danach in `health-echt`, dort nach einer Sicherung.
+
+**1. Ausführen.** Den ganzen Inhalt von `supabase/migrations/20270122000000_strecke.sql` im SQL Editor. Es kommt nur eine leere Spalte dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
+
+**2. Kontrolle.** Erwartet wird genau eine Zeile mit `true`, `true`, `true`:
+
+```sql
+select (select data_type = 'integer' and is_nullable = 'YES' from information_schema.columns where table_schema = 'public' and table_name = 'workouts' and column_name = 'distance_m') as spalte,
+  exists (select from pg_constraint where conrelid = 'public.workouts'::regclass and conname = 'workouts_distance' and convalidated) as grenzen,
+  has_column_privilege('authenticated', 'public.workouts', 'distance_m', 'insert') and not has_column_privilege('authenticated', 'public.workouts', 'distance_m', 'update') and not has_column_privilege('anon', 'public.workouts', 'distance_m', 'select') as rechte;
+```

@@ -123,8 +123,14 @@ export function amountText({ sets, from, to, rest }: PlanItem, { timed, sides }:
   return `${sets > 1 ? `${sets} × ` : ""}${amount}${sides ? " je Seite" : ""}${rest ? `, Pause ${clock(rest)}` : ""}`;
 }
 
+/** Läufe stehen als eigenes Training im Verlauf, mit diesem Namen statt eines Programms. */
+export const RUN = "lauf";
 export const PATH = "/eintragen/training";
-export const dayHref = (program: string, day: number) => `${PATH}?plan=${program}&tag=${day + 1}`;
+export const RUNS = `${PATH}/laeufe`;
+/** Der Aufbau eines Trainingstags. */
+export const WORKOUT = `${PATH}/workout`;
+export const planHref = (program: string) => `${WORKOUT}?plan=${program}`;
+export const dayHref = (program: string, day: number) => `${planHref(program)}&tag=${day + 1}`;
 
 export const startHref = (program: string, day: number) => `${PATH}/start?plan=${program}&tag=${day + 1}`;
 

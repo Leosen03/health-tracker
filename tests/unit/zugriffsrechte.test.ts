@@ -370,7 +370,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated weight_photos INSERT", columns: "content id" },
     { right: "authenticated weight_profile INSERT", columns: "age goal goal_is_normal height" },
     { right: "authenticated weight_profile UPDATE", columns: "age goal goal_is_normal height" },
-    { right: "authenticated workouts INSERT", columns: "goal id kcal name program seconds sets started_at time_zone" },
+    { right: "authenticated workouts INSERT", columns: "distance_m goal id kcal name program seconds sets started_at time_zone" },
   ]);
 });
 
@@ -1142,6 +1142,34 @@ describe("Trainings", () => {
       { seconds: 0 }, { seconds: 43201 }, { kcal: -1 }, { kcal: 5001 }, { goal: "x" }, { name: "" }, { name: "x".repeat(61) }, { program: "Gym 1" }, { time_zone: "Mond/Krater" },
       { started_at: "1999-12-31T00:00:00Z" }, { sets: "[]" }, { sets: "{}" }, { sets: "null" }, { sets: sets(101) }, { sets: JSON.stringify([{ exercise: "x".repeat(20001) }]) },
     ]) await expect(add(change), JSON.stringify(change).slice(0, 60)).rejects.toThrow();
+  });
+});
+
+describe("Strecke eines Laufs", () => {
+  const RUN_ID = "00000000-0000-4000-8000-0000000000fd";
+  const as = (sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(PERSON_A), sql, params);
+  const add = (change: Row) => {
+    const own: Row = { ...TABLES.workouts!.row(PERSON_A), id: RUN_ID, name: "Lauf", program: "lauf", ...change };
+    delete own.person_id;
+    return as(...insertSql("workouts", own));
+  };
+
+  test("ist freiwillig und nur bei Läufen in festen Grenzen möglich", async () => {
+    for (const distance_m of [null, 100, 6200, 100_000]) {
+      await add({ distance_m });
+      expect((await db.query("select distance_m from public.workouts where id = $1", [RUN_ID])).rows).toEqual([{ distance_m }]);
+      await as("delete from public.workouts where id = $1", [RUN_ID]);
+    }
+    for (const change of [{ distance_m: 99 }, { distance_m: 0 }, { distance_m: -5000 }, { distance_m: 100_001 }, { distance_m: 5000, program: "gym" }]) await expect(add(change), JSON.stringify(change)).rejects.toThrow("workouts_distance");
+  });
+
+  test("lässt sich danach nicht ändern, wird mit heruntergeladen und mit gelöscht", async () => {
+    await add({ distance_m: 6200 });
+    await expect(as("update public.workouts set distance_m = 5000")).rejects.toThrow("permission denied");
+    const [{ data }] = (await as("select public.export_my_data() as data")).rows as [{ data: Record<string, Row[]> }];
+    expect(data.workouts!.map(({ id, distance_m }) => [id, distance_m])).toContainEqual([RUN_ID, 6200]);
+    await as("select public.delete_my_data()");
+    expect((await db.query("select person_id from public.workouts")).rows).toEqual([{ person_id: PERSON_B }]);
   });
 });
 

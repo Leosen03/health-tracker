@@ -246,7 +246,7 @@ async function shoot(browser, colorScheme) {
   shots.food = await part(page.getByRole("group", { name: "Kohlenhydrate" }).locator(".."));
   // Ein Trainingstag und die Pause nach dem ersten Satz. Am schmalen Bild sitzt der Körper größer.
   const stage = page.locator("section[class*='stage']").first();
-  await open("/eintragen/training?plan=gym&tag=1", "section[class*='stage'] > a, section[class*='stage'] > fieldset { display: none !important }");
+  await open("/eintragen/training/workout?plan=gym&tag=1", "section[class*='stage'] > a, section[class*='stage'] > fieldset { display: none !important }");
   shots.body = await part(stage);
   await open("/eintragen/training/start?plan=gym&tag=1", "[class*='minor'], [class*='burning'], [class*='track'] { display: none !important }");
   for (const name of ["Los", "Früher fertig", "Pause beenden", "Früher fertig", "Pause beenden", "Satz geschafft"]) await page.getByRole("button", { name, exact: true }).click();

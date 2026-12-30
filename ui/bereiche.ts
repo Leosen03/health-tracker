@@ -77,6 +77,7 @@ export const areas: Area[] = [
   {
     name: "Training", icon: "dumbbell", tabs: [
       { name: "Übersicht", href: "/eintragen/training", modules: [] },
+      { name: "Läufe", href: "/eintragen/training/laeufe", modules: [] },
       { name: "Übungen", href: "/eintragen/training/uebungen", modules: [] },
     ],
   },

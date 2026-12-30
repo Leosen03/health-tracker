@@ -69,7 +69,7 @@ export function queryAs(db: PGlite, role: "anon" | "authenticated" | "service_ro
   });
 }
 
-/** Führt eine Anfrage an die Data API mit den Rechten einer angemeldeten Person aus. Kann nur, was die App benutzt. */
+/** Führt eine Anfrage an die Data API mit den Rechten einer angemeldeten Person aus. Kann nur, was die App benutzt. Wie bei Supabase kommen nie mehr als 1000 Zeilen auf einmal. */
 export async function restAs(db: PGlite, claims: object, method: string, url: URL, body: Record<string, unknown> | Record<string, unknown>[]) {
   const name = (text: string) => {
     if (!/^[a-z_]+$/.test(text)) throw new Error(`Im Nachbau nicht vorgesehen: ${text}`);
@@ -97,13 +97,14 @@ export async function restAs(db: PGlite, claims: object, method: string, url: UR
     if (list) return `${name(key)} in (${list.split(",").map(place).join(", ")})`;
     const range = value.match(/^([gl])te\.(.+)$/);
     if (range) return `${name(key)} ${range[1] === "g" ? ">=" : "<="} ${place(range[2])}`;
+    if (value.startsWith("neq.")) return `${name(key)} <> ${place(value.slice(4))}`;
     return value === "is.null" ? `${name(key)} is null` : `${name(key)} = ${place(value.replace(/^eq\./, ""))}`;
   });
   const where = conditions.length ? `where ${conditions.join(" and ")}` : "";
   const direction = (part: string) => `${name(part.replace(/\.(asc|desc)$/, ""))} ${part.endsWith(".desc") ? "desc" : "asc"}`;
   const sorted = order ? `order by ${order.split(",").map(direction).join(", ")}` : "";
   const sql: Record<string, () => string> = {
-    GET: () => `select ${columns()} from ${table} ${where} ${sorted} ${limit ? `limit ${place(limit)}` : ""} ${offset ? `offset ${place(offset)}` : ""}`,
+    GET: () => `select ${columns()} from ${table} ${where} ${sorted} limit ${place(Math.min(Number(limit ?? 1000), 1000))} ${offset ? `offset ${place(offset)}` : ""}`,
     PATCH: () => `update ${table} set ${assignments} ${where} returning ${columns()}`,
     DELETE: () => `delete from ${table} ${where} returning ${columns()}`,
     // Mehrere Zeilen in einer Anweisung: Scheitert eine, wird keine gespeichert. Alle nennen dieselben Spalten.
