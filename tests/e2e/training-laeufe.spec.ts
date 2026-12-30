@@ -120,6 +120,17 @@ test("die Summe springt beim Speichern nicht kurz zurück", async ({ page, reque
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["0", "1", "2"]);
 });
 
+test("ein neuer Lauf gilt auch dann als gespeichert, wenn gerade eine frühere Woche dasteht", async ({ page, request }) => {
+  const own = await data(request, await signIn(page));
+  await page.goto(`${RUNS}?ansicht=woche&tag=2026-03-15`);
+  await button(page, "Lauf eintragen").click();
+  await button(page, "Speichern").click();
+  await expect.poll(async () => (await own.runs()).length).toBe(1);
+  await expect(list(page).getByRole("link")).toHaveCount(1);
+  await expect(list(page)).not.toContainText("Wartet");
+  await expect(sums(page).getByRole("definition").first()).toHaveText("0");
+});
+
 test("ein Lauf, der schon vor dem Update auf dem Gerät wartete, geht noch raus", async ({ page, request }) => {
   const own = await data(request, await signIn(page));
   await page.goto(RUNS);
