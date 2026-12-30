@@ -246,7 +246,7 @@ async function shoot(browser, colorScheme) {
   shots.food = await part(page.getByRole("group", { name: "Kohlenhydrate" }).locator(".."));
   // Ein Trainingstag und die Pause nach dem ersten Satz. Am schmalen Bild sitzt der Körper größer.
   const stage = page.locator("section[class*='stage']").first();
-  await open("/eintragen/training?plan=gym&tag=1", "section[class*='stage'] > a, section[class*='stage'] > fieldset { display: none !important }");
+  await open("/eintragen/training/workout?plan=gym&tag=1", "section[class*='stage'] > a, section[class*='stage'] > fieldset { display: none !important }");
   shots.body = await part(stage);
   await open("/eintragen/training/start?plan=gym&tag=1", "[class*='minor'], [class*='burning'], [class*='track'] { display: none !important }");
   for (const name of ["Los", "Früher fertig", "Pause beenden", "Früher fertig", "Pause beenden", "Satz geschafft"]) await page.getByRole("button", { name, exact: true }).click();
@@ -341,7 +341,7 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   <section class="high center"><h2>Koffein</h2><p>Wie viel bis zum Schlafen noch wirkt</p><img src="${shots.caffeine}"></section>
   <section class="wide group"><div><h2>Gruppen</h2><p>Mit bis zu drei Freunden. Geteilt wird nur, was vorher feststeht.</p></div><img src="${shots.group}"></section>
   <section class="wide rings"><div><h2>Gewohnheiten</h2><p>Jeder Haken ist ein Stück, jede Woche ein Ring</p></div><img src="${shots.rings}"></section>
-  <section class="wide diary"><h2>Tagebuch</h2><p>Jeder Eintrag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress.</p><img src="${shots.drops}"></section>
+  <section class="wide diary"><h2>Tagebuch</h2><p>Jeder Tag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress.</p><img src="${shots.drops}"></section>
   <section class="wide diary"><h2>Ernährung</h2><p>Was du isst, füllt die Ringe deines Tages.</p><img src="${shots.food}"></section>
   <section class="wide breath"><div><h2>Atemübung</h2><p>Ruhige Minuten, die danach im Tagebuch stehen</p></div><img src="${shots.breath}"></section>
   <section class="wide" style="height:auto"><h2>Kommt von selbst</h2><div class="steps">

@@ -106,10 +106,10 @@ const Limbs = () => (
   </>
 );
 
-/** Dieselbe Figur flach und ohne Grafikkarte. */
-export function FlatBody({ load }: { load: Load }) {
+/** Dieselbe Figur flach und ohne Grafikkarte. `box` zeigt nur einen Ausschnitt. */
+export function FlatBody({ load, box = `${-2 * APART} ${GROUND - HEIGHT} ${4 * APART} ${HEIGHT}` }: { load: Load; box?: string }) {
   return (
-    <svg className={styles.flat} viewBox={`${-2 * APART} ${GROUND - HEIGHT} ${4 * APART} ${HEIGHT}`} aria-hidden="true">
+    <svg className={styles.flat} viewBox={box} aria-hidden="true">
       {(["front", "back"] as const).map((side) => (
         <g key={side} transform={`translate(${side === "back" ? APART : -APART} 0)`}>
           <Limbs />
@@ -125,6 +125,28 @@ export function FlatBody({ load }: { load: Load }) {
       ))}
     </svg>
   );
+}
+
+/** Bereitet eine Fläche für die Figur vor. `shown` ist die Glut je Muskel in der Reihenfolge von `muscleKeys`. Ohne Grafikkarte kommt nichts zurück. */
+export function painter(canvas: HTMLCanvasElement) {
+  const ready = prepare(canvas, FRAGMENT);
+  if (!ready) return null;
+  const { gl, at } = ready;
+  const [size, heat] = [at("size"), at("heat")];
+  gl.uniform4fv(at("line"), shapes.flatMap(({ from, to }) => [...from, ...to]));
+  gl.uniform4fv(at("form"), shapes.flatMap(({ radius, twist, side }) => [...radius, twist, side === "back" ? 1 : 0]));
+  return {
+    resize: (width: number, height: number) => {
+      canvas.width = width;
+      canvas.height = height;
+      gl.viewport(0, 0, width, height);
+      gl.uniform2f(size, width, height);
+    },
+    paint: (shown: ArrayLike<number>) => {
+      gl.uniform1fv(heat, shapes.map(({ muscle }) => (muscle ? shown[muscleKeys.indexOf(muscle)]! : 0)));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+  };
 }
 
 /**
@@ -173,24 +195,14 @@ export function Body({ load, onPick }: { load: Load; onPick?: (muscle: Muscle) =
       if (!frame) frame = requestAnimationFrame(draw);
     };
     const start = () => {
-      const ready = prepare(canvas, FRAGMENT);
+      const ready = painter(canvas);
       if (!ready) return;
-      const { gl, at } = ready;
-      const [size, heat] = [at("size"), at("heat")];
-      gl.uniform4fv(at("line"), shapes.flatMap(({ from, to }) => [...from, ...to]));
-      gl.uniform4fv(at("form"), shapes.flatMap(({ radius, twist, side }) => [...radius, twist, side === "back" ? 1 : 0]));
       resize = () => {
         const sharp = Math.min(devicePixelRatio, 2);
-        canvas.width = Math.round(canvas.offsetWidth * sharp);
-        canvas.height = Math.round(canvas.offsetHeight * sharp);
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.uniform2f(size, canvas.width, canvas.height);
+        ready.resize(Math.round(canvas.offsetWidth * sharp), Math.round(canvas.offsetHeight * sharp));
       };
       resize();
-      paint = () => {
-        gl.uniform1fv(heat, shapes.map(({ muscle }) => (muscle ? shown[muscleKeys.indexOf(muscle)]! : 0)));
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      };
+      paint = () => ready.paint(shown);
       wake.current();
     };
     // iOS nimmt Apps im Hintergrund die Grafikkarte weg und gibt sie später zurück.

@@ -210,7 +210,7 @@ test("an freien Tagen steht das nächste Training da", async ({ page, request })
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(/, morgen$/);
   await expect(page.getByRole("link", { name: "Training starten" })).toHaveCount(0);
   await page.getByRole("link", { name: "Training ansehen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Training" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Workout" })).toBeVisible();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

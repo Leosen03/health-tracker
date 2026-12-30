@@ -8,7 +8,7 @@ export const packet = JSON.parse(readFileSync("contracts/fixtures/ingest-request
 export const send = (request: APIRequestContext, key: string) => request.post("/api/ingest", { data: packet, headers: { authorization: `Bearer ${key}` } });
 export const keyField = (page: Page) => page.getByLabel("Dein neuer Schlüssel");
 export const problem = (page: Page) => page.getByRole("main").getByRole("alert");
-export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten" | "entries" | "sleep_segments" | "rpc/compare_group" | "rpc/save_recipe_photo") => request.post(`${API}/auth/v1/stoerung`, { data: { email, broken } });
+export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten" | "entries" | "sleep_segments" | "workouts" | "training_plans" | "rpc/compare_group" | "rpc/save_recipe_photo") => request.post(`${API}/auth/v1/stoerung`, { data: { email, broken } });
 
 /** Meldet an und öffnet das Konto. */
 export async function signIn(page: Page, email = `konto-${randomUUID()}@example.test`) {
@@ -58,4 +58,23 @@ export async function expectReadable(page: Page, atLeast: number) {
   }
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+}
+
+/** Trägt mit der Anmeldung dieser Person etwas ein, wie ein zweites Gerät. */
+export async function device(request: APIRequestContext, email: string) {
+  const headers = { apikey: "sb_publishable_test" };
+  const session = await (await request.post(`${API}/auth/v1/token?grant_type=password`, { headers, data: { email, password: "richtiges-passwort" } })).json();
+  const post = async (path: string, data: object) => {
+    const answer = await request.post(`${API}/rest/v1/${path}`, { headers: { ...headers, authorization: `Bearer ${session.access_token}` }, data });
+    expect(answer.ok(), await answer.text()).toBe(true);
+  };
+  return {
+    entry: (occurred_at: string, values: object) =>
+      post("entries", { id: crypto.randomUUID(), occurred_at, time_zone: "Europe/Berlin", mood: null, energy: null, stress: null, caffeine_mg: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, custom: {}, ...values }),
+    async habit(name: string, day: string) {
+      const id = crypto.randomUUID();
+      await post("habits", { id, name, symbol: "leaf", weekly_goal: 7 });
+      await post("habit_checks", { habit_id: id, day });
+    },
+  };
 }

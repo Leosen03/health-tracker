@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { deleteWorkout, saveWorkout } from "../../training/aktionen";
-import { getWorkouts } from "../../training/daten";
+import { getWorkout, getWorkouts } from "../../training/daten";
 import { createDatabase, restAs } from "../support/supabase";
 
 // Erfundene Personen und Trainings. Die Datenbank ist echtes Postgres mit den Zugriffsregeln aus den Migrationen.
@@ -63,6 +63,44 @@ test("gespeichert und genauso wieder gelesen, das neueste zuerst", async () => {
   expect(await saveWorkout(PERSON_A, workout)).toEqual({ done: true });
   expect(await saveWorkout(PERSON_A, later)).toEqual({ done: true });
   expect(await getWorkouts()).toEqual([later, workout]);
+});
+
+test("ein einzelnes Training findet nur sein Besitzer, und Unsinn in der Adresse stört nicht", async () => {
+  await saveWorkout(PERSON_A, workout);
+  expect(await getWorkout(ID)).toEqual([workout]);
+  expect(await getWorkout("1; drop table workouts")).toEqual([]);
+  state.person = PERSON_B;
+  expect(await getWorkout(ID)).toEqual([]);
+  state.broken = true;
+  expect(await getWorkout(ID)).toBeNull();
+});
+
+test("Übersicht und Läufe laden getrennt", async () => {
+  const run = { ...workout, id: ID.replace("e0", "e1"), startedAt: "2026-01-15T18:00:00.000Z", name: "Lauf", program: "lauf", sets: [{ exercise: "laufen", set: 1, seconds: 1800 }] };
+  await saveWorkout(PERSON_A, workout);
+  await saveWorkout(PERSON_A, run);
+  expect([await getWorkouts("workouts"), await getWorkouts("runs")]).toEqual([[workout], [run]]);
+});
+
+const run = { ...workout, name: "Lauf", program: "lauf", seconds: 1800, sets: [{ exercise: "laufen", set: 1, seconds: 1800 }] };
+
+test("ein Lauf mit Strecke kommt genauso zurück, einer ohne hat keine", async () => {
+  const [far, plain] = [{ ...run, distance: 5230 }, { ...run, id: ID.replace("e0", "e1"), startedAt: "2026-01-15T16:00:00.000Z" }];
+  // So liegen Läufe auf Geräten, die vor der Strecke eingetragen wurden.
+  expect(await saveWorkout(PERSON_A, plain)).toEqual({ done: true });
+  expect(await saveWorkout(PERSON_A, far)).toEqual({ done: true });
+  expect(await getWorkouts("runs")).toEqual([far, plain]);
+  expect("distance" in (await getWorkouts("runs"))![1]!).toBe(false);
+});
+
+test("eine unmögliche Strecke lehnt der Server ab", async () => {
+  for (const change of [{ distance: 99 }, { distance: 100_001 }, { distance: 5230.5 }, { distance: "5230" }, { distance: null }, { distance: -1 }, { distance: 15_001 }]) {
+    expect(await saveWorkout(PERSON_A, { ...run, ...change }), JSON.stringify(change)).toEqual(REFUSED);
+  }
+  expect(await saveWorkout(PERSON_A, { ...workout, distance: 5230 })).toEqual(REFUSED);
+  expect(await rows()).toEqual([]);
+  // 30 km/h ist die Grenze.
+  expect(await saveWorkout(PERSON_A, { ...run, distance: 15_000 })).toEqual({ done: true });
 });
 
 test("zweimal gesendet ergibt ein Training", async () => {

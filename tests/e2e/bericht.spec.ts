@@ -2,32 +2,12 @@ import { type APIRequestContext, type Page, expect, test } from "@playwright/tes
 import { localDay } from "../../diagramme/zeitraum";
 import { momentOf } from "../../heute/bericht";
 import { shiftDay } from "../../heute/rechnen";
-import { createKey, expectReadable, packet, setBroken, signIn } from "../support/konto";
-import { API } from "../support/ports";
+import { createKey, device, expectReadable, packet, setBroken, signIn } from "../support/konto";
 
 const today = () => localDay(new Date(), "Europe/Berlin");
 const moment = () => momentOf(new Date(), "Europe/Berlin");
 const rows = (page: Page, title: string) => page.getByRole("region", { name: title, exact: true }).getByRole("listitem");
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-/** Trägt mit der Anmeldung dieser Person etwas ein, wie ein zweites Gerät. */
-async function device(request: APIRequestContext, email: string) {
-  const headers = { apikey: "sb_publishable_test" };
-  const session = await (await request.post(`${API}/auth/v1/token?grant_type=password`, { headers, data: { email, password: "richtiges-passwort" } })).json();
-  const post = async (path: string, data: object) => {
-    const answer = await request.post(`${API}/rest/v1/${path}`, { headers: { ...headers, authorization: `Bearer ${session.access_token}` }, data });
-    expect(answer.ok(), await answer.text()).toBe(true);
-  };
-  return {
-    entry: (occurred_at: string, values: object) =>
-      post("entries", { id: crypto.randomUUID(), occurred_at, time_zone: "Europe/Berlin", mood: null, energy: null, stress: null, caffeine_mg: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, custom: {}, ...values }),
-    async habit(name: string, day: string) {
-      const id = crypto.randomUUID();
-      await post("habits", { id, name, symbol: "leaf", weekly_goal: 7 });
-      await post("habit_checks", { habit_id: id, day });
-    },
-  };
-}
 
 /**
  * 20 gewöhnliche Tage und die letzte Nacht mit Phasen, im Winter von 23 bis 4:50 Uhr. Gibt Einschlafen und Aufwachen zurück.
@@ -61,8 +41,9 @@ test("ein neues Konto sieht beide Seiten ohne erfundene Werte", async ({ page })
   await expect(page.getByRole("heading", { level: 3, name: "Noch kein Eintrag" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Die Sonne auf ihrem Weg durch den Tag", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Eintrag hinzufügen" }).click();
-  await expect(page).toHaveURL("/tagebuch");
-  await expect(page.getByRole("heading", { level: 1, name: "Einträge" })).toBeVisible();
+  // Zwischen Mitternacht und 4 Uhr gehört der Rückblick noch zu gestern, und der Knopf öffnet diesen Tag.
+  await expect(page).toHaveURL(moment().day === today() ? "/tagebuch" : `/tagebuch?tag=${moment().day}`);
+  await expect(page.getByRole("group", { name: "Stimmung" })).toBeVisible();
 });
 
 test("Morgenbericht mit Nacht, Erholung und dem, was gestern war", async ({ page, request }) => {
@@ -96,7 +77,7 @@ test("solange die letzte Nacht fehlt, steht dort auch keine Erholung von gestern
   await page.goto("/morgen");
   await expect(page.getByText("Die letzte Nacht ist noch nicht da.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Letzte Nacht" })).toHaveCount(0);
-  await expect(page.getByText("1 Eintrag. Notizen und eigene Felder stehen im Tagebuch.")).toBeVisible();
+  await expect(page.getByText("Notizen und eigene Felder stehen im Tagebuch.")).toBeVisible();
   await expect(rows(page, "Gestern")).toHaveCount(0);
   await expect(page.getByText("Nur für mich")).toHaveCount(0);
 });
@@ -113,7 +94,7 @@ test("Rückblick zeigt nur Einträge seines Tages und nichts vom anderen Konto",
   await page.goto("/abend");
   const title = day === today() ? "Heute" : "Gestern";
   await expect(rows(page, title)).toHaveText([/Stimmung.*sehr gut/, /Koffein.*Zuletzt um .*200 mg/, /Atmen und Meditation.*4 Min\./]);
-  await expect(page.getByText("2 Einträge im Tagebuch")).toBeVisible();
+  await expect(page.getByText("Stimmung, Koffein und Atmen/Meditation eingetragen", { exact: true })).toBeVisible();
 
   const stranger = await (await browser.newContext()).newPage();
   await signIn(stranger);

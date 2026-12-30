@@ -12,7 +12,7 @@ function load(windows: object[] = []) {
     registration: { showNotification: vi.fn(async () => {}) },
     clients: { matchAll: vi.fn(async () => windows), openWindow: vi.fn(async () => null), claim: async () => {} },
   };
-  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, URL });
+  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, URL, MessageChannel, setTimeout });
   const dispatch = async (type: string, event: object) => {
     const waits: Promise<unknown>[] = [];
     listeners[type]!(Object.assign(event, { waitUntil: (promise: Promise<unknown>) => waits.push(promise) }));
@@ -30,8 +30,22 @@ test("eine Mitteilung zeigt immer denselben Text, ohne Werte und ohne den Inhalt
   ]);
 });
 
-test("Antippen holt ein offenes Fenster nach vorn und öffnet dort das Tagebuch", async () => {
-  const open = { url: "https://app.test/konto", focus: vi.fn(async () => open), navigate: vi.fn(async () => open) };
+test("Antippen holt ein offenes Fenster nach vorn, und die App wechselt selbst zum Tagebuch, ohne neu zu laden", async () => {
+  const postMessage = vi.fn((_: string, [port]: MessagePort[]) => {
+    port!.postMessage(true);
+    port!.close();
+  });
+  const open = { url: "https://app.test/konto", focus: vi.fn(async () => open), navigate: vi.fn(async () => open), postMessage };
+  const { self, dispatch } = load([open]);
+  await dispatch("notificationclick", { notification: { close: vi.fn() } });
+  expect(open.focus).toHaveBeenCalled();
+  expect(postMessage).toHaveBeenCalledWith("tagebuch", expect.anything());
+  expect(open.navigate).not.toHaveBeenCalled();
+  expect(self.clients.openWindow).not.toHaveBeenCalled();
+});
+
+test("antwortet das offene Fenster nicht, lädt es das Tagebuch", async () => {
+  const open = { url: "https://app.test/konto", focus: vi.fn(async () => open), navigate: vi.fn(async () => open), postMessage: vi.fn() };
   const { self, dispatch } = load([open]);
   const notification = { close: vi.fn() };
   await dispatch("notificationclick", { notification });

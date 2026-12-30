@@ -24,9 +24,9 @@ export async function saveWorkout(owner: string, draft: unknown): Promise<Result
     if ((await requirePerson()).id !== owner) return { error: "Hier ist inzwischen ein anderes Konto angemeldet." };
     const parsed = parseWorkout(draft, new Date());
     if ("error" in parsed) return { error: parsed.error, final: true };
-    const { id, startedAt, timeZone, ...rest } = parsed.workout;
+    const { id, startedAt, timeZone, distance, ...rest } = parsed.workout;
     const supabase = await getAuthClient();
-    const { error } = await answerInTime(Promise.resolve(supabase.from("workouts").insert({ id, started_at: startedAt, time_zone: timeZone, ...rest })));
+    const { error } = await answerInTime(Promise.resolve(supabase.from("workouts").insert({ id, started_at: startedAt, time_zone: timeZone, ...rest, ...(distance !== undefined && { distance_m: distance }) })));
     if (error?.code === DUPLICATE) {
       // Eigene Trainings findet die Abfrage, fremde nicht.
       const own = await answerInTime(Promise.resolve(supabase.from("workouts").select("id").eq("id", id)));

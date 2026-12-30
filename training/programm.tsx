@@ -6,29 +6,25 @@ import { useState } from "react";
 import { useToday } from "../gewohnheiten/haken";
 import { ButtonLink, Actions, Card, Section } from "../ui/bausteine";
 import { Choices } from "../ui/auswahl";
-import { Sheet } from "../ui/blatt";
-import { List, Notice, Row } from "../ui/bausteine";
+import { Notice } from "../ui/bausteine";
 import { Icon } from "../ui/symbole";
-import type { Board } from "./daten";
 import type { Workout } from "./eingabe";
 import { Body } from "./figur";
 import { forecast } from "./ablauf";
-import { Setup, useSetup } from "./einstellungen";
+import { NewPlan, Setup, useSetup } from "./einstellungen";
 import { TrainingHabit } from "./gewohnheit";
 import { type Body as BodyData, burned } from "./kalorien";
 import { BodySheet, useBody } from "./koerperdaten";
 import { Tiles } from "./kacheln";
-import { RunSheet } from "./lauf";
 import { muscleSets, planLoad, topMuscles } from "./last";
 import { type Muscle, muscles } from "./muskeln";
 import { useNames } from "./namen";
 import { type Plan, toProgram } from "./plaene";
-import { PATH, type Part, amountText, dayHref, daysOf, findDay, minutesOf, partsOf, programs, startHref } from "./programme";
+import { PATH, type Part, amountText, dayHref, daysOf, findDay, minutesOf, partsOf, planHref, programs, startHref } from "./programme";
 import { useOutbox } from "./senden";
 import { adviceFor, adviceText } from "./steigerung";
 import type { TrainingGoals } from "./tagesziele";
 import styles from "./training.module.css";
-import { History } from "./verlauf";
 import { nextSlot, rotationOf, sessionOf, weekPlan, weekdayOf, weekdays } from "./woche";
 
 const number = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
@@ -61,7 +57,7 @@ function Steps({ parts, from, numbered, workouts, today }: { parts: Part[]; from
 type Shown = { program: string; /** Angetippter Wochentag. */ weekday?: number; /** Tag des Programms aus der Adresse. */ day?: number };
 
 /** Eigene Pläne und die fertigen Programme. Plan und Tag stehen in der Adresse, damit „Zurück“ wieder dort landet. Ohne Tag erscheint das nächste Training. */
-export function ProgramView({ person, today: first, tab, workouts, habits, plans, goals, board }: { person: string; today: string; tab: BodyData | null; workouts: Workout[] | null; habits: string[] | null; plans: Plan[] | null; goals: TrainingGoals | null; board: Board }) {
+export function ProgramView({ person, today: first, tab, workouts, habits, plans, goals }: { person: string; today: string; tab: BodyData | null; workouts: Workout[] | null; habits: string[] | null; plans: Plan[] | null; goals: TrainingGoals | null }) {
   const query = useSearchParams();
   const today = useToday(first);
   const setup = useSetup(person, goals?.goal);
@@ -97,7 +93,7 @@ export function ProgramView({ person, today: first, tab, workouts, habits, plans
     const next = weekPlan(days, today, rotationOf(days, other)).find(({ weekday }) => weekday === slot?.weekday);
     if (next || shown.day! < daysOf(other).length) return go(key, next);
     setShown({ program: key });
-    window.history.replaceState(null, "", `${PATH}?plan=${key}`);
+    window.history.replaceState(null, "", planHref(key));
   };
   const go = (key: string, next: { weekday: number; day: number } | undefined) => {
     setShown({ program: key, ...(next ? { weekday: next.weekday } : { day }) });
@@ -106,7 +102,7 @@ export function ProgramView({ person, today: first, tab, workouts, habits, plans
   // Mit neuen Tagen zählt wieder das nächste Training.
   const setDays: typeof setup.setDays = (next) => {
     setShown({ program: program.key });
-    window.history.replaceState(null, "", `${PATH}?plan=${program.key}`);
+    window.history.replaceState(null, "", planHref(program.key));
     setup.setDays(next);
   };
 
@@ -116,12 +112,7 @@ export function ProgramView({ person, today: first, tab, workouts, habits, plans
         <Choices legend={plans?.length ? "Welcher Plan?" : "Wo trainierst du?"} name="programm" options={list.map(({ key, name }) => ({ value: key, label: name }))} chosen={program.key} onChoose={change} />
         <Setup {...setup} setDays={setDays} own={program.own && { name: program.name, count: program.days.length }}>
           {program.own && <ButtonLink href={`${PATH}/plan/${program.key}`}>Bearbeiten</ButtonLink>}
-          <Sheet icon="add" label="Neuer Plan" title="Neuer Plan">
-            <List label="Neuer Plan">
-              <Row name="Vorschlagen lassen" detail="Nach Ziel, Ort und Zeit. Mit Kalorien, Schritten und Läufen." badge={{ icon: "star", color: "#bf4009" }} href={`${PATH}/vorschlag`} />
-              <Row name="Selbst zusammenstellen" detail="Leer anfangen oder ein fertiges Programm anpassen." badge={{ icon: "pen", color: "#5856d6" }} href={`${PATH}/plan/neu`} />
-            </List>
-          </Sheet>
+          <NewPlan />
         </Setup>
         {!plans && <Notice>Deine eigenen Pläne lassen sich gerade nicht laden. Die fertigen Programme gehen trotzdem.</Notice>}
       </div>
@@ -148,9 +139,8 @@ export function ProgramView({ person, today: first, tab, workouts, habits, plans
         <Link className={styles.go} href={startHref(program.key, day)}>Training starten</Link>
       </section>
 
-      <Tiles board={board} goals={goals} workouts={workouts && done} today={today} planned={days.length} chosen={chosen} list={list} from={from} />
+      <Tiles goals={goals} workouts={workouts && done} today={today} planned={days.length} chosen={chosen} list={list} from={from} />
       <Actions>
-        <RunSheet usual={goals?.runMinutes ?? null} body={body} goal={goal} outbox={outbox} />
         <ButtonLink icon="chart" href={`${PATH}/fortschritt`}>Fortschritt</ButtonLink>
       </Actions>
 
@@ -159,7 +149,6 @@ export function ProgramView({ person, today: first, tab, workouts, habits, plans
       {finish.length > 0 && <Section title="Ausdauer"><Steps parts={finish} from={from} /></Section>}
       {stretch.length > 0 && <Section title="Dehnen"><Steps parts={stretch} from={from} /></Section>}
 
-      <History outbox={outbox} workouts={workouts} />
       {habits && <TrainingHabit names={habits} goal={days.length} />}
       <Section title="So funktioniert der Plan">
         <Card><p>{program.about}</p><p className={styles.progress}>{program.progress}</p>{goal === "lose" && !program.own && <p className={styles.progress}>Kürzere Pausen und Ausdauer verbrauchen mehr Kalorien. Wie viel du abnimmst, hängt vor allem davon ab, was du isst.</p>}</Card>

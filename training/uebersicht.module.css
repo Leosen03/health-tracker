@@ -1,0 +1,291 @@
+/* Summen, Workouts und letzte Trainings. Feste Maße in Punkten, damit bei großer Schrift nur der Text wächst. */
+.totals {
+  display: grid;
+  gap: 16px;
+}
+
+.time {
+  font-size: min(3.25rem, 17vw);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.totals .facts {
+  margin-top: 8px;
+}
+
+.facts dt {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.note {
+  margin-top: 8px;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.section {
+  margin-top: 32px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.head h2 {
+  font-size: min(1.375rem, 48px);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+}
+
+/* Karte oder Hinweis unter der Überschrift, wenn es keine Liste gibt. */
+.head + * {
+  margin-top: 12px;
+}
+
+.plan {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.workouts,
+.entries {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workouts li {
+  display: flex;
+  align-items: center;
+}
+
+.workouts a {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+  border-radius: 14px;
+  color: var(--label);
+  text-decoration: none;
+}
+
+.picture {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 118px;
+  height: 78px;
+  overflow: hidden;
+  border-radius: 14px;
+  background-color: #15111f;
+  color: #ffffff;
+  background-image: radial-gradient(90% 90% at 50% 42%, #2b2140 0%, transparent 100%);
+}
+
+.picture canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.picture canvas[data-drawn] {
+  opacity: 1;
+}
+
+.picture canvas[data-drawn] + svg {
+  visibility: hidden;
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.small {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--accent-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.dots {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--label);
+  cursor: pointer;
+}
+
+.dots svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.dots:active {
+  background-color: var(--fill);
+}
+
+.ready {
+  margin-top: 24px;
+}
+
+.ready summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ready summary::-webkit-details-marker {
+  display: none;
+}
+
+.ready summary svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s var(--ease);
+}
+
+.ready[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.ready h3 {
+  margin-top: 12px;
+  font-size: 1.0625rem;
+}
+
+.entry {
+  display: grid;
+  gap: 14px;
+  padding: var(--space);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--label);
+  text-decoration: none;
+}
+
+.entryHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.entry .text {
+  flex: 1 1 8rem;
+}
+
+a.entry:active {
+  background-color: var(--fill);
+}
+
+@media (hover: hover) {
+  .workouts a:hover .name,
+  a.entry:hover .name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .dots:hover {
+    background-color: var(--fill);
+  }
+}
+
+.workouts a:focus-visible,
+.dots:focus-visible,
+.ready summary:focus-visible,
+a.entry:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Wird die Schrift sehr groß, steht der Text unter dem Bild. */
+@media (max-width: 24rem) {
+  .workouts a {
+    flex-wrap: wrap;
+  }
+
+  .workouts .text {
+    flex: 1 1 8rem;
+  }
+}
+
+@media (min-width: 52rem) {
+  .workouts,
+  .entries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  .entries {
+    column-gap: 12px;
+  }
+}

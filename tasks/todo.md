@@ -299,13 +299,18 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
 
 **Block B: Tagebuch**
 
-- [ ] **U3 · Leandro · Der Stand eines Tages.** Rechnet aus den Zeilen letzten Wert, Verlauf, Getränke und Summen. *Braucht: U1*
+- [x] **U3 · Leandro · Der Stand eines Tages.** Rechnet aus den Zeilen letzten Wert, Verlauf, Getränke und Summen. *Braucht: U1*
   - Prüfen: Mehrere Stufen am Tag ergeben den letzten Wert mit Verlauf. Alte Einträge mit mehreren Werten in einer Zeile stimmen. Mitternacht, Zeitumstellung und andere Zeitzone sind getestet.
-- [ ] **U4 · Leandro · Sofort speichern.** Ein Speicherweg für alle Eingaben, dazu der Name des Getränks in der Datenbank. *Braucht: U3*
+  - Stand 30.12.2026: gebaut in `tagebuch/tag.ts`, auf dem Branch `l/u3-tagebuch`. Getestet mit Mitternacht, beiden Zeitumstellungen, New York und alten Zeilen mit mehreren Werten.
+- [x] **U4 · Leandro · Sofort speichern.** Ein Speicherweg für alle Eingaben, dazu der Name des Getränks in der Datenbank. *Braucht: U3*
   - Prüfen: Zweimal gesendet ergibt eine Zeile. Berichtigen innerhalb von zehn Minuten ändert die Zeile, danach entsteht eine neue. Ein fremdes Konto kommt an nichts. Herunterladen, Löschen, Sicherung und Lesezugang kennen den Namen.
-- [ ] **U5 · Leandro · Seite „Tagebuch“.** Der offene Tag, „Geändert“, letzte Tage, Ändern früherer Tage, passender Abend-Rückblick. *Braucht: U4*
+  - Stand 30.12.2026: gebaut und automatisch getestet. `20270119000000_getraenke.sql` ist in health-test ausgeführt. **In der echten Datenbank führt Leandro sie noch aus, bevor der Block online geht** (`docs/supabase-einrichten.md`, Abschnitt 32). `contracts/` kennt den Namen als `drink`, das bestätigt Justin.
+- [x] **U5 · Leandro · Seite „Tagebuch“.** Der offene Tag, „Geändert“, letzte Tage, Ändern früherer Tage, passender Abend-Rückblick. *Braucht: U4*
   - Prüfen: Morgens Kaffee, mittags Espresso, beide stehen ohne „Speichern“ im selben Tag. Um Mitternacht beginnt bei offener App ein leerer Tag. Ohne Internet steht „Noch nicht gespeichert“ da und verschwindet, sobald es wieder geht. Im Speicher des Browsers liegt nichts.
+  - Stand 30.12.2026: gebaut und automatisch getestet, auf dem Branch `l/u3-tagebuch`. Offen: Test auf dem iPhone. Die Bilder im README zeigen noch die alte Seite, sie lohnen sich erst neu, wenn alle Blöcke online sind.
 - [ ] **Block B geprüft**, online
+  - Stand 30.12.2026: `pruefer` hat zweimal geprüft, seine Funde sind behoben. Der wichtigste: Ungespeichertes ging bei Wegen von der Seite still verloren. Die letzten Korrekturen (Zurück-Geste, Formulare, Zeitgrenze) hat er nicht mehr gesehen, sie sind nur getestet. Offen sind der Test auf dem iPhone, Justins Blick auf `contracts/` und das Veröffentlichen.
+  - Auf dem iPhone besonders prüfen: ohne Internet etwas eintragen und zurückwischen. Und im Feld „Andere Menge in mg“ halb tippen und die App wechseln, daraus darf kein Eintrag werden.
 
 **Block C: Ernährung**
 
@@ -328,12 +333,16 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
 
 - [ ] **U10 · Leandro · Summen für Woche, Monat und Jahr.** Zeit, Workouts, Sätze und Wiederholungen. *Braucht: U1*
   - Prüfen: Mit der Hand nachgerechnet an erfundenen Trainings, auch über den Jahreswechsel. Auf dem Gerät Wartendes zählt genau einmal. Ein Jahr mit 700 Trainings ist in einer Sekunde da.
+  - Stand 30.12.2026: Gerechnet und getestet in `training/summen.ts`, auf dem Branch `l/u10-training`. 700 Trainings mit je 27 Sätzen brauchen in der Testdatenbank 0,13 Sekunden, die fertige Seite höchstens 0,12, beides ohne den Weg durchs Netz.
 - [ ] **U11 · Leandro · Trainingsübersicht.** Summen, eigene Workouts mit dem nächsten, letzte Trainings. Der Aufbau eines Tages zieht auf eine eigene Seite. *Braucht: U10*
   - Prüfen: Training starten, Plan wechseln, Tage und Ziel ändern gehen wie bisher. Alte Links mit Plan und Tag führen zum richtigen Workout.
+  - Stand 30.12.2026: Gebaut und getestet auf dem Branch `l/u10-training`. Der Aufbau eines Tages liegt unter `/eintragen/training/workout`, alte Links mit `plan` leiten dorthin um. Nebenbei behoben: In Wochen über einen Monatswechsel schrieben Server und iPhone verschiedene Leerzeichen, dadurch ging ein früher Tipp verloren. Offen: Test auf dem iPhone.
 - [ ] **U12 · Leandro · Läufe.** Eigener Tab, Strecke freiwillig. *Braucht: U10*
   - Prüfen: Ohne Strecke fehlen Distanz und Tempo, die Summe nennt, für wie viele Läufe sie gilt. Läufe, die schon auf dem Gerät warten, gehen weiter raus.
+  - Stand 30.12.2026: Gebaut und getestet auf demselben Branch. Vor dem Veröffentlichen muss `20270122000000_strecke.sql` laufen, siehe `docs/supabase-einrichten.md`, Abschnitt 35. Offen: Datenbank und Test auf dem iPhone.
 - [ ] **U13 · Leandro · Übungen und Fortschritt.** Als dritter Tab. *Braucht: U11*
   - Prüfen: Alle Übungen, eigene Übungen und Fortschritt sind von dort erreichbar.
+  - Stand 30.12.2026: Gebaut und getestet auf demselben Branch. Der Fortschritt steht als erste Zeile im Tab. Offen: Test auf dem iPhone.
 - [ ] **Block D geprüft**, online
 
 **Block E: Rezeptfotos**

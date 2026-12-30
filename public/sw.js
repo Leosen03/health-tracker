@@ -1,6 +1,6 @@
 // Zeigt ohne Internet eine Erklärung statt einer Fehlerseite des Browsers.
 // Gespeichert wird nur diese eine Seite. Persönliche Seiten und Werte landen nie im Zwischenspeicher.
-const CACHE = "offline-1"; // Bei jeder Änderung an offline.html hochzählen.
+const CACHE = "offline-2"; // Bei jeder Änderung an offline.html hochzählen.
 const PAGE = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -30,7 +30,14 @@ self.addEventListener("notificationclick", (event) => {
     if (!open) return self.clients.openWindow("/tagebuch");
     // Zuerst nach vorn: Nur solange die Mitteilung frisch angetippt ist, darf der Service Worker das.
     await open.focus();
-    // Neu laden würde einen angefangenen Eintrag verwerfen.
-    if (!new URL(open.url).pathname.startsWith("/tagebuch")) await open.navigate("/tagebuch");
+    if (new URL(open.url).pathname.startsWith("/tagebuch")) return;
+    // Die App wechselt selbst. Neu laden würde verwerfen, was noch nicht gespeichert ist. Das bleibt für den Fall, dass sie nicht antwortet.
+    const answered = await new Promise((resolve) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => resolve(true);
+      setTimeout(() => resolve(false), 1000);
+      open.postMessage("tagebuch", [port2]);
+    });
+    if (!answered) await open.navigate("/tagebuch");
   }));
 });

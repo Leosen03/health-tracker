@@ -26,12 +26,12 @@ type Shown = { x: number; y: number; turn: number; radius: number; speed: number
 const colors = ({ ink }: Spot) => ink.flatMap(toRgb);
 
 /**
- * Das Blatt mit allen Tropfen, der neueste zuerst. Alles darauf steht auch in der Liste darunter, deshalb wird es nicht vorgelesen.
- * `splash` ist die Kennung des Eintrags, der gerade gespeichert wurde: Er federt einmal nach.
+ * Das Blatt mit allen Tropfen, der neueste zuerst. Alles darauf steht auch als Text darunter, deshalb wird es nicht vorgelesen.
+ * `splash` ist der Zeitpunkt, zu dem zuletzt etwas gespeichert wurde: Der neueste Tropfen federt dann einmal nach.
  */
-export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
+export function Paper({ drops, splash }: { drops: Drop[]; splash?: number | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const control = useRef<{ show: (drops: Drop[]) => void; kick: (id: string) => void } | null>(null);
+  const control = useRef<{ show: (drops: Drop[]) => void; kick: () => void } | null>(null);
   const [plain, setPlain] = useState(false);
   const content = JSON.stringify(drops.slice(0, MOST));
 
@@ -204,8 +204,8 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
         wanted = next;
         place();
       },
-      kick: (id) => {
-        const drop = shown.get(id);
+      kick: () => {
+        const drop = shown.get(order[0] ?? "");
         if (drop) drop.speed += 2.2 * drop.goal.radius;
         stir();
       },
@@ -237,7 +237,7 @@ export function Paper({ drops, splash }: { drops: Drop[]; splash?: string }) {
 
   useEffect(() => control.current?.show(JSON.parse(content) as Drop[]), [content]);
   useEffect(() => {
-    if (splash) control.current?.kick(splash);
+    if (splash) control.current?.kick();
   }, [splash]);
 
   return (

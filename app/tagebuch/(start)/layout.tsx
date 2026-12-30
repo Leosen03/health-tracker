@@ -1,1 +1,1 @@
-export { SignedIn as default } from "../../../konto/angemeldet";
+export { SignedInAndFresh as default } from "../../../konto/angemeldet";
