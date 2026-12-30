@@ -3,7 +3,7 @@
 **Status:** Freigegeben von Leandro und Justin am 22.12.2026.
 **Grundlage:** Justins Vorschlag vom 22.12.2026. Ergänzungen sind mit *(Ergänzung)* markiert.
 **Geplante Änderung:** [Freunde und Gruppen statt „für zwei“](SPEC-freunde-gruppen.md), von Leandro freigegeben am 27.12.2026, Justins Freigabe steht aus.
-**Geplante Änderung:** [Neuer Aufbau der App](SPEC-neuer-aufbau.md), von Leandro freigegeben am 30.12.2026, Justins Freigabe steht aus.
+**Umgesetzt am 30.12.2026:** [Neuer Aufbau der App](SPEC-neuer-aufbau.md), von Leandro freigegeben. Justins Freigabe und der Test auf dem iPhone stehen aus.
 
 ## Ziel
 
@@ -24,16 +24,18 @@ Die Daten kommen zeitversetzt, meist einmal am Morgen.
 
 ## Module
 
+*(Ergänzung, 30.12.2026)* Unten stehen fünf Bereiche, ihre Tabs oben: **Heute** (Übersicht, Trends), **Einträge** (Tagebuch, Gewohnheiten, Atemübung), **Ernährung** (Kalorientracker, Rezepte), **Training** (Übersicht, Läufe, Übungen) und **Wir**.
+
 | Modul | Inhalt | Stufe |
 |---|---|---|
 | Heute | Erholung mit Begründung, Tagesplan, Morgenbericht | 1, 3 |
 | Schlaf | Phasen, Regelmäßigkeit, Schlafdefizit | 2 |
 | Herz und Körper | Puls, HRV, Blutdruck, Weight Tracker mit Fotos | 2 |
 | Archiv | Alle alten Health-Daten, Jahresrückblick | 2, 9 |
-| Tagebuch | Stimmung, Stress, Koffein, eigene Felder | 3 |
+| Tagebuch | Stimmung, Stress, Koffein, eigene Felder. Der heutige Tag bleibt offen und speichert von selbst, Änderungen bleiben sichtbar | 3 |
 | Gewohnheiten | Serien, Ziele, Meilensteine, Erfolge | 3, 9 |
-| Training | Pläne, Sätze, Bestleistungen, Belastung | 4 |
-| Ernährung | Barcode-Scan, Makros, Wasser, Rezepte | 5 |
+| Training | Pläne, Sätze, Läufe, Summen für Woche, Monat und Jahr, Bestleistungen, Belastung | 4 |
+| Ernährung | Barcode-Scan, Makros und Kalorien je Mahlzeit, Wasser, Rezepte mit Foto | 5 |
 | Freunde und Gruppen | Vergleich in Gruppen, Challenges, geteilte Pläne | 6 |
 | Coach | Claude beantwortet Fragen zu den eigenen Daten | 7 |
 | Zusammenhänge | Zwei Werte nebeneinander, eigene Experimente. Vorerst zurückgestellt, einen Bereich „Labor“ gibt es nicht mehr (30.12.2026) | 8 |
