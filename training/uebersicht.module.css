@@ -67,6 +67,11 @@
   line-height: 1.25;
 }
 
+/* Karte oder Hinweis unter der Überschrift, wenn es keine Liste gibt. */
+.head + * {
+  margin-top: 12px;
+}
+
 .plan {
   color: var(--label-2);
   font-size: 0.9375rem;
