@@ -601,9 +601,44 @@ select id, raw_app_meta_data -> 'einladen' as darf_einladen from auth.users orde
 select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select pg_size_pretty(sum(octet_length(content))::bigint) from public.weight_photos) as fotos, (select count(*) from auth.users) as konten;
 ```
 
+## 33. Mahlzeiten (U6)
+
+**Am 30.12.2026 in `health-test` und, nach einer Sicherung, in `health-echt` ausgeführt und kontrolliert.** Vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270120000000_mahlzeiten.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keinen gespeicherten Eintrag. Bisherige Einträge haben keine Mahlzeit, die App ordnet sie nach Uhrzeit zu.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `true`:
+
+```sql
+select (select count(*) = 1 from pg_constraint where conrelid = 'public.food_log'::regclass and conname = 'food_log_meal' and convalidated) as werte,
+  has_column_privilege('authenticated', 'public.food_log', 'meal', 'insert') as eintragen,
+  has_column_privilege('authenticated', 'public.food_log', 'meal', 'update') or has_column_privilege('anon', 'public.food_log', 'meal', 'select, insert, update')
+    or has_column_privilege('authenticated', 'public.food_log', 'person_id', 'insert') as offen,
+  pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) like '%''meal'', meal, ''recipe'', recipe,%' as lesezugang;
+```
+
+Herunterladen, Löschen und die Sicherung kennen die ganze Zeile und brauchen keine Änderung.
+
+## 34. Angaben zum Rezept (U8)
+
+**Am 30.12.2026 in `health-test` und, nach einer Sicherung, in `health-echt` ausgeführt und kontrolliert.** Nach Abschnitt 33 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Ernährung“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270121000000_rezeptangaben.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert kein gespeichertes Rezept, bisherige haben einfach keine Angaben. Die Funktion `save_recipe` gibt es danach zweimal: mit vier Angaben für die bisherige App, mit sieben für die neue.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `true`, `false`, `true`, `true`:
+
+```sql
+select (select count(*) = 2 from pg_constraint where conrelid = 'public.recipes'::regclass and conname in ('recipes_meal', 'recipes_minutes') and convalidated) as werte,
+  has_column_privilege('authenticated', 'public.recipes', 'meal', 'update') and has_column_privilege('authenticated', 'public.recipes', 'minutes', 'update')
+    and has_column_privilege('authenticated', 'public.recipes', 'vegetarian', 'update') as aendern,
+  has_column_privilege('anon', 'public.recipes', 'meal', 'select, insert, update') or has_column_privilege('authenticated', 'public.recipes', 'person_id', 'insert, update')
+    or has_function_privilege('anon', 'public.save_recipe(uuid, text, integer, jsonb, text, integer, boolean)', 'execute') as offen,
+  has_function_privilege('authenticated', 'public.save_recipe(uuid, text, integer, jsonb)', 'execute')
+    and has_function_privilege('authenticated', 'public.save_recipe(uuid, text, integer, jsonb, text, integer, boolean)', 'execute') as speichern,
+  pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) like '%''portions'', portions, ''meal'', meal, ''minutes'', minutes, ''vegetarian'', vegetarian,%' as lesezugang;
+```
+
+Herunterladen, Löschen und die Sicherung kennen die ganze Zeile und brauchen keine Änderung.
+
 ## 35. Strecke eines Laufs (U12)
 
-**Noch nicht ausgeführt.** Muss vor dem Veröffentlichen der neuen App laufen, sonst kann sie weder Trainings noch Läufe laden und speichern. Die alte App läuft danach unverändert weiter. Zuerst in `health-test`, danach in `health-echt`, dort nach einer Sicherung.
+**Am 30.12.2026 in `health-test` und, nach einer Sicherung, in `health-echt` ausgeführt und kontrolliert.** Muss vor dem Veröffentlichen der neuen App laufen, sonst kann sie weder Trainings noch Läufe laden und speichern. Die alte App läuft danach unverändert weiter. Zuerst in `health-test`, danach in `health-echt`, dort nach einer Sicherung.
 
 **1. Ausführen.** Den ganzen Inhalt von `supabase/migrations/20270122000000_strecke.sql` im SQL Editor. Es kommt nur eine leere Spalte dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
 

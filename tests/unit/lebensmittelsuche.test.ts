@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import list from "../../ernaehrung/grundlebensmittel.json";
 import { heard, sound } from "../../ernaehrung/klang";
-import { type BaseRow, MEANT, brandQuery, dayPart, prepare, searchBase, toBrandHits, toInstantOf } from "../../ernaehrung/suchen";
+import { type BaseRow, MEANT, brandQuery, prepare, searchBase, toBrandHits } from "../../ernaehrung/suchen";
 
 const index = prepare(list as BaseRow[]);
 const names = (query: string) => searchBase(index, query).foods.map(({ name }) => name);
@@ -106,20 +106,5 @@ describe("Marken", () => {
   test("eine andere Form ist eine Störung, kein leeres Ergebnis", () => {
     for (const answer of [null, {}, { hits: "nein" }, []]) expect(toBrandHits(answer)).toBeNull();
     expect(toBrandHits({ hits: [] })).toEqual([]);
-  });
-});
-
-describe("Tageszeiten", () => {
-  test("Grenzen", () => {
-    expect(["00:00", "10:59", "11:00", "14:59", "15:00", "17:59", "18:00", "23:59"].map((time) => dayPart(`2026-01-15T${time}`)))
-      .toEqual(["morning", "morning", "noon", "noon", "afternoon", "afternoon", "evening", "evening"]);
-  });
-  test("passt die Tageszeit zu jetzt, gilt jetzt, sonst ihre feste Uhrzeit", () => {
-    expect(toInstantOf("evening", "2026-01-15", "Europe/Berlin", new Date("2026-01-15T18:20:00Z"))).toBe("2026-01-15T18:20:00.000Z");
-    expect(toInstantOf("morning", "2026-01-15", "Europe/Berlin", new Date("2026-01-15T18:20:00Z"))).toBe("2026-01-15T07:00:00.000Z");
-    expect(toInstantOf("noon", "2026-07-14", "Europe/Berlin", new Date("2026-07-15T10:20:00Z"))).toBe("2026-07-14T10:30:00.000Z");
-    // Jede feste Uhrzeit liegt in ihrer eigenen Tageszeit, auch am Tag der Zeitumstellung.
-    for (const part of ["morning", "noon", "afternoon", "evening"] as const)
-      expect(toInstantOf(part, "2026-03-29", "Europe/Berlin", new Date("2026-04-01T10:00:00Z"))).toMatch(/^2026-03-29T/);
   });
 });

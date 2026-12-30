@@ -9,12 +9,13 @@ import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
 import { isTimeZone } from "../tagebuch/zeit";
 import { nutrientFields } from "./eigene";
+import { type Place, withPlace } from "./mahlzeit";
 import type { Nutrients } from "./naehrwerte";
-import { when } from "./protokoll-daten";
+import { checkPlace, when } from "./protokoll-daten";
 import { type Ingredient, MAX_SHOPPING, type RecipeErrors, parsePortions, parseRecipe, parseShoppingName, scaleRecipe } from "./rezept";
 import { getRecipe } from "./rezept-daten";
 
-const PAGE = "/eintragen/ernaehrung";
+const PAGE = "/eintragen/ernaehrung/rezepte";
 const RELOAD = "Lade die Seite neu und versuch es noch einmal.";
 const NO_RECIPE = "Das Rezept gibt es nicht mehr.";
 const NOT_LISTED = "Das steht nicht mehr auf der Liste.";
@@ -64,25 +65,33 @@ async function scaled(recipeId: unknown, portions: unknown): Promise<{ name: str
   return "error" in items ? items : { name: recipe.name, items };
 }
 
+/** Zurück zu den Rezepten, mit Tag und Mahlzeit, falls man von dort kam. */
+function backToRecipes(place: unknown): never {
+  const { tag, meal } = (typeof place === "object" && place !== null ? place : {}) as Partial<Record<keyof Place, unknown>>;
+  revalidatePath(PAGE);
+  redirect(withPlace(PAGE, checkPlace(tag, meal)));
+}
+
 /** Anlegen und ändern. Name und Nährwerte jeder Zutat liest die Datenbank selbst aus dem eigenen Produkt oder der bisherigen Zutat. */
-export async function saveRecipe(draft: unknown): Promise<{ error: string } | { errors: RecipeErrors }> {
+export async function saveRecipe(draft: unknown, place?: unknown): Promise<{ error: string } | { errors: RecipeErrors }> {
   try {
     await requirePerson();
     const parsed = parseRecipe(draft);
     if ("errors" in parsed) return parsed;
-    const { id, name, portions, items } = parsed.recipe;
+    const { id, name, portions, items, facts } = parsed.recipe;
     const supabase = await getAuthClient();
-    const { error } = await answerInTime(Promise.resolve(supabase.rpc("save_recipe", { p_id: id, p_name: name, p_portions: portions, p_items: items })));
+    const { error } = await answerInTime(Promise.resolve(supabase.rpc("save_recipe", {
+      p_id: id, p_name: name, p_portions: portions, p_items: items, ...(facts && { p_meal: facts.meal, p_minutes: facts.minutes, p_vegetarian: facts.vegetarian }),
+    })));
     if (error?.code === MISSING) return { error: `Ein Produkt oder eine Zutat gibt es nicht mehr. ${RELOAD}` };
     if (error) return explain("Rezepte", error);
   } catch (error) {
     return explain("Rezepte", error);
   }
-  revalidatePath(PAGE);
-  redirect(PAGE);
+  return backToRecipes(place);
 }
 
-export async function deleteRecipe(id: unknown): Promise<{ error: string }> {
+export async function deleteRecipe(id: unknown, place?: unknown): Promise<{ error: string }> {
   try {
     await requirePerson();
     if (!isId(id)) return { error: NO_RECIPE };
@@ -93,24 +102,24 @@ export async function deleteRecipe(id: unknown): Promise<{ error: string }> {
   } catch (error) {
     return explain("Rezepte", error);
   }
-  revalidatePath(PAGE);
-  redirect(PAGE);
+  return backToRecipes(place);
 }
 
 /**
  * Jede Zutat wird eine eigene Zeile im Tagesprotokoll: g und ml lassen sich nicht zusammenzählen, ohne die Dichte zu schätzen.
  * `id` kommt aus dem Browser und bleibt bis zum Erfolg gleich. Daraus entstehen die Kennungen der Zeilen und die gemeinsame `recipe_log`.
  */
-export async function logRecipe(id: unknown, recipeId: unknown, portions: unknown, timeZone: unknown, day?: unknown): Promise<Result> {
+export async function logRecipe(id: unknown, recipeId: unknown, portions: unknown, timeZone: unknown, day?: unknown, meal?: unknown): Promise<Result> {
   try {
     await requirePerson();
     if (!isId(id) || !isTimeZone(timeZone)) return { error: RELOAD };
-    const occurred_at = when(day, timeZone);
+    // Prüft auch die Mahlzeit.
+    const occurred_at = when(day, timeZone, meal);
     if (typeof occurred_at !== "string") return occurred_at;
     const recipe = await scaled(recipeId, portions);
     if ("error" in recipe) return recipe;
     return await insertAll("food_log", recipe.items.map(({ name, amount, unit, nutrients }, position) => ({
-      id: rowId(id, position), occurred_at, time_zone: timeZone, name, amount, unit, recipe: recipe.name, recipe_log: id, ...columns(nutrients),
+      id: rowId(id, position), occurred_at, time_zone: timeZone, name, amount, unit, meal, recipe: recipe.name, recipe_log: id, ...columns(nutrients),
     })));
   } catch (error) {
     return explain("Ernährung", error);

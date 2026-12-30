@@ -289,6 +289,7 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Prüfen: Jede heutige Adresse führt noch zum richtigen Inhalt. Bereich und Tab sind auf jeder Seite richtig markiert, auch mit Tastatur und Screenreader. Ab 320 Pixel und bei größter Schrift läuft nichts über.
   - Ordner: `ui`, `app`, `tests`.
   - Stand 30.12.2026: Gebaut und automatisch getestet, auf dem Branch `l/u1-navigation`. „Rezepte“ und „Läufe“ erscheinen erst mit Block C und D, vorher führten die Tabs ins Leere. „Labor“ ist entfernt. Es fehlt der Test auf dem iPhone.
+  - Offen seit 30.12.2026: Auf dem iPhone schnell zwischen Tabs und Bereichen wechseln. Unter Last kam ein Wechsel in WebKit, dem Browser des iPhones, bei etwa jedem siebzigsten Mal erst nach fünf Sekunden, obwohl der Server nach 0,2 Sekunden geantwortet hatte. Bis dahin zeichnete der Browser kein einziges Bild. Zeichnete er dauernd, trat es nie auf, in Chromium auch nicht. Ob es echte iPhones betrifft, ist offen. Manchmal scheitert daran ein Browsertest, der einen Wechsel erwartet.
 - [ ] **U2 · Leandro · Texte und Wege.** Zurück-Links, Hinweise auf „Eintragen“, README und Entscheidung in `docs/decisions.md`. *Braucht: U1*
   - Prüfen: „Eintragen“ steht nirgends mehr als Name eines Bereichs. Kein Zurück-Link führt über eine Weiterleitung.
   - Stand 30.12.2026: Zurück-Links, Hinweise, README und Entscheidungen sind angepasst.
@@ -310,13 +311,18 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
 
 - [ ] **U6 · Leandro · Mahlzeiten.** Frühstück, Mittagessen, Abendessen und Snacks statt Tageszeiten. *Braucht: U1*
   - Prüfen: Neue Einträge behalten ihre Mahlzeit, auch wenn die Uhrzeit nicht passt. Alte stehen nach Uhrzeit richtig. Kein Eintrag erscheint doppelt oder gar nicht.
+  - Stand 30.12.2026: Gebaut und automatisch getestet. Braucht `20270120000000_mahlzeiten.sql` (`docs/supabase-einrichten.md`, Abschnitt 33), noch in keinem Projekt ausgeführt. Der Lesezugang nennt die Mahlzeit, Justin muss der Änderung in `contracts/` noch zustimmen.
 - [ ] **U7 · Leandro · Kalorientracker.** Woche, Ringe, Karte je Mahlzeit, Gewicht, Aktivität und Wasser wie im Entwurf. *Braucht: U6*
   - Prüfen: Suche, Barcode, eigene Produkte und Ziele sind erreichbar. Ohne Ziel und ohne Werte ist die Seite verständlich, nichts Fehlendes erscheint als 0. Verbrannte Kalorien ändern das Ziel nicht.
+  - Stand 30.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft, hell, dunkel, bei 320 Pixel und größter Schrift. Suche, Barcode und eigene Produkte liegen hinter dem Plus jeder Mahlzeit. Anders als im Entwurf steht unter jedem Tagesring die Zahl, und Pfeile führen in frühere Wochen. Die gezeichnete Scheibe ist entfernt. Offen: Test auf dem iPhone und neue Bilder fürs README (`node docs/bilder/aufnahmen.mjs`), wenn alle Blöcke zusammen sind.
 - [ ] **U8 · Leandro · Rezepte: neue Angaben.** Mahlzeit, Dauer und „Vegetarisch“ speichern. *Braucht: U6*
   - Prüfen: Alte Rezepte bleiben, wie sie sind. Die laufende App funktioniert auch mit der neuen Datenbankdatei. Es gibt nie ein halb gespeichertes Rezept.
+  - Stand 30.12.2026: gebaut und mit echtem Postgres im Test geprüft. Vor dem Veröffentlichen `20270120000000_mahlzeiten.sql` und danach `20270121000000_rezeptangaben.sql` ausführen (`docs/supabase-einrichten.md`, Abschnitte 33 und 34). In `contracts/` geändert, Justin bestätigt es noch: `meal` in `foodLog`, `meal`, `minutes` und `vegetarian` in `recipes`. Offen: Test auf dem iPhone.
 - [ ] **U9 · Leandro · Rezepte: Seite.** Suche, Filter und Reihen nach Mahlzeit, Eintragen in eine Mahlzeit, Einkaufsliste. *Braucht: U7, U8*
   - Prüfen: Rezepte ohne Angaben sind weiter zu finden. Ohne Treffer und ohne Rezepte steht da, was man tun kann.
+  - Stand 30.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft, hell, dunkel, bei 320 Pixel und größter Schrift. Rezepte ohne Mahlzeit stehen in einer eigenen Reihe. Statt eines Fotos steht bis U14 ein gezeichneter Teller da (`ernaehrung/teller.tsx`), sein Rand zeigt die Nährwerte. Am PC stehen die Karten untereinander statt in einer Reihe zum Schieben. Nach dem Eintragen geht es im Kalorientracker bei der Mahlzeit weiter. Offen: Test auf dem iPhone.
 - [ ] **Block C geprüft**, online
+  - Stand 30.12.2026: `pruefer` hat U8 einzeln und danach den ganzen Block geprüft. Kritisches fand er nicht. Zwei wichtige Funde zu verlorenen Antworten beim Eintragen und die kleinen sind behoben, bis auf einen, den Leandro entscheidet: An einem Tag ohne Einträge steht wie im Entwurf „0“, die Woche darüber zeigt für ihn „–“.
 
 **Block D: Training**
 

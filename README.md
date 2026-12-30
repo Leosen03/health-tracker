@@ -25,8 +25,8 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 - **Fortschritt:** Jede Übung hat ihre Kurve mit Bestwert und geschätztem Maximum. „Nächstes Mal“ nennt Gewicht, Sätze und Wiederholungen für das nächste Training.
 - **Tagebuch:** Jeder Eintrag ist ein leuchtender Tropfen. Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen den Stress. Dazu Koffein per Tipp, auch für Energydrinks, Alkohol, Notizen und eigene Felder. Eine Kurve schätzt, wie viel Koffein bis zur Schlafenszeit übrig bleibt.
 - **Atemübung:** Ruhige Minuten mit Timer, die danach im Tagebuch stehen.
-- **Ernährung:** Nach Namen suchen, von Haferflocken bis Skyr: 7.140 amtliche Grundlebensmittel und rund 446.500 Produkte aus Deutschland von Open Food Facts. Vertippt macht nichts, „filadelfia“ findet Philadelphia. Menge schieben, eintragen, fertig. Energie, Eiweiß, Fett, Kohlenhydrate und Wasser füllen die Scheibe des Tages, auf Wunsch mit eigenen Zielen. Barcode scannen geht auch, Fehlendes legst du selbst an.
-- **Rezepte:** Eigene Rezepte mit Zutaten, umgerechnet auf deine Portionen. Ein Tipp trägt sie ein oder setzt die Zutaten auf die Einkaufsliste.
+- **Ernährung:** Nach Namen suchen, von Haferflocken bis Skyr: 7.140 amtliche Grundlebensmittel und rund 446.500 Produkte aus Deutschland von Open Food Facts. Vertippt macht nichts, „filadelfia“ findet Philadelphia. Menge schieben, eintragen, fertig. Energie, Eiweiß, Fett, Kohlenhydrate und Wasser füllen die Ringe des Tages und jeder Mahlzeit, auf Wunsch mit eigenen Zielen. Barcode scannen geht auch, Fehlendes legst du selbst an.
+- **Rezepte:** Eigene Rezepte mit Zutaten, umgerechnet auf deine Portionen, nach Mahlzeit sortiert und mit Suche und Filtern. Ein Tipp trägt sie bei einer Mahlzeit ein oder setzt die Zutaten auf die Einkaufsliste.
 - **Freunde und Gruppen:** Bis zu vier Personen vergleichen Schritte, Schlaf, Ruhepuls, HRV, Gewicht oder Gym-Tage. Was geteilt wird, steht vor dem Beitritt fest, und austreten geht jederzeit.
 - **Startseite:** Du wählst selbst, was auf „Heute“ steht und in welcher Reihenfolge.
 

@@ -53,9 +53,9 @@ beforeEach(async () => {
   await source.query("insert into training_goals (person_id, goal, steps, runs, run_minutes) values ($1, 'keep', 8000, 2, 30)", [PERSON_B]);
   await source.query("insert into training_exercises (person_id, key, name, hidden) values ($1, 'eigen-00000000-0000-4000-8000-0000000000aa-dr-lm-n', 'Belt Squat', true)", [PERSON_B]);
   await source.query("insert into nutrition_goals (person_id, kcal, water) values ($1, 2100, 2000)", [PERSON_B]);
-  await source.query("insert into recipes (id, person_id, name, portions) values ($1, $2, 'Porridge', 2)", [PERSON_A, PERSON_B]);
+  await source.query("insert into recipes (id, person_id, name, portions, meal, minutes, vegetarian) values ($1, $2, 'Porridge', 2, 'breakfast', 10, true)", [PERSON_A, PERSON_B]);
   await source.query("insert into recipe_items (recipe_id, person_id, id, position, name, amount, unit, kcal, sugars, carbohydrates) values ($1, $2, $1, 0, 'Hafermilch', 250.5, 'ml', 46.5, 3.25, 6.5), ($1, $2, $2, 1, 'Haferflocken', 80, 'g', null, null, null)", [PERSON_A, PERSON_B]);
-  await source.query("update food_log set recipe = 'Porridge', recipe_log = $1", [PERSON_B]);
+  await source.query("update food_log set recipe = 'Porridge', recipe_log = $1, meal = 'breakfast'", [PERSON_B]);
   await source.query("insert into shopping_items (id, person_id, name, amount, unit, done) values ($1, $2, 'Hafermilch', 125.3, 'ml', true), ($2, $1, 'Äpfel', null, null, false)", [PERSON_A, PERSON_B]);
   await source.query("insert into profiles (person_id, username, picture, picture_content) values ($1, 'person_b', $2, 'erfunden')", [PERSON_B, PERSON_A]);
   // Mehr Fotos, als auf einmal gelesen werden.

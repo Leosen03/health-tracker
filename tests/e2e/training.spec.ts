@@ -412,6 +412,7 @@ test("Gewicht und Wiederholungen je Satz, und beim nächsten Mal steht alles sch
   expect((await own.workouts()).map(({ sets }) => sets.filter(({ exercise }) => exercise === "bankdruecken"))).toEqual([[{ ...bench, set: 1, reps: 7 }, { ...bench, set: 2, reps: 6 }]]);
 
   await page.getByRole("link", { name: "Fertig" }).click();
+  await page.waitForURL(/\/workout\?/); // Sonst bricht der noch laufende Wechsel den nächsten Aufruf ab.
   await page.goto(PATH);
   await expect(page.getByRole("list", { name: "Letzte Trainings" }).getByRole("listitem")).toHaveCount(1);
   await firstSet(page);

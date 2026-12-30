@@ -25,7 +25,7 @@ const BERLIN = "Europe/Berlin";
 const NOW = new Date("2026-01-15T09:30:00Z");
 const FAILED = { error: "Das hat nicht geklappt. Versuch es später noch einmal." };
 const RELOAD = { error: "Lade die Seite neu und versuch es noch einmal." };
-const SAVED = "weiter zu /eintragen/ernaehrung";
+const SAVED = /weiter zu \/eintragen\/ernaehrung\/rezepte$/;
 
 const state = vi.hoisted(() => ({ person: "", db: undefined as unknown as PGlite, broken: false }));
 
@@ -114,6 +114,26 @@ describe("Rezept speichern", () => {
     ]);
   });
 
+  test("Mahlzeit, Dauer und „Vegetarisch“ werden mitgespeichert und lassen sich wieder leeren, ohne Angabe bleiben sie leer", async () => {
+    await addRecipe();
+    expect(await getRecipes()).toMatchObject([{ meal: null, minutes: null, vegetarian: null }]);
+    const draft = { id: RECIPE, name: "Porridge", portions: "2", items: [{ id: ITEM_OATS, amount: "80" }] };
+    await expect(saveRecipe({ ...draft, meal: "breakfast", minutes: "10", vegetarian: "yes" })).rejects.toThrow(SAVED);
+    expect(await getRecipes()).toMatchObject([{ meal: "breakfast", minutes: 10, vegetarian: true, ingredients: [{ name: "Haferflocken" }] }]);
+    expect(await saveRecipe({ ...draft, meal: "brunch", minutes: "0" })).toEqual({
+      errors: { meal: "Wähl eine Mahlzeit aus der Liste.", minutes: "Gib ganze Minuten von 1 bis 1440 ein oder lass das Feld leer." },
+    });
+    expect(await getRecipes()).toMatchObject([{ meal: "breakfast", minutes: 10, vegetarian: true }]);
+    // Kam man über eine Mahlzeit, geht es dorthin zurück. Unsinniges fällt weg.
+    await expect(saveRecipe(draft, { tag: "2026-01-14", meal: "dinner" })).rejects.toThrow(/\/rezepte\?tag=2026-01-14&mahlzeit=dinner$/);
+    for (const place of [null, "x", { tag: "2026-02-30", meal: "brunch" }, { tag: ["2026-01-14"], meal: "//boese.test" }]) await expect(saveRecipe(draft, place)).rejects.toThrow(SAVED);
+    // Ein Formular von vor der Umstellung kennt die Angaben nicht und löscht sie deshalb auch nicht.
+    await expect(saveRecipe({ ...draft, name: "Haferbrei" })).rejects.toThrow(SAVED);
+    expect(await getRecipes()).toMatchObject([{ name: "Haferbrei", meal: "breakfast", minutes: 10, vegetarian: true }]);
+    await expect(saveRecipe({ ...draft, meal: "", minutes: "", vegetarian: "" })).rejects.toThrow(SAVED);
+    expect(await getRecipes()).toMatchObject([{ meal: null, minutes: null, vegetarian: null }]);
+  });
+
   test("gibt es ein Produkt nicht mehr, wird nichts gespeichert und die Meldung sagt, was zu tun ist", async () => {
     await addRecipe();
     await state.db.query("delete from public.foods where id = $1", [OATS]);
@@ -179,6 +199,14 @@ describe("Rezept eintragen", () => {
     await addRecipe();
     expect(await logRecipe(ATTEMPT, RECIPE, "1", "America/New_York", "2026-01-14")).toEqual({ done: true });
     expect(await log()).toMatchObject([1, 2].map(() => ({ occurred_at: new Date("2026-01-14T17:00:00Z"), time_zone: "America/New_York" })));
+  });
+
+  test("alle Zutaten stehen in der gewählten Mahlzeit, eine unbekannte wird abgelehnt", async () => {
+    await addRecipe();
+    expect(await logRecipe(ATTEMPT, RECIPE, "1", BERLIN, "2026-01-14", "dinner")).toEqual({ done: true });
+    expect((await getLog("2026-01-14")).map(({ meal, occurredAt }) => [meal, new Date(occurredAt).toISOString()])).toEqual([["dinner", "2026-01-14T18:30:00.000Z"], ["dinner", "2026-01-14T18:30:00.000Z"]]);
+    for (const meal of ["brunch", "", null]) expect(await logRecipe(OTHER, RECIPE, "1", BERLIN, "2026-01-14", meal)).toEqual(RELOAD);
+    expect(await log()).toHaveLength(2);
   });
 
   test("doppeltes Senden legt nichts doppelt an, ein neuer Versuch schon", async () => {
