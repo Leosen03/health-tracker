@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requirePerson } from "../../../../../konto/sitzung";
-import { PlanForm } from "../../../../../training/baukasten";
-import { getPlans } from "../../../../../training/daten";
-import { PATH } from "../../../../../training/programme";
-import { Notice, Page } from "../../../../../ui/bausteine";
+import { requirePerson } from "../../../../../../konto/sitzung";
+import { PlanForm } from "../../../../../../training/baukasten";
+import { getPlans } from "../../../../../../training/daten";
+import { PATH } from "../../../../../../training/programme";
+import { Notice, Page } from "../../../../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Eigener Plan – Health Tracker" };
 type Props = { params: Promise<{ id: string }> };

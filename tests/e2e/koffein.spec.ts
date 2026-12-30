@@ -29,7 +29,7 @@ async function sendNights(page: Page, count: number) {
 test("nach dem Speichern steht da, wie viel Koffein geschätzt noch da ist", async ({ page }) => {
   await signIn(page);
   await page.goto("/tagebuch");
-  await expect(page.getByRole("heading", { level: 1, name: "Tagebuch" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Einträge" })).toBeVisible();
   await expect(course(page)).toHaveCount(0);
   await drink(page, "160");
   await expect(course(page).getByText("etwa 160 mg")).toBeVisible();

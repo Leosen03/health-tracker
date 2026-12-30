@@ -36,8 +36,8 @@ Die Daten kommen zeitversetzt, meist einmal am Morgen.
 | Ernährung | Barcode-Scan, Makros, Wasser, Rezepte | 5 |
 | Freunde und Gruppen | Vergleich in Gruppen, Challenges, geteilte Pläne | 6 |
 | Coach | Claude beantwortet Fragen zu den eigenen Daten | 7 |
-| Labor | Zusammenhänge und eigene Experimente | 8 |
-| Gesundheitsakte | Blutwerte, Medikamente, PDF für den Arzt | 8 |
+| Zusammenhänge | Zwei Werte nebeneinander, eigene Experimente. Vorerst zurückgestellt, einen Bereich „Labor“ gibt es nicht mehr (30.12.2026) | 8 |
+| Gesundheitsakte | Blutwerte, Medikamente, PDF für den Arzt. Vorerst zurückgestellt (30.12.2026) | 8 |
 
 HRV (Herzfrequenzvariabilität) ist die Schwankung der Abstände zwischen Herzschlägen.
 

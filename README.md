@@ -39,7 +39,7 @@ Alle Werte in den Bildern sind erfunden.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/roadmap-dunkel.svg">
-  <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen in drei Blöcken. Fertig: 0 Techniktest. Wird gerade gemacht: 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 4 Training, 5 Ernährung, 6 Freunde und Gruppen. Kommt noch: 7 Claude als Coach, 8 Labor und Gesundheitsakte, 9 Ausbau. Der genaue Stand steht in tasks/todo.md.">
+  <img src="docs/bilder/roadmap-hell.svg" width="100%" alt="Roadmap mit zehn Stufen in drei Blöcken. Fertig: 0 Techniktest. Wird gerade gemacht: 1 Fundament, 2 Schlaf, Herz und Archiv, 3 Tagebuch und Gewohnheiten, 4 Training, 5 Ernährung, 6 Freunde und Gruppen. Kommt noch: 7 Claude als Coach, 8 Zusammenhänge und Gesundheitsakte, 9 Ausbau. Der genaue Stand steht in tasks/todo.md.">
 </picture>
 
 ### Das ist fertig
@@ -61,16 +61,16 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 | 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, eigene Pläne und Übungen, Bestleistungen, Laufstrecken |
 | 6&nbsp;·&nbsp;Freunde und Gruppen | Challenges, Pläne und Rezepte teilen |
 | 7&nbsp;·&nbsp;Coach | Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
-| 8&nbsp;·&nbsp;Labor und Akte | Zusammenhänge, eigene Experimente, Blutwerte, PDF für den Arzt |
+| 8&nbsp;·&nbsp;Zusammenhänge und Akte | Vorerst zurückgestellt: Werte vergleichen, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Jahresrückblick, Abzeichen, Widgets für das iPhone |
 
-Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles gebaut, es fehlt die Abnahme. Alle [74 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
+Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles gebaut, es fehlt die Abnahme. Alle [76 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
 
 ## Module
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/module-dunkel.svg">
-  <img src="docs/bilder/module-hell.svg" width="100%" alt="Zwölf Module. Justin: Heute, Schlaf, Archiv, Gewohnheiten, Training, Labor. Leandro: Herz und Körper, Tagebuch, Ernährung, Gesundheitsakte. Beide: Gruppen, Coach. Heute, Schlaf, Herz und Körper, Archiv, Tagebuch und Gewohnheiten laufen schon.">
+  <img src="docs/bilder/module-hell.svg" width="100%" alt="Zwölf Module. Justin: Heute, Schlaf, Archiv, Gewohnheiten, Training, Zusammenhänge. Leandro: Herz und Körper, Tagebuch, Ernährung, Gesundheitsakte. Beide: Gruppen, Coach. Heute, Schlaf, Herz und Körper, Archiv, Tagebuch und Gewohnheiten laufen schon.">
 </picture>
 
 ## Weg der Daten
@@ -99,7 +99,7 @@ npm run dev
 |---|---|
 | [SPEC.md](SPEC.md) | Was wir bauen und woran „fertig“ zu erkennen ist |
 | [tasks/plan.md](tasks/plan.md) | Architektur, Bedrohungsanalyse, Risiken |
-| [tasks/todo.md](tasks/todo.md) | Alle 74 Aufgaben zum Abhaken |
+| [tasks/todo.md](tasks/todo.md) | Alle 76 Aufgaben zum Abhaken |
 | [contracts/](contracts/README.md) | Gemeinsames Datenformat |
 | [docs/decisions.md](docs/decisions.md) | Entscheidungen mit Begründung, auch Abweichungen von Justins Vorschlag |
 | [docs/offene-fragen.md](docs/offene-fragen.md) | Offene und geklärte Fragen |

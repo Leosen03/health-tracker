@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { requirePerson } from "../../../../konto/sitzung";
-import { getBody, getPlans, getTrainingGoals, getWorkouts } from "../../../../training/daten";
-import { LiveTraining } from "../../../../training/live";
-import { toProgram } from "../../../../training/plaene";
-import { dayHref, findDay, programs } from "../../../../training/programme";
-import { Page } from "../../../../ui/bausteine";
+import { requirePerson } from "../../../../../konto/sitzung";
+import { getBody, getPlans, getTrainingGoals, getWorkouts } from "../../../../../training/daten";
+import { LiveTraining } from "../../../../../training/live";
+import { toProgram } from "../../../../../training/plaene";
+import { dayHref, findDay, programs } from "../../../../../training/programme";
+import { Page } from "../../../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Training läuft – Health Tracker" };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };

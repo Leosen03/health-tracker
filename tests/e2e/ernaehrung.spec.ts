@@ -249,8 +249,8 @@ test("beim Verlassen der Seite geht die Kamera aus", async ({ page, browserName 
   await open(page);
   await scan(page).click();
   await expect.poll(async () => (await spy(page)).states).toEqual(["live"]);
-  await page.getByRole("link", { name: "Zurück zu Eintragen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Eintragen" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Einträge" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Einträge" })).toBeVisible();
   expect((await spy(page)).states).toEqual(["ended"]);
 });
 

@@ -1,6 +1,6 @@
 # Aufgaben
 
-74 Aufgaben: 27 Justin, 41 Leandro, 6 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
+76 Aufgaben: 27 Justin, 43 Leandro, 6 gemeinsam. „Braucht“ nennt Aufgaben, die vorher fertig sein müssen. Zusätzlich muss die vorige Stufe bestanden sein; nur 4 und 5 starten gemeinsam nach Stufe 3.
 
 Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für spätere Stufen ergänzen wir das zu ihrem Beginn, weil es auf den Erfahrungen davor aufbaut.
 
@@ -281,16 +281,20 @@ Teilen, vergleichen und gegeneinander antreten.
 
 Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ernährung und Trainingsübersicht. Siehe [Spezifikation](../SPEC-neuer-aufbau.md) und [Plan](plan-neuer-aufbau.md).
 
-**Stand 30.12.2026:** Von Leandro freigegeben. Er lässt alle Aufgaben bauen, auch die in Justins Ordnern. Justin entscheidet im Pull Request, vorher geht nichts online. Diese Aufgaben zählen nicht zur Roadmap der Stufen 0 bis 9. Für jede gilt zusätzlich: `npm run check` ist grün, Test auf dem iPhone, der andere prüft.
+**Stand 30.12.2026:** Von Leandro freigegeben, Block A ist gebaut. Er lässt alle Aufgaben bauen, auch die in Justins Ordnern. Justin entscheidet im Pull Request, vorher geht nichts online. Diese Aufgaben zählen nicht zur Roadmap der Stufen 0 bis 9. Für jede gilt zusätzlich: `npm run check` ist grün, Test auf dem iPhone, der andere prüft.
 
 **Block A: Navigation**
 
-- [ ] **U1 · Leandro · Leiste und Tabs.** Fünf neue Bereiche, Tabs oben, Weiterleitung von `/eintragen`. *Braucht: nichts*
+- [ ] **U1 · Leandro · Leiste und Tabs.** Fünf neue Bereiche, Tabs oben, Weiterleitung von `/eintragen`, „Labor“ entfällt. *Braucht: nichts*
   - Prüfen: Jede heutige Adresse führt noch zum richtigen Inhalt. Bereich und Tab sind auf jeder Seite richtig markiert, auch mit Tastatur und Screenreader. Ab 320 Pixel und bei größter Schrift läuft nichts über.
   - Ordner: `ui`, `app`, `tests`.
+  - Stand 30.12.2026: Gebaut und automatisch getestet, auf dem Branch `l/u1-navigation`. „Rezepte“ und „Läufe“ erscheinen erst mit Block C und D, vorher führten die Tabs ins Leere. „Labor“ ist entfernt. Es fehlt der Test auf dem iPhone.
 - [ ] **U2 · Leandro · Texte und Wege.** Zurück-Links, Hinweise auf „Eintragen“, README und Entscheidung in `docs/decisions.md`. *Braucht: U1*
   - Prüfen: „Eintragen“ steht nirgends mehr als Name eines Bereichs. Kein Zurück-Link führt über eine Weiterleitung.
+  - Stand 30.12.2026: Zurück-Links, Hinweise, README und Entscheidungen sind angepasst.
 - [ ] **Block A geprüft**
+  - Stand 30.12.2026: `pruefer` fand nichts Kritisches, seine Funde sind behoben. Offen sind der Test auf dem iPhone und Justins Prüfung im Pull Request.
+  - Beim Zusammenführen klären: In `CLAUDE.md` steht noch der Ordner `labor`. Die Datei ändern wir nur gemeinsam.
 
 **Block B: Tagebuch**
 
@@ -350,9 +354,11 @@ Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
 
 - [ ] **Stufe 7 bestanden**
 
-## Stufe 8: Labor und Gesundheitsakte
+## Stufe 8: Zusammenhänge und Gesundheitsakte
 
-Eigene Experimente auswerten und Gesundheitsdaten ordnen.
+Werte vergleichen und Gesundheitsdaten ordnen.
+
+**Zurückgestellt, 30.12.2026:** Zusammenhänge (8.1, 8.3) und Gesundheitsakte (8.4 bis 8.6) bleiben geplant, werden aber vorerst nicht gebaut. Der Bereich „Labor“ ist aus der App entfernt. Wo die Module später stehen, klären wir vor dem Bau. Experimente (8.2) brauchen 8.1 und warten deshalb mit. Ob sie bleiben, ist noch nicht entschieden.
 
 - [ ] **8.1 · Justin · Zusammenhänge.** Zwei Werte vergleichen, immer mit Zahl der Tage. Hinweis statt Beweis. *Braucht: 7.4*
 - [ ] **8.2 · Justin · Experimente.** Zeitraum mit und ohne Änderung vergleichen. *Braucht: 8.1*

@@ -63,6 +63,7 @@
   gap: 4px 16px;
   align-items: center;
   justify-content: space-between;
+  min-height: 48px; /* Wie der Knopf daneben, damit die Tabs auf jeder Seite gleich hoch stehen. */
 }
 
 .intro {

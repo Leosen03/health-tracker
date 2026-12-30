@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { localDay } from "../../../../diagramme/zeitraum";
-import { requirePerson } from "../../../../konto/sitzung";
-import { getBoard, getBody, getTrainingGoals } from "../../../../training/daten";
-import { PATH } from "../../../../training/programme";
-import { averageSteps } from "../../../../training/tagesziele";
-import { SuggestForm } from "../../../../training/vorschlagen";
-import { Page } from "../../../../ui/bausteine";
+import { localDay } from "../../../../../diagramme/zeitraum";
+import { requirePerson } from "../../../../../konto/sitzung";
+import { getBoard, getBody, getTrainingGoals } from "../../../../../training/daten";
+import { PATH } from "../../../../../training/programme";
+import { averageSteps } from "../../../../../training/tagesziele";
+import { SuggestForm } from "../../../../../training/vorschlagen";
+import { Page } from "../../../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Plan vorschlagen – Health Tracker" };
 

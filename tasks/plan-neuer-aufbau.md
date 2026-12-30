@@ -19,6 +19,20 @@ Block E  U9 → U14 Rezeptfotos
 - Jeder Block ist ein eigener Branch und Pull Request und geht für sich online. Nach jedem Block prüft `pruefer`, danach empfiehlt sich eine neue Sitzung.
 - **Vor dem Veröffentlichen:** Justins Zustimmung im Pull Request, vor allem zu A und D in seinen Ordnern.
 
+### Damit B, C und D gleichzeitig entstehen können
+
+| Block | Branch | Datenbankdateien | Abschnitt in `docs/supabase-einrichten.md` | Testports |
+|---|---|---|---|---|
+| B | `l/u3-tagebuch` | `20270119000000_getraenke.sql` | 32 | `TEST_PORT=3310` |
+| C | `l/u6-ernaehrung` | `20270120000000_mahlzeiten.sql`, `20270121000000_rezeptangaben.sql` | 33, 34 | `TEST_PORT=3410` |
+| D | `l/u10-training` | `20270122000000_strecke.sql` | 35 | `TEST_PORT=3510` |
+| E | `l/u14-rezeptfotos` | `20270123000000_rezeptfotos.sql` | 36 | `TEST_PORT=3410` |
+
+- Alle zweigen von `l/u1-navigation` ab, E von C.
+- **Gemeinsame Datenbankfunktionen** wie `export_my_data`, `delete_my_data` und `read_values` ergänzt jede Datei nur an ihrer Stelle, wie in `20270110000000_trainings.sql`. Wer sie ganz neu anlegt, wirft die Ergänzung eines anderen Blocks wieder heraus.
+- **Neuer Tab:** Eintrag in `ui/bereiche.ts`, Seite mit `<Page tab="…">` und ein `loading.tsx` daneben. Persönliche Werte lädt die Seite, nie ein Layout darüber.
+- In `tasks/todo.md` ändert jeder nur seine Aufgaben, in `docs/decisions.md` kommen Zeilen unten dazu.
+
 ## Architektur
 
 ### Navigation
@@ -27,7 +41,7 @@ Block E  U9 → U14 Rezeptfotos
 
 | Tab | Adresse |
 |---|---|
-| Heute: Übersicht, Trends, Labor | `/`, `/trends`, `/labor` |
+| Heute: Übersicht, Trends | `/`, `/trends`. „Labor“ entfällt (30.12.2026) |
 | Einträge: Tagebuch, Gewohnheiten, Atemübung | `/tagebuch`, `/eintragen/gewohnheiten`, `/eintragen/atemuebung` |
 | Ernährung: Kalorientracker, Rezepte | `/eintragen/ernaehrung`, **neu** `/eintragen/ernaehrung/rezepte` |
 | Training: Übersicht, Läufe, Übungen | `/eintragen/training`, **neu** `/eintragen/training/laeufe`, `/eintragen/training/uebungen` |
@@ -36,7 +50,7 @@ Block E  U9 → U14 Rezeptfotos
 - Die Tabs zeichnet `Page` unter dem Titel, aber nur auf den Seiten der Tabs selbst. Unterseiten behalten ihren Zurück-Link.
 - Es sind Links in einer Navigation mit `aria-current`, keine Knöpfe. So gehen Zurück, Lesezeichen und Screenreader wie gewohnt.
 - Die Überschrift ist der Bereich, der Seitentitel im Browser der Tab.
-- Die Markierung wandert sofort beim Antippen, wie heute schon in der Leiste. Jede Tab-Seite bekommt ein `loading.tsx`.
+- Die Markierung wandert sofort beim Antippen, wie heute schon in der Leiste. Jede Tab-Seite bekommt ein `loading.tsx`. Eine ganz vorgeladene Seite zeigte eine Störung noch, wenn alles wieder geht.
 - Weiterleitungen: `/eintragen` → `/tagebuch`, `/tagebuch/[id]` → der Tag des Eintrags, `/eintragen/training?plan=…` → das Workout. Alle nur vorläufig (307), damit kein Browser sie sich für immer merkt.
 
 ### Tagebuch

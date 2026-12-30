@@ -70,11 +70,11 @@
 <text x="392" y="984" font-size="22" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0">Fragen an Claude</text>
 <rect x="40" y="1024" width="312" height="160" rx="28" fill="#ffffff"/>
 <rect x="64" y="1044" width="48" height="48" rx="13" fill="#1b7d92"/>
-<path transform="translate(74 1054) scale(1.167)" d="M9 3h6M10 3v6L5 19a1.500 1.500 0 0 0 1.300 2h11.400A1.500 1.500 0 0 0 19 19L14 9V3M7.500 15h9" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path transform="translate(74 1054) scale(1.167)" d="M6 14a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM18 4a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM8.500 15l7-6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="126" y="1076" font-size="21" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0">Justin</text>
 <text x="328" y="1076" font-size="21" font-weight="400" fill="#5c5c61" text-anchor="end" letter-spacing="0">Stufe 8</text>
-<text x="64" y="1128" font-size="27" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="0">Labor</text>
-<text x="64" y="1160" font-size="22" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0">Eigene Experimente</text>
+<text x="64" y="1128" font-size="27" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="0">Zusammenhänge</text>
+<text x="64" y="1160" font-size="22" font-weight="400" fill="#5c5c61" text-anchor="start" letter-spacing="0">Zwei Werte vergleichen</text>
 <rect x="368" y="1024" width="312" height="160" rx="28" fill="#ffffff"/>
 <rect x="392" y="1044" width="48" height="48" rx="13" fill="#5856d6"/>
 <path transform="translate(402 1054) scale(1.167)" d="M6 3h8l4 4v14H6zM12 10v6M9 13h6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>

@@ -7,7 +7,6 @@ import { GroupCards, GroupList } from "../../../freunde/gruppen";
 import { NEEDS_NAME, Overview } from "../../../freunde/uebersicht";
 import { requirePerson } from "../../../konto/sitzung";
 import { List, Page, Row, Section } from "../../../ui/bausteine";
-import { areas } from "../../../ui/bereiche";
 import { ModuleRows } from "../../../ui/modul";
 
 export const metadata: Metadata = { title: "Wir – Health Tracker" };
@@ -19,7 +18,7 @@ export default async function UsPage() {
   // Bis es Freunde oder Gruppen gibt, steht hier gleich die Suche.
   const alone = friends.length + groups.length + invitations.length === 0;
   return (
-    <Page title="Wir" intro={!alone ? undefined : profile ? "Vergleich dich mit Freunden in kleinen Gruppen. Was ihr teilt, legt ihr für jede Gruppe fest." : `Vergleich dich mit Freunden in kleinen Gruppen. ${NEEDS_NAME}`}>
+    <Page tab="/wir" intro={!alone ? undefined : profile ? "Vergleich dich mit Freunden in kleinen Gruppen. Was ihr teilt, legt ihr für jede Gruppe fest." : `Vergleich dich mit Freunden in kleinen Gruppen. ${NEEDS_NAME}`}>
       <RefreshWhenRemembered version={randomUUID()} />
       <FirstFriend alone={alone} name={friends[0]?.username} />
       {alone ? <Overview circle={circle} /> : (
@@ -31,7 +30,7 @@ export default async function UsPage() {
           </Section>
         </>
       )}
-      <Section title="Kommt noch"><ModuleRows area={areas.find(({ href }) => href === "/wir")!} /></Section>
+      <Section title="Kommt noch"><ModuleRows at="/wir" /></Section>
     </Page>
   );
 }

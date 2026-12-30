@@ -3,8 +3,8 @@ import { localDay } from "../../diagramme/zeitraum";
 import { momentOf } from "../../heute/bericht";
 import { shiftDay } from "../../heute/rechnen";
 import { createKey, expectReadable, packet, setBroken, signIn } from "../support/konto";
+import { API } from "../support/ports";
 
-const API = "http://localhost:3211";
 const today = () => localDay(new Date(), "Europe/Berlin");
 const moment = () => momentOf(new Date(), "Europe/Berlin");
 const rows = (page: Page, title: string) => page.getByRole("region", { name: title, exact: true }).getByRole("listitem");
@@ -61,7 +61,8 @@ test("ein neues Konto sieht beide Seiten ohne erfundene Werte", async ({ page })
   await expect(page.getByRole("heading", { level: 3, name: "Noch kein Eintrag" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Die Sonne auf ihrem Weg durch den Tag", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Eintrag hinzufügen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Tagebuch" })).toBeVisible();
+  await expect(page).toHaveURL("/tagebuch");
+  await expect(page.getByRole("heading", { level: 1, name: "Einträge" })).toBeVisible();
 });
 
 test("Morgenbericht mit Nacht, Erholung und dem, was gestern war", async ({ page, request }) => {

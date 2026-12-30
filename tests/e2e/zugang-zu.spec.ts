@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createKey, packet, send, signIn } from "../support/konto";
+import { closedPort } from "../support/ports";
 
 // Die App vor der Freischaltung: Auf dem Server fehlt REGISTRIERUNG. Alles geht wie immer, und nach einer Einwilligung fragt niemand.
-test.use({ baseURL: "http://localhost:3212" });
+test.use({ baseURL: `http://localhost:${closedPort}` });
 const signInNew = (page: Parameters<typeof signIn>[0]) => signIn(page, `neu-${randomUUID()}@example.test`);
 
 test("wer nie zugestimmt hat, kommt ohne Rückfrage an seine Werte", async ({ page, request }) => {

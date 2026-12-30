@@ -34,8 +34,8 @@ test("mit Garmin spricht die App nicht mehr vom Kurzbefehl, beim anderen Konto s
   const transfer = page.getByRole("region", { name: "Übertragung" });
   await expect(transfer).toContainText("Garmin ist noch nicht verbunden");
   await expect(transfer).not.toContainText("Kurzbefehl");
-  await transfer.getByRole("link", { name: "Eintragen" }).click();
-  await expect(page).toHaveURL("/eintragen");
+  await transfer.getByRole("link", { name: "Zum Tagebuch" }).click();
+  await expect(page).toHaveURL("/tagebuch");
 
   await page.goto("/trends/schlaf");
   await expect(page.getByRole("heading", { name: "Noch keine Nacht" })).toBeVisible();

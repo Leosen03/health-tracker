@@ -1,5 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 import { expectReadable, problem, setBroken, signIn } from "../support/konto";
+import { API } from "../support/ports";
 
 const entries = (page: Page) => page.getByRole("list", { name: "Letzte Einträge" }).getByRole("listitem");
 const choice = (page: Page, group: string, name: string | RegExp) => page.getByRole("group", { name: group }).getByRole("button", { name });
@@ -8,7 +9,7 @@ const save = (page: Page) => page.getByRole("button", { name: "Speichern", exact
 async function openDiary(page: Page) {
   const email = await signIn(page);
   await page.getByRole("link", { name: "Zum Tagebuch" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Tagebuch" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Einträge" })).toBeVisible();
   return email;
 }
 
@@ -486,10 +487,10 @@ test("ältere Einträge stehen auf der nächsten Seite", async ({ page, request 
   const email = await openDiary(page);
   // Direkt in die Datenbank: 20 Einträge über das Formular dauern auf langsamen Rechnern über eine Minute.
   const headers = { apikey: "sb_publishable_test" };
-  const session = await (await request.post("http://localhost:3211/auth/v1/token?grant_type=password", { headers, data: { email, password: "richtiges-passwort" } })).json();
+  const session = await (await request.post(`${API}/auth/v1/token?grant_type=password`, { headers, data: { email, password: "richtiges-passwort" } })).json();
   for (let count = 1; count <= 20; count++) {
     const data = { id: crypto.randomUUID(), occurred_at: new Date(Date.now() - (21 - count) * 60_000).toISOString(), time_zone: "Europe/Berlin", note: `Eintrag Nummer ${count}.` };
-    const answer = await request.post("http://localhost:3211/rest/v1/entries", { headers: { ...headers, authorization: `Bearer ${session.access_token}` }, data });
+    const answer = await request.post(`${API}/rest/v1/entries`, { headers: { ...headers, authorization: `Bearer ${session.access_token}` }, data });
     expect(answer.ok(), await answer.text()).toBe(true);
   }
   await writeNote(page, "Eintrag Nummer 21.");

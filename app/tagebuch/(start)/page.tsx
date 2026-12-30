@@ -33,7 +33,7 @@ export default async function DiaryPage({ searchParams }: PageProps<"/tagebuch">
   const course = caffeine && courseOf(caffeine.drinks, now.getTime(), caffeine.timeZone, bedtime);
   const shown = entries.slice(0, PAGE);
   return (
-    <Page title="Tagebuch" back={{ href: "/eintragen", name: "Eintragen" }} intro="Jeder Eintrag ist ein Tropfen. Farbe für Stimmung, Größe für Energie, Wellen für Stress. Nichts ist Pflicht.">
+    <Page tab="/tagebuch" intro="Jeder Eintrag ist ein Tropfen. Farbe für Stimmung, Größe für Energie, Wellen für Stress. Nichts ist Pflicht.">
       <EntryForm fields={fields} owner={id} others={shown.map(({ id, mood, energy, stress }) => ({ id, mood, energy, stress }))} />
       {course && <CaffeineCourse course={course} timeZone={caffeine.timeZone} bedtimeKnown={bedtime !== null} />}
       <div id="eintraege">

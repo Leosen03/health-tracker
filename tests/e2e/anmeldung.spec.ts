@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type BrowserContext, type Page, expect, test } from "@playwright/test";
 import { contrast } from "../support/contrast";
+import { API } from "../support/ports";
 
 // Erfundene Konten, siehe tests/support/anmeldung-server.mjs.
 const PASSWORD = "richtiges-passwort";
@@ -82,7 +83,7 @@ test("abgelaufene Anmeldung wird unbemerkt erneuert", async ({ page, context }) 
 
 test("Störung bei Supabase: kurze Wartezeit, klare Meldung, danach weiter angemeldet", async ({ page, request }) => {
   const email = `kurz-${randomUUID()}@example.test`;
-  const setBroken = (broken: boolean) => request.post("http://localhost:3211/auth/v1/stoerung", { data: { email, broken } });
+  const setBroken = (broken: boolean) => request.post(`${API}/auth/v1/stoerung`, { data: { email, broken } });
   await signInCompletely(page, email);
   await setBroken(true);
   await page.goto("/konto");

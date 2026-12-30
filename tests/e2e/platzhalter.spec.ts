@@ -5,15 +5,19 @@ import { setBroken, signIn } from "../support/konto";
 
 for (const [from, to, title] of [
   ["/trends", "/", "Heute"],
+  ["/", "/trends", "Heute"],
+  ["/tagebuch", "/eintragen/atemuebung", "Einträge"],
   ["/trends", "/wir", "Wir"],
   ["/trends", "/wir/freunde", "Freunde"],
   ["/trends", "/trends/schlaf", "Schlaf"],
   ["/trends", "/trends/herz", "Herz und Körper"],
-  ["/eintragen", "/eintragen/ernaehrung", "Ernährung"],
-  ["/eintragen", "/eintragen/gewohnheiten", "Gewohnheiten"],
-  ["/eintragen", "/tagebuch", "Tagebuch"],
+  ["/trends", "/eintragen/ernaehrung", "Ernährung"],
+  ["/trends", "/eintragen/training", "Training"],
+  ["/eintragen/training", "/eintragen/training/uebungen", "Training"],
+  ["/eintragen/atemuebung", "/eintragen/gewohnheiten", "Einträge"],
+  ["/trends", "/tagebuch", "Einträge"],
 ] as const) {
-  test(`${title} geht beim Antippen sofort auf, auch wenn der Server noch rechnet`, async ({ page }) => {
+  test(`${to} geht beim Antippen sofort auf, auch wenn der Server noch rechnet`, async ({ page }) => {
     await signIn(page);
     let release = () => {};
     const answer = new Promise<void>((resolve) => (release = resolve));
@@ -26,8 +30,8 @@ for (const [from, to, title] of [
     const heading = page.getByRole("heading", { level: 1, name: title, exact: true });
     const waiting = page.getByRole("main").getByText("Lädt", { exact: true });
     await page.locator(`a[href="${to}"]:visible`).last().click();
-    await expect(heading).toBeVisible();
     await expect(waiting.first()).toBeAttached();
+    await expect(heading).toBeVisible();
     release();
     await expect(waiting).toHaveCount(0);
     await expect(heading).toBeVisible();
@@ -42,6 +46,25 @@ test("trotz Platzhalter leitet der Server selbst zur Anmeldung um", async ({ req
     const path = "/" + folder.split("/").filter((part) => !part.startsWith("(")).join("/");
     const answer = await request.get(path, { maxRedirects: 0 });
     expect([answer.status(), answer.headers().location], path).toEqual([307, "/anmelden"]);
+  }
+});
+
+test("auch bei Tabs ohne eigene Werte bleibt eine Störung beim Vorladen nicht hängen", async ({ page, request }) => {
+  const email = await signIn(page);
+  for (const [from, path, name] of [["/tagebuch", "/eintragen/atemuebung", "Einträge"], ["/", "/trends", "Heute"]] as const) {
+    let preloaded = false;
+    await page.route((url) => url.pathname === path, async (route) => {
+      preloaded = true;
+      await setBroken(request, email, true);
+      await route.continue();
+    });
+    await page.goto(from, { waitUntil: "networkidle" });
+    expect(preloaded, path).toBe(true);
+    await page.unrouteAll();
+    await setBroken(request, email, false);
+    await page.locator(`nav a[href="${path}"]:visible`).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   }
 });
 

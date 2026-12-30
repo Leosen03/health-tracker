@@ -11,7 +11,7 @@ Alles, was man täglich braucht, ist mit einem Tipp erreichbar. Ernährung und T
 
 | Leiste unten | Tabs oben |
 |---|---|
-| Heute | Übersicht, Trends, Labor |
+| Heute | Übersicht, Trends |
 | Einträge | Tagebuch, Gewohnheiten, Atemübung |
 | Ernährung | Kalorientracker, Rezepte |
 | Training | Übersicht, Läufe, Übungen |
@@ -19,7 +19,7 @@ Alles, was man täglich braucht, ist mit einem Tipp erreichbar. Ernährung und T
 
 - Freunde und Konto bleiben oben rechts.
 - Die vorhandenen Adressen bleiben gleich, damit Links aus Mitteilungen und vom Home-Bildschirm weiter gehen. `/eintragen` leitet zum Tagebuch weiter.
-- „Labor“ zeigt bis Stufe 7 und 8 weiter nur, was dort geplant ist.
+- „Labor“ entfällt ganz, so entschieden am 30.12.2026. Zusammenhänge und Gesundheitsakte bleiben geplant, werden aber vorerst nicht gebaut. Experimente und Coach verschwinden mit aus der App, ihre Aufgaben bleiben stehen.
 - Schlaf, Herz, Gewicht und Archiv liegen unter „Trends“ und sind damit einen Tipp weiter weg als heute.
 
 ## Neues Verhalten
@@ -96,8 +96,8 @@ Block A kommt zuerst. Jeder Block ist für sich nutzbar.
 
 | Punkt | Nötig bis |
 |---|---|
-| Justins Zustimmung. Der Umbau ändert seine Entscheidungen zu den fünf Bereichen (23.12.2026) und zur Tageszeit ohne eigene Spalte (Vorschlag vom 26.12.2026) | vor Block A |
-| Wer baut die Blöcke A und D in Justins Ordnern? | vor Block A |
+| Justins Zustimmung. Der Umbau ändert seine Entscheidungen zu den fünf Bereichen (23.12.2026) und zur Tageszeit ohne eigene Spalte (Vorschlag vom 26.12.2026) | vor dem Zusammenführen, im Pull Request |
+| Wer baut die Blöcke A und D in Justins Ordnern? | geklärt am 30.12.2026: Leandro lässt sie bauen |
 
 ## Später
 

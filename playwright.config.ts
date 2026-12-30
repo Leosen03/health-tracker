@@ -1,10 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
-
-const port = 3210;
-const authPort = 3211;
-/** Dieselbe App ohne REGISTRIERUNG, also wie vor der Freischaltung. Für tests/e2e/zugang-zu.spec.ts. */
-const closedPort = 3212;
+import { authPort, closedPort, port } from "./tests/support/ports";
 
 export default defineConfig({
   testDir: "tests/e2e",
