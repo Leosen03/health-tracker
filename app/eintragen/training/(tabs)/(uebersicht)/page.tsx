@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
 import { localDay } from "../../../../../diagramme/zeitraum";
-import { getHabits } from "../../../../../gewohnheiten/daten";
-import { TRAINING } from "../../../../../gewohnheiten/eingabe";
 import { requirePerson } from "../../../../../konto/sitzung";
-import { getBoard, getBody, getOwnExercises, getPlans, getTrainingGoals, getWorkouts } from "../../../../../training/daten";
-import { WithOwnExercises } from "../../../../../training/mit-namen";
-import { ProgramView } from "../../../../../training/programm";
+import { getPlans, getTotals, getTrainingGoals, getWorkouts } from "../../../../../training/daten";
+import { parseSpan } from "../../../../../training/summen";
+import { Overview } from "../../../../../training/uebersicht";
 import { Page } from "../../../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Training – Health Tracker" };
 
-export default async function TrainingPage() {
+export default async function TrainingPage({ searchParams }: PageProps<"/eintragen/training">) {
   const { id } = await requirePerson();
-  // Die eigenen Übungen braucht erst `WithOwnExercises`. Hier laden sie schon gleichzeitig mit dem Rest.
-  // Die Pläne sollen auch bei einer Störung da sein, deshalb fällt dann nur der Teil zur Gewohnheit weg.
-  const [body, workouts, habits, plans, goals, board] = await Promise.all([getBody(id), getWorkouts(), getHabits().catch(() => null), getPlans(), getTrainingGoals(), getBoard(id), getOwnExercises()]);
-  const names = habits?.filter(({ symbol, archived }) => symbol === TRAINING && !archived).map(({ name }) => name) ?? null;
-  return <Page tab="/eintragen/training"><WithOwnExercises><ProgramView person={id} today={localDay(new Date(), "Europe/Berlin")} tab={body} workouts={workouts} habits={names} plans={plans} goals={goals} board={board} /></WithOwnExercises></Page>;
+  const today = localDay(new Date(), "Europe/Berlin");
+  const period = parseSpan(await searchParams, today);
+  const [totals, workouts, plans, goals] = await Promise.all([getTotals(period, "workouts"), getWorkouts("workouts"), getPlans(), getTrainingGoals()]);
+  return <Page tab="/eintragen/training"><Overview person={id} today={today} period={period} stored={totals} workouts={workouts} plans={plans} goals={goals} /></Page>;
 }

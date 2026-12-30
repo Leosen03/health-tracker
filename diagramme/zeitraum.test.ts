@@ -66,8 +66,10 @@ describe("Angaben aus der Adresse", () => {
 
 test("Überschriften", () => {
   expect(periodTitle(period("tag", today))).toBe("Dienstag, 22. Dezember 2026");
-  expect(periodTitle(period("woche", today))).toMatch(/^21\.\s?–\s?27\. Dezember 2026$/);
-  expect(periodTitle(period("woche", "2027-01-01"))).toMatch(/^28\. Dezember 2026\s–\s3\. Januar 2027$/);
+  // Zeichen für Zeichen: Schreibt der Server ein anderes Leerzeichen als Safari, baut React die Seite neu auf, und ein Tipp geht verloren.
+  expect(periodTitle(period("woche", today))).toBe("21.–27. Dezember 2026");
+  expect(periodTitle(period("woche", "2026-07-01"))).toBe("29. Juni – 5. Juli 2026");
+  expect(periodTitle(period("woche", "2027-01-01"))).toBe("28. Dezember 2026 – 3. Januar 2027");
   expect(periodTitle(period("monat", today))).toBe("Dezember 2026");
   expect(periodTitle(period("jahr", today))).toBe("2026");
 });

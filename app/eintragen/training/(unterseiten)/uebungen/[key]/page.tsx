@@ -44,7 +44,7 @@ export default async function ExercisePage({ params, searchParams }: Props) {
   // Die Kennung eigener Pläne enthält selbst Bindestriche, der Tag steht hinter dem letzten.
   const [, plan, tag] = typeof von === "string" ? von.match(/^(.+)-(\d+)$/) ?? ["", von] : [];
   const start = findDay(plan, tag, list);
-  const back = plan ? { href: dayHref(start.program.key, start.day), name: "Training" } : { href: `${PATH}/uebungen`, name: "Übungen" };
+  const back = plan ? { href: dayHref(start.program.key, start.day), name: "Workout" } : { href: `${PATH}/uebungen`, name: "Übungen" };
   const [easier, harder] = [exercise.easier, exercise.harder].map((key) => key && exerciseOf(key));
   const places = placesOf(exercise.key, list);
   return (

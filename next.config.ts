@@ -1,8 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Früher ein eigener Bereich. Nur vorläufig umgeleitet, damit kein Browser sich das für immer merkt.
-  redirects: async () => [{ source: "/eintragen", destination: "/tagebuch", permanent: false }],
+  // Alte Adressen. Nur vorläufig umgeleitet, damit kein Browser sich das für immer merkt. Was hinter dem Fragezeichen steht, geht mit.
+  redirects: async () => [
+    { source: "/eintragen", destination: "/tagebuch", permanent: false },
+    { source: "/eintragen/training", has: [{ type: "query", key: "plan" }], destination: "/eintragen/training/workout", permanent: false },
+  ],
   async headers() {
     return [
       {

@@ -9,7 +9,7 @@ import { forecast } from "./ablauf";
 import type { Workout } from "./eingabe";
 import { useSetup } from "./einstellungen";
 import { Body } from "./figur";
-import { type WeekDay, doneLoad, trainingToday } from "./heute";
+import { type WeekDay, doneLoad, doneOf, trainingToday } from "./heute";
 import styles from "./heute-karte.module.css";
 import { Board, MonthTile, RunsTile, WeightTile } from "./kacheln";
 import { type Body as BodyData, burned } from "./kalorien";
@@ -41,12 +41,7 @@ function Week({ week }: { week: WeekDay[] }) {
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-/** Auch was noch auf dem Gerät wartet, ist geschafft. */
-function useDone(person: string, workouts: Workout[] | null) {
-  const { waiting } = useOutbox(person);
-  const own = waiting.filter(({ refused }) => !refused).map(({ workout }) => workout);
-  return [...own, ...(workouts ?? []).filter(({ id }) => !own.some((other) => other.id === id))];
-}
+const useDone = (person: string, workouts: Workout[] | null) => doneOf(useOutbox(person).waiting, workouts);
 
 /** Was heute im Training dransteht. Plan, Tage und Dauer sind dieselben wie auf der Trainingsseite. */
 export function TodayTraining({ person, first, tab, workouts, plans, goals }: { person: string; first: string; tab: BodyData | null; workouts: Workout[] | null; plans: Plan[] | null; goals: TrainingGoals | null }) {

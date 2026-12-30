@@ -218,7 +218,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   foods: { created_at: "nur Technik" },
   food_log: { created_at: "nur Technik, wann es gegessen wurde, steht in occurred_at" },
   recipe_items: { id: "nur Technik, die Zutat steht in ihrem Rezept", position: "steckt in der Reihenfolge von ingredients" },
-  workouts: allFor("neu mit 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "started_at", "time_zone", "seconds", "name", "program", "goal", "kcal", "sets", "created_at"]),
+  workouts: allFor("neu mit 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "started_at", "time_zone", "seconds", "name", "program", "goal", "kcal", "sets", "created_at", "distance_m"]),
   training_plans: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "name", "days", "created_at"]),
   training_goals: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["goal", "steps", "runs", "run_minutes"]),
   training_exercises: allFor("neu mit 4.5, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["key", "name", "hidden", "created_at"]),

@@ -15,7 +15,7 @@ import { planLoad, topMuscles } from "./last";
 import { type Muscle, muscleKeys, muscles } from "./muskeln";
 import { useCatalog, useNames } from "./namen";
 import { MAX_DAYS, MAX_ITEMS, NAME, type Plan, type PlanDay, addItem, limits, parseDraft, parsePlan } from "./plaene";
-import { PATH, type PlanItem, amountText, minutesOf, partsOf, programs } from "./programme";
+import { type PlanItem, WORKOUT, amountText, minutesOf, partsOf, planHref, programs } from "./programme";
 import styles from "./training.module.css";
 import { type Exercise, equipment, exerciseOf, findExercises } from "./uebungen";
 
@@ -145,7 +145,7 @@ export function PlanForm({ person, plan }: { person: string; plan: Plan | null }
       setProblem(failed);
       if (failed) return;
       remember(null);
-      router.push(`${PATH}?plan=${now.id}`);
+      router.push(planHref(now.id));
     });
   };
   const remove = () => {
@@ -155,7 +155,7 @@ export function PlanForm({ person, plan }: { person: string; plan: Plan | null }
       setProblem(failed);
       if (failed) return;
       remember(null);
-      router.push(PATH);
+      router.push(WORKOUT);
     });
   };
 

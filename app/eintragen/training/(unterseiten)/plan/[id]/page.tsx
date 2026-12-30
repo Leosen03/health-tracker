@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requirePerson } from "../../../../../../konto/sitzung";
 import { PlanForm } from "../../../../../../training/baukasten";
 import { getPlans } from "../../../../../../training/daten";
-import { PATH } from "../../../../../../training/programme";
+import { PATH, planHref } from "../../../../../../training/programme";
 import { Notice, Page } from "../../../../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Eigener Plan – Health Tracker" };
@@ -17,7 +17,7 @@ export default async function PlanPage({ params }: Props) {
   const plan = plans?.find((one) => one.id === id) ?? null;
   if (plans && !plan && id !== "neu") notFound();
   return (
-    <Page title={id === "neu" ? "Neuer Plan" : "Plan bearbeiten"} back={{ href: plan ? `${PATH}?plan=${id}` : PATH, name: "Training" }}>
+    <Page title={id === "neu" ? "Neuer Plan" : "Plan bearbeiten"} back={plan ? { href: planHref(id), name: "Workout" } : { href: PATH, name: "Training" }}>
       {plans ? <PlanForm key={id} person={person} plan={plan} /> : <Notice tone="bad">Dieser Plan lässt sich gerade nicht laden. Versuch es später noch einmal.</Notice>}
     </Page>
   );

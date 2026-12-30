@@ -34,6 +34,7 @@ export function ExerciseList() {
 
   return (
     <>
+      <List><Row name="Fortschritt" detail="Gewicht und Wiederholungen je Übung" badge={{ icon: "chart", color: "var(--accent)" }} href={`${PATH}/fortschritt`} /></List>
       <div className={styles.stage}>
         <div className={styles.figure}><Body load={load} onPick={pick} /></div>
         <p className={styles.hint}>{chosen.length ? chosen.map((muscle) => muscles[muscle]).join(", ") : "Tippe auf einen Muskel"}</p>

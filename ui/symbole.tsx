@@ -58,6 +58,7 @@ const icons = {
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
   minus: <path d="M6 12h12" />,
   more: <path d="M12 6v12M6 12h12" />,
+  dots: <><circle cx="12" cy="5.4" r="0.9" /><circle cx="12" cy="12" r="0.9" /><circle cx="12" cy="18.6" r="0.9" /></>,
   filter: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
   equal: <path d="M5.6 9.4h12.8M5.6 14.6h12.8" />,
   offline: <path d="M3 3l18 18M8.6 16.2a5 5 0 0 1 6.8 0M5.2 12.6a9.8 9.8 0 0 1 4.6-2.5M14.6 10.2a9.8 9.8 0 0 1 4.2 2.4M2.4 9a14 14 0 0 1 4-2.5M10.8 5.2A14 14 0 0 1 21.6 9M12 19.6v.1" />,
