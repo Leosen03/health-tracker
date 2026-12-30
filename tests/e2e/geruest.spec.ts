@@ -176,9 +176,12 @@ test("die Leiste bleibt sichtbar und verdeckt nichts", async ({ page }) => {
   await signIn(page);
   for (const path of ["/", "/trends", "/konto", "/trends/herz", "/trends/jahresrueckblick"]) {
     await page.goto(path);
-    const top = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-    const bar = (await nav(page).boundingBox())!;
-    expect(bar.y + bar.height <= top.y || bar.y >= top.y + top.height, path).toBe(true);
+    // Der Titel wird mit den Werten noch einmal neu gezeichnet. Mitten im Tausch lässt er sich nicht messen, dann kurz darauf noch einmal.
+    await expect(async () => {
+      const top = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+      const bar = (await nav(page).boundingBox())!;
+      expect(bar.y + bar.height <= top.y || bar.y >= top.y + top.height, path).toBe(true);
+    }).toPass({ timeout: 5_000 });
     // Werte ersetzen ihre Platzhalter erst nach dem Laden. Wird die Seite dabei länger, noch einmal ans Ende scrollen.
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
