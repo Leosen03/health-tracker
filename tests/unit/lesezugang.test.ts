@@ -107,12 +107,13 @@ test("die Beispielantwort entspricht dem Vertrag, und genau sie kommt bei diesen
   await add("habits", { person_id: PERSON_A, id: habit.id, name: habit.name, weekly_goal: habit.weeklyGoal, created_at: habit.createdAt });
   for (const { habitId, day } of example.habitChecks) await add("habit_checks", { person_id: PERSON_A, habit_id: habitId, day });
   for (const { saturatedFat, ...food } of example.foods) await add("foods", { person_id: PERSON_A, saturated_fat: saturatedFat, ...food });
-  for (const { id, occurredAt, timeZone, name, amount, unit, water, recipe, recipeLogId, saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt } of example.foodLog) {
-    await add("food_log", { person_id: PERSON_A, id, occurred_at: occurredAt, time_zone: timeZone, name, amount, unit, water, recipe, recipe_log: recipeLogId, saturated_fat: saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt });
+  for (const { id, occurredAt, timeZone, name, amount, unit, water, meal, recipe, recipeLogId, saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt } of example.foodLog) {
+    await add("food_log", { person_id: PERSON_A, id, occurred_at: occurredAt, time_zone: timeZone, name, amount, unit, water, meal, recipe, recipe_log: recipeLogId, saturated_fat: saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt });
   }
   await add("nutrition_goals", { person_id: PERSON_A, ...example.nutritionGoals });
-  for (const { id, name, portions, createdAt, ingredients } of example.recipes) {
-    await add("recipes", { person_id: PERSON_A, id, name, portions, created_at: createdAt });
+  for (const { createdAt, ingredients, ...recipe } of example.recipes) {
+    const { id } = recipe;
+    await add("recipes", { person_id: PERSON_A, ...recipe, created_at: createdAt });
     for (const [position, { saturatedFat, ...item }] of ingredients.entries()) await add("recipe_items", { person_id: PERSON_A, recipe_id: id, id: uuid(900 + position), position, saturated_fat: saturatedFat, ...item });
   }
   for (const { createdAt, ...item } of example.shoppingItems) await add("shopping_items", { person_id: PERSON_A, created_at: createdAt, ...item });
@@ -177,11 +178,11 @@ const GIVEN: Record<string, Record<string, [unknown, unknown, name?: string]>> =
   },
   food_log: {
     id: [uuid(51), uuid(52)], occurred_at: ["2026-01-15T11:30:00.000Z", "2026-01-14T12:20:00.000Z"], time_zone: ["Europe/Berlin", "Europe/London"],
-    name: ["Reis", "Nudeln"], amount: [150.5, 90], unit: ["g", "ml"], water: [false, false], recipe: ["Porridge", "Gemüsecurry"], recipe_log: [uuid(71), uuid(72), "recipeLogId"],
+    name: ["Reis", "Nudeln"], amount: [150.5, 90], unit: ["g", "ml"], water: [false, false], meal: ["lunch", "snack"], recipe: ["Porridge", "Gemüsecurry"], recipe_log: [uuid(71), uuid(72), "recipeLogId"],
     kcal: [351.5, 142.5], fat: [0.6, 1.9], saturated_fat: [0.3, 0.8], carbohydrates: [78.1, 25.3], sugars: [0.4, 1.7], fiber: [1.4, 3.1], protein: [7.4, 5.3], salt: [0.03, 0.8],
   },
   nutrition_goals: { kcal: [2200, 2500], protein: [120, 140], fat: [70, 90], carbohydrates: [250, 300], water: [2000, 2500] },
-  recipes: { id: [uuid(61), uuid(62)], name: ["Porridge", "Gemüsecurry"], portions: [2, 4], created_at: ["2026-01-09T08:00:00.000Z", "2026-01-10T08:00:00.000Z"] },
+  recipes: { id: [uuid(61), uuid(62)], name: ["Porridge", "Gemüsecurry"], portions: [2, 4], meal: ["breakfast", "dinner"], minutes: [10, 35], vegetarian: [true, false], created_at: ["2026-01-09T08:00:00.000Z", "2026-01-10T08:00:00.000Z"] },
   // Eine Zutat steht in ihrem Rezept, dessen Kennung ist recipe_id.
   recipe_items: {
     recipe_id: [uuid(61), uuid(62), "id"], name: ["Haferflocken", "Kichererbsen"], amount: [80.5, 240], unit: ["g", "ml"],
@@ -230,6 +231,26 @@ test("jede Tabelle und jede Spalte gehört zum Lesezugang oder fehlt mit Grund",
   const forgotten = rows.filter(({ table, column }) => column !== "person_id" && !GIVEN[table]?.[column] && !LEFT_OUT[table]?.[column])
     .map(({ table, column }) => `${table}.${column}`);
   expect(forgotten, "Neu dazugekommen: in read_values, im Vertrag und in GIVEN eintragen, oder in LEFT_OUT mit Grund").toEqual([]);
+});
+
+test.each([
+  ["die Mahlzeit", "20270120000000_mahlzeiten"], ["die Angaben zum Rezept", "20270121000000_rezeptangaben"],
+])("der Block für %s lässt sich wiederholen, und eine falsche Reihenfolge fällt auf", async (what, name) => {
+  const read = (file: string) => readFileSync(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), "utf8");
+  const file = read(name);
+  const block = file.slice(file.lastIndexOf("do $do$"));
+  const definition = async () => (await db.query<{ text: string }>("select pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) as text")).rows[0]!.text;
+  const before = await definition();
+  await db.exec("begin");
+  try {
+    await db.exec(block);
+    expect(await definition()).toBe(before);
+    // Diese ältere Datei schreibt die Funktion ganz neu, ohne die Rezepte.
+    await db.exec(read("20270106000000_lesezugang_alles").match(/create or replace function public\.read_values[\s\S]*?\n\$\$;/)![0]);
+    await expect(db.exec(block)).rejects.toThrow(`read_values: Stelle für ${what} fehlt`);
+  } finally {
+    await db.exec("rollback");
+  }
 });
 
 /** Jeder einzelne Wert der Antwort als „name=wert“. */

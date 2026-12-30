@@ -81,20 +81,94 @@
   align-self: stretch;
 }
 
-/* Tagesprotokoll. Die Farben der Frucht stehen auch in scheibe.tsx. */
+/* Kalorientracker. Die Farben der Nährwerte stehen nur hier. */
 
 .day,
 .card,
 .portion,
-.slice {
-  --protein: #ff5c78;
-  --fat: #ffd433;
-  --carbs: #ff8a1a;
-  --water: #2f9fc4;
+.recipes {
+  --track: #e2e2e8;
+  --kcal: var(--good);
+  --protein: #d92f55;
+  --carbs: #d96a00;
+  --fat: #a87b00;
+  --water: #1b7d92;
+}
+
+@media (prefers-color-scheme: dark) {
+  .day,
+  .card,
+  .portion,
+  .recipes {
+    --track: #39393d;
+    --protein: #ff6f8d;
+    --carbs: #ff9a2e;
+    --fat: #ffd23f;
+    --water: #4cc3dc;
+  }
+}
+
+:is(.eaten, .ring, .total, .line i, .split i)[data-look="energy"] {
+  --own: var(--kcal);
+}
+
+:is(.eaten, .ring, .total, .line i, .split i, .plateShare)[data-look="protein"] {
+  --own: var(--protein);
+}
+
+:is(.eaten, .ring, .total, .line i, .split i, .plateShare)[data-look="fat"] {
+  --own: var(--fat);
+}
+
+:is(.eaten, .ring, .total, .line i, .split i, .plateShare)[data-look="carbs"] {
+  --own: var(--carbs);
+}
+
+:is(.eaten, .ring, .total, .line i, .split i)[data-look="water"] {
+  --own: var(--water);
 }
 
 .day {
-  margin-top: 16px;
+  margin-top: 10px;
+}
+
+.rule {
+  height: 1px;
+  margin: 18px calc(-1 * var(--gutter));
+  border: 0;
+  background: var(--line);
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  aspect-ratio: 1;
+}
+
+.ring > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--track);
+  transform: rotate(-90deg);
+}
+
+.ring circle + circle {
+  stroke: var(--own);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.5s var(--ease);
+}
+
+/* Woche */
+
+.weekCard {
+  padding: 4px 8px 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .dayHead {
@@ -106,10 +180,9 @@
 
 .dayHead h2 {
   min-width: 0;
-  font-size: min(1.375rem, 48px);
-  font-weight: 700;
+  font-size: min(1.0625rem, 34px);
+  font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.012em;
   text-align: center;
 }
 
@@ -120,12 +193,10 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--accent-soft);
   color: var(--accent-text);
 }
 
 .dayHead a[aria-disabled="true"] {
-  background: none;
   color: var(--label-2);
   opacity: 0.45;
 }
@@ -135,81 +206,412 @@
   height: 22px;
 }
 
-/* Als p, sonst gewinnt der Abstand 0 der Seite. */
-p.scale.scale {
-  margin-top: 10px;
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* px: Sieben Tage müssen auch bei größter Schrift nebeneinander passen. Darunter steht der Tag noch einmal groß. */
+.weekday {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  min-height: 66px;
+  padding: 2px 0;
+  border-radius: var(--radius-control);
   color: var(--label-2);
-  font-size: 0.875rem;
+  font-size: min(0.8125rem, 15px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-decoration: none;
+  hyphens: none;
+  white-space: nowrap;
 }
 
-/* Das Glas: oben die Scheibe im Wasser, darunter die Zahlen. */
-
-.glass {
-  --soft: #bfdde4;
-  position: relative;
-  margin: 12px calc(10px - var(--gutter)) 14px;
-  padding: 0 16px 24px;
-  overflow: hidden;
-  border-radius: 38px;
-  background-color: #0a2a36;
-  background-image: linear-gradient(#10414f, #0a2a36 58%, #071f29);
-  color: #ffffff;
+.weekday .ring {
+  width: min(42px, 92%);
+  font-size: min(1rem, 20px);
+  font-weight: 600;
 }
 
-.scene {
-  position: relative;
-  height: min(72vw, 360px);
-  margin: 0 -16px -10px;
+a.weekday .ring {
+  color: var(--label);
 }
 
-.scene canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 0.4s;
+.weekday > span:last-child:not(.ring) {
+  font-size: min(0.75rem, 3.2vw, 13px);
 }
 
-.scene canvas[data-drawn] {
-  opacity: 1;
+/* Der gezeigte Tag ist ein voller Kreis. Seinen Ring zeigt der Balken darunter. */
+.weekday[aria-current] .ring {
+  border-radius: 50%;
+  background: var(--label);
+  color: var(--bg);
 }
 
-.scene canvas[data-drawn] + .slice {
+.weekday[aria-current] .ring svg {
   display: none;
 }
 
-/* Eine Scheibe ohne Grafikkarte: außen Schale, dann der helle Rand, innen die Frucht. */
-.slice {
+.weekday[aria-current] > span:not(.ring) {
+  color: var(--label);
+  font-weight: 600;
+}
+
+/* Gegessen und Nährwerte */
+
+.eaten,
+.nutrient,
+.waterCard {
+  min-width: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.eaten {
+  padding: 8px var(--space) var(--space);
+}
+
+.eaten > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.eaten a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: flex-end;
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.eaten p {
+  font-variant-numeric: tabular-nums;
+}
+
+.eaten strong {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.eaten small {
+  color: var(--label-2);
+  font-size: 1.0625rem;
+}
+
+.eaten .hint {
+  margin-top: 8px;
+}
+
+.nutrients {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 34%)), 1fr)); /* Höchstens zwei nebeneinander. */
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.nutrient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 14px 12px;
+}
+
+.nutrient .ring {
+  width: 48px;
+}
+
+.nutrient > div:last-child {
+  flex: 1 1 4.5rem;
+  min-width: 0;
+}
+
+.nutrient span {
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.nutrient p,
+.nutrient p strong,
+.nutrient p small {
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Mahlzeiten */
+
+.meals {
+  display: grid;
+  gap: 12px;
+}
+
+.meals + .meals {
+  margin-top: 12px;
+}
+
+.meal {
+  min-width: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.mealHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 12px;
+}
+
+.mealHead > h3 {
+  flex: 1;
+  min-width: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.mealHead > h3 > * {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  width: 100%;
+  min-height: 80px;
+  padding: 12px 4px 12px var(--space);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mealHead .ring {
+  width: 56px;
+}
+
+.mealHead .ring > svg:not(:first-child) {
+  width: 24px;
+  height: 24px;
+}
+
+.mealHead > h3 > * > span:last-child {
+  flex: 1 1 5rem; /* Bei sehr großer Schrift rutscht der Text unter den Ring. */
+  min-width: 0;
+}
+
+.mealName {
+  display: block;
+  font-weight: 600;
+}
+
+.mealDetail {
+  display: block;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mealDetail strong,
+.mealDetail small {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.plus {
+  display: grid;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border: 3px solid #f07d12;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background-origin: border-box;
-  box-shadow: inset 0 0 0 2px #fff3d6;
+  background: var(--fill);
+  color: var(--label);
 }
 
-.slice[data-empty] {
-  border-color: var(--control-border);
-  box-shadow: none;
+.plus svg {
+  width: 22px;
+  height: 22px;
 }
 
-.scene .slice {
-  position: absolute;
-  inset: 0;
-  width: auto;
-  height: 81%;
-  margin: auto;
-  border-width: 12px;
-  aspect-ratio: 1;
-  box-shadow: inset 0 0 0 10px #fff3d6;
+.mealBody {
+  padding: 0 0 8px;
 }
 
-.scene .slice[data-empty] {
-  border-color: rgba(191, 221, 228, 0.3);
-  box-shadow: none;
+.mealBody > .hint,
+.mealBody > [role="status"] {
+  margin: 0 var(--space) 10px;
 }
+
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entries > li {
+  margin: 0 var(--space);
+  border-top: 1px solid var(--line);
+}
+
+.entries > li > .entry {
+  border-top: 0;
+}
+
+.entries .entry {
+  min-height: 48px;
+  padding-inline: 0;
+}
+
+.entries .entryForm {
+  padding-inline: 0;
+}
+
+.entryValue {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Wasser */
+
+.water h3 {
+  margin-bottom: 12px;
+  font-size: min(1.375rem, 48px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.water h3:focus {
+  outline: none;
+}
+
+.waterCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px var(--space);
+}
+
+.waterCard fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drunk {
+  text-align: center;
+}
+
+.drunk .ring {
+  width: 160px;
+  margin: 0 auto 14px;
+  color: var(--water);
+  font-size: min(1.25rem, 34px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.drunk .ring > svg:not(:first-child) {
+  width: 36px;
+  height: 36px;
+}
+
+.drunk p {
+  font-variant-numeric: tabular-nums;
+}
+
+.drunk p span {
+  color: var(--label-2);
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.counter button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--label);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease);
+}
+
+.counter button:active {
+  transform: scale(0.94);
+}
+
+.counter button[aria-disabled="true"] {
+  cursor: default;
+}
+
+.counter button[aria-disabled="true"] svg {
+  opacity: 0.4;
+}
+
+.counter button svg {
+  width: 24px;
+  height: 24px;
+}
+
+.glass {
+  width: 64px;
+  height: 84px;
+  fill: none;
+}
+
+.glass path:not(:last-child) {
+  fill: var(--water);
+  opacity: 0.75;
+}
+
+.glass path:last-child {
+  stroke: var(--label-2);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.waterCard .entries > li {
+  margin-inline: 0;
+}
+
+/* Eine Summe mit Name und Balken: Startseite und Blatt für die Menge. */
 
 .total {
   display: flex;
@@ -241,25 +643,6 @@ p.scale.scale {
   font-weight: 500;
 }
 
-.total[data-look="energy"] {
-  align-items: center;
-  text-align: center;
-}
-
-.total[data-look="energy"] .totalName,
-.total[data-look="energy"] small {
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-
-.total[data-look="energy"] strong {
-  font-size: min(4.5rem, 19vw, 104px);
-  font-weight: 750;
-  line-height: 1.05;
-  letter-spacing: -0.05em;
-  margin-right: 0.04em;
-}
-
 .totals {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.1rem), 1fr));
@@ -267,64 +650,27 @@ p.scale.scale {
   margin-top: 22px;
 }
 
-.total[data-look="protein"] {
-  --own: var(--protein);
-}
-
-.total[data-look="fat"] {
-  --own: var(--fat);
-}
-
-.total[data-look="carbs"] {
-  --own: var(--carbs);
-}
-
-.total[data-look="energy"] {
-  --own: #ffffff;
-}
-
-.total[data-look="water"] {
-  --own: var(--water);
-}
-
-.glass .totals .totalName {
-  font-size: 0.875rem;
-}
-
-.glass .totals .totalName::before {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: var(--own);
-  content: "";
-}
-
 .bar {
   width: 100%;
   height: 6px;
   margin: 6px 0 2px;
   overflow: hidden;
-  border-radius: 3px;
-  background: var(--fill);
+  border-radius: 5px;
+  background: var(--track, var(--fill));
 }
 
-.glass .bar {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.total[data-look="energy"] .bar {
-  max-width: 220px;
+.eaten .bar {
+  height: 10px;
+  margin-top: 12px;
 }
 
 .bar span {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: inherit;
   background: var(--own);
   transform-origin: left;
-  transition: transform 0.6s var(--ease);
+  transition: transform 0.5s var(--ease);
 }
 
 .card {
@@ -333,31 +679,6 @@ p.scale.scale {
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--surface);
-}
-
-.total[data-look="water"] {
-  flex-flow: row wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 12px;
-}
-
-.total[data-look="water"] .totalName {
-  color: var(--label);
-  font-size: 1.0625rem;
-}
-
-.card .buttons {
-  flex-direction: row;
-  margin-top: 14px;
-}
-
-.card fieldset {
-  gap: 14px;
-}
-
-.card .buttons button {
-  flex: 1 1 7rem;
 }
 
 /* Name links, Zahl rechts, wie im Tagebuch */
@@ -396,25 +717,8 @@ p.scale.scale {
   border-radius: 50%;
 }
 
-/* Ein Ring wie die Schale der Scheibe. */
-.line i[data-look="energy"] {
-  border: 3px solid #f07d12;
-}
-
-.line i[data-look="protein"] {
-  background: var(--protein);
-}
-
-.line i[data-look="fat"] {
-  background: var(--fat);
-}
-
-.line i[data-look="carbs"] {
-  background: var(--carbs);
-}
-
-.line i[data-look="water"] {
-  background: var(--water);
+.line i {
+  background: var(--own);
 }
 
 .line > div {
@@ -465,10 +769,6 @@ p.scale.scale {
   font-weight: 600;
 }
 
-.subhead:focus {
-  outline: none;
-}
-
 .buttons {
   display: flex;
   flex-wrap: wrap;
@@ -502,22 +802,6 @@ p.scale.scale {
 .entryText {
   flex: 1 1 0;
   min-width: 0;
-}
-
-.drop {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #1d7592;
-  color: #ffffff;
-}
-
-.drop svg {
-  width: 20px;
-  height: 20px;
 }
 
 .entryName {
@@ -578,23 +862,41 @@ li + li > .own {
 
 /* Suche nach Namen */
 
-.finder {
-  margin-top: 16px;
+.addFood > * + * {
+  margin-top: 14px;
 }
 
-.finder h2 {
-  font-size: min(1.75rem, 56px);
-  font-weight: 750;
-  line-height: 1.15;
-  letter-spacing: -0.022em;
+.find {
+  display: flex;
+  gap: 10px;
+}
+
+.scan {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  min-height: 56px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.scan svg {
+  width: 24px;
+  height: 24px;
 }
 
 .search {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1;
+  min-width: 0;
   min-height: 56px;
-  margin-top: 12px;
   padding-left: 16px;
   border: 1px solid var(--control-border);
   border-radius: 18px;
@@ -641,8 +943,7 @@ li + li > .own {
   display: none;
 }
 
-.search button,
-.search a {
+.search button {
   display: grid;
   flex: none;
   place-items: center;
@@ -655,8 +956,7 @@ li + li > .own {
   cursor: pointer;
 }
 
-.search button svg,
-.search a svg {
+.search button svg {
   width: 20px;
   height: 20px;
 }
@@ -668,8 +968,8 @@ li + li > .own {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #ff9a2e;
-  color: #2b1500;
+  background: var(--fill);
+  color: var(--label);
 }
 
 .add svg {
@@ -693,10 +993,6 @@ p.sources.sources {
   color: var(--accent-text);
 }
 
-.anchor {
-  scroll-margin-top: 24px;
-}
-
 /* Blatt für die Menge */
 
 .portion {
@@ -705,31 +1001,53 @@ p.sources.sources {
   gap: 18px;
 }
 
-.portion .glass {
-  margin-top: 0;
-  padding-bottom: 20px;
-  margin-bottom: 0;
+.portion .totals {
+  margin-top: 16px;
 }
 
-.lead {
+p.energy.energy {
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.energy strong {
+  font-size: min(3rem, 17vw, 88px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+/* Der Anteil von Eiweiß, Fett und Kohlenhydraten als Streifen. */
+.split {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 20px;
-  padding-top: 20px;
+  gap: 2px;
+  height: 10px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 5px;
 }
 
-.grow {
-  display: grid;
-  flex: none;
-  place-items: center;
-  height: min(32vw, 132px);
-  aspect-ratio: 1;
+.split i {
+  flex: 0 1 0;
+  background: var(--own);
+  transition: flex-grow 0.35s var(--ease);
 }
 
-.lead .total[data-look="energy"] strong {
-  font-size: min(3.75rem, 17vw, 88px);
+.portion .totalName {
+  position: relative;
+  padding-left: 13px;
+  font-size: 0.8125rem;
+}
+
+.portion .totalName::before {
+  position: absolute;
+  top: calc(0.75em - 4px);
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--own);
+  content: "";
 }
 
 /* Bleibt am unteren Rand stehen, auch wenn das Blatt länger als der Bildschirm ist. */
@@ -742,84 +1060,272 @@ p.sources.sources {
   background: linear-gradient(transparent, var(--bg) 12px);
 }
 
-.grow .slice {
-  width: auto;
-  height: 100%;
-  border-width: 11px;
-  aspect-ratio: 1;
-  box-shadow: inset 0 0 0 8px #fff3d6;
-  transform: scale(var(--size));
-  transition: transform 0.35s var(--ease);
-}
-
-.grow .slice[data-empty] {
-  border-color: rgba(191, 221, 228, 0.3);
-  box-shadow: none;
-}
-
 .slider {
   width: 100%;
   height: 44px;
   margin: -4px 0 -14px;
-  accent-color: #cc6a00;
+  accent-color: var(--accent);
   cursor: pointer;
-}
-
-/* Vier Tageszeiten: auf dem Handy zwei mal zwei, sonst nebeneinander. */
-.portion fieldset > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-}
-
-@media (min-width: 600px) {
-  .portion fieldset > div {
-    grid-template-columns: repeat(4, auto);
-  }
-}
-
-/* Einträge nach Tageszeit */
-
-.parts {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.part {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 12px;
-  margin: 0 var(--space) 6px;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.part span {
-  color: var(--label-2);
-  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bar span,
-  .grow .slice {
+  .split i,
+  .ring circle {
     transition: none;
   }
 }
 
-/* Rezepte: Portionen eintragen, die Zutaten eines eingetragenen Rezepts, das Formular. */
+/* Rezepte: Suche, Reihen, das Blatt eines Rezepts */
 
-.use {
+.recipes {
+  margin-top: 10px;
+}
+
+.recipes > :is(.hint, .nothing) {
+  margin: 24px 0 14px;
+}
+
+.nothing {
+  color: var(--label-2);
+  text-align: center;
+}
+
+.recipes h2 {
+  margin: 28px 0 12px;
+  font-size: min(1.375rem, 48px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.scan.filtering {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Bis an den Rand, damit man sieht, dass es seitlich weitergeht. relative hält auch die Texte nur für Screenreader in der Reihe, sonst machten sie die Seite breiter. */
+.shelf {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 4px var(--gutter);
+  overflow-x: auto;
+  scroll-padding: var(--gutter);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.shelf > li {
+  flex: 0 0 min(226px, 78vw);
+  scroll-snap-align: start;
+}
+
+/* Mit der Maus schiebt es sich schlecht, dort stehen die Karten untereinander. */
+@media (hover: hover) and (min-width: 48rem) {
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    overflow: visible;
+  }
+}
+
+.dish {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 10px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease);
 }
 
-/* „Auf die Einkaufsliste“ braucht die Breite, sonst bricht das Wort. */
-.use .buttons button {
-  flex: 1 1 15rem;
+.dish:active {
+  transform: scale(0.98);
 }
+
+.dishName {
+  margin: 10px 4px 2px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dishFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin: auto 4px 0;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaf {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.leaf svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--good);
+}
+
+/* Hier steht später das Foto, im selben Format. */
+.plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+}
+
+.plate > svg:first-child {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.plate > svg:not(:first-child) {
+  position: absolute;
+  width: 19%;
+  height: auto;
+  color: var(--label-2);
+}
+
+.plateRim,
+.plateWell {
+  fill: var(--surface);
+}
+
+.plateWell {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.plateShadow {
+  opacity: 0.1;
+}
+
+.plateShare {
+  fill: none;
+  stroke: var(--own);
+  stroke-width: 9;
+}
+
+.cutlery {
+  fill: none;
+  stroke: var(--control-border);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.photo {
+  width: min(100%, 200px); /* Klein genug, dass „Eintragen bei“ nicht weit unten liegt. */
+  margin: 0 auto;
+}
+
+p.recipeFacts.recipeFacts {
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.recipeFacts strong {
+  color: var(--label);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.recipeFacts .leaf {
+  display: flex;
+  margin-top: 4px;
+}
+
+.portion .card .subhead {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.parts {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 14px;
+  padding: 6px 0;
+}
+
+.parts li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.filters {
+  display: grid;
+  gap: 20px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chips button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Die Zutaten eines eingetragenen Rezepts und das Formular */
 
 .ingredients {
   margin: 0;

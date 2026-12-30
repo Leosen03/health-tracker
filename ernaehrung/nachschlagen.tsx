@@ -2,18 +2,17 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { WhenReady } from "../tagebuch/bereit";
 import { Actions, ButtonLink, Empty, Field, List, Loading, Notice, Row, Section, Skeleton } from "../ui/bausteine";
 import { Sheet } from "../ui/blatt";
 import { Button } from "../ui/knopf";
 import { lookUp } from "./aktionen";
 import { parseBarcode } from "./barcode";
+import type { Target } from "./eintragen";
 import styles from "./ernaehrung.module.css";
-import { Portion } from "./menge";
+import { LogFood, Portion } from "./menge";
 import type { Answer, Food } from "./naehrwerte";
 import { handOver } from "./produkt";
 import { Scanner } from "./scanner";
-import { LogFood } from "./tag";
 
 type State = { kind: "idle" } | { kind: "offline" } | Exclude<Answer, { kind: "unknown" }> | { kind: "unknown"; code: string };
 
@@ -69,14 +68,14 @@ const footnote = (
 );
 
 /** Öffnet dasselbe Blatt für die Menge wie die Suche. */
-function LogBrand({ food, tag, first }: { food: Food; tag?: string; first: string }) {
+function LogBrand({ food, ...target }: { food: Food } & Target) {
   const [done, setDone] = useState<string>();
   const name = food.name ?? "Produkt ohne Namen";
   return (
     <div className={styles.block}>
       <Actions>
         <Sheet label="Eintragen" look="primary" icon="plus" title={name}>
-          <Portion pick={{ source: "brand", key: food.code, name, detail: "", unit: food.basis.startsWith("je 100 ml") ? "ml" : "g", nutrients: food.nutrients, amount: 100 }} tag={tag} first={first} onDone={setDone} />
+          <Portion pick={{ source: "brand", key: food.code, name, detail: "", unit: food.basis.startsWith("je 100 ml") ? "ml" : "g", nutrients: food.nutrients, amount: 100 }} {...target} onDone={setDone} />
         </Sheet>
       </Actions>
       {done && <Notice tone="good">{done}</Notice>}
@@ -85,7 +84,7 @@ function LogBrand({ food, tag, first }: { food: Food; tag?: string; first: strin
 }
 
 /** Barcode scannen oder eintippen, dann Name, Marke und Nährwerte sehen. Was gefunden wird, lässt sich gleich eintragen. */
-export function FoodLookup({ tag, first }: { tag?: string; first: string }) {
+export function FoodLookup(target: Target) {
   const [number, setNumber] = useState("");
   const [error, setError] = useState<string>();
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -120,24 +119,21 @@ export function FoodLookup({ tag, first }: { tag?: string; first: string }) {
 
   return (
     <>
-      <div id="barcode" className={styles.anchor}><Section title="Barcode" footnote={licenses}>
-        <WhenReady>
-          <div className={styles.stack}>
-            <Scanner onCode={(code) => {
-              setNumber(code);
-              search(code);
-            }} />
-            <form className={styles.form} noValidate onSubmit={(event) => {
-              event.preventDefault();
-              search(number);
-            }}>
-              <Field label="Nummer unter dem Barcode" hint="8 bis 14 Ziffern. Leerzeichen sind egal." error={error} value={number} inputMode="numeric"
-                autoComplete="off" enterKeyHint="search" maxLength={40} onChange={(event) => setNumber(event.target.value)} />
-              <Button type="submit" pending={pending}>Suchen</Button>
-            </form>
-          </div>
-        </WhenReady>
-      </Section></div>
+      <div className={styles.stack}>
+        <Scanner onCode={(code) => {
+          setNumber(code);
+          search(code);
+        }} />
+        <form className={styles.form} noValidate onSubmit={(event) => {
+          event.preventDefault();
+          search(number);
+        }}>
+          <Field label="Nummer unter dem Barcode" hint="8 bis 14 Ziffern. Leerzeichen sind egal." error={error} value={number} inputMode="numeric"
+            autoComplete="off" enterKeyHint="search" maxLength={40} onChange={(event) => setNumber(event.target.value)} />
+          <Button type="submit" pending={pending}>Suchen</Button>
+        </form>
+        <p className={styles.hint}>{licenses}</p>
+      </div>
       <Section title="Nährwerte" footnote={state.kind === "found" && state.source === "own" ? "Von dir angelegt." : footnote}>
         {pending
           ? <Loading><Skeleton height={460} /></Loading>
@@ -146,8 +142,8 @@ export function FoodLookup({ tag, first }: { tag?: string; first: string }) {
             : state.kind === "found"
               ? <><p role="status" className={styles.srOnly}>Gefunden: {state.food.name ?? "Produkt ohne Namen"}</p><FoodFacts food={state.food} own={state.source === "own"} />
                 {state.source === "own"
-                  ? <LogFood key={state.id} food={state.id} name={state.food.name ?? "Produkt ohne Namen"} unit={state.unit} tag={tag} first={first} />
-                  : <LogBrand key={state.food.code} food={state.food} tag={tag} first={first} />}
+                  ? <LogFood key={state.id} food={state.id} name={state.food.name ?? "Produkt ohne Namen"} unit={state.unit} {...target} />
+                  : <LogBrand key={state.food.code} food={state.food} {...target} />}
               </>
               : state.kind === "failed"
                 ? <Notice tone="bad">{state.error}</Notice>

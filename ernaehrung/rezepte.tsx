@@ -1,117 +1,106 @@
 "use client";
 
-import Link from "next/link";
-import { useId, useState, useTransition } from "react";
-import { send } from "../gewohnheiten/haken";
+import { useId, useState } from "react";
 import { WhenReady } from "../tagebuch/bereit";
-import { Actions, ButtonLink, Empty, List, Notice, Section } from "../ui/bausteine";
+import { ButtonLink, Empty } from "../ui/bausteine";
+import { Sheet } from "../ui/blatt";
 import { Button } from "../ui/knopf";
+import { Icon } from "../ui/symbole";
 import styles from "./ernaehrung.module.css";
-import { type Recipe, parsePortions, recipeDetail, recipeShares } from "./rezept";
-import { logRecipe, shopRecipe } from "./rezept-aktionen";
-import { SmallSlice } from "./scheibe";
-import { PAGE, dayName, useAttempt, useDay, zone } from "./tag";
-import { NumberLine } from "./zeile";
+import { PAGE, useAttempt } from "./gemeinsam";
+import { withPlace } from "./mahlzeit";
+import { type Recipe, kcalText, perPortion } from "./rezept";
+import { RecipeSheet, type Use } from "./rezeptblatt";
+import { FILTERS, type Filter, filterKeys, findRecipes, shelves } from "./rezeptsuche";
+import { Plate } from "./teller";
 
-const NEW_RECIPE = `${PAGE}/rezept`;
+const countText = (count: number) => `${count} ${count === 1 ? "Rezept" : "Rezepte"}`;
 
-type Attempt = ReturnType<typeof useAttempt>;
-type Use = { tag?: string; first: string; eat: Attempt; shop: Attempt };
-
-/** Portionen eintragen oder auf die Einkaufsliste setzen. Jeder Knopf hat seinen eigenen Versuch und damit eigene Kennungen. */
-function UseRecipe({ recipe, tag, first, eat, shop }: { recipe: Recipe } & Use) {
-  const { today, day } = useDay(tag, first);
-  const [portions, setPortions] = useState("1");
-  const [error, setError] = useState<string>();
-  const [failed, setFailed] = useState<string>();
-  const [done, setDone] = useState<string>();
-  const [which, setWhich] = useState<"eat" | "shop">();
-  const [pending, start] = useTransition();
-  const label = dayName(day, today);
-
-  const run = (action: "eat" | "shop") => {
-    // Erst leeren: Ein Screenreader liest dieselbe Meldung sonst kein zweites Mal vor.
-    setDone(undefined);
-    setFailed(undefined);
-    const checked = parsePortions(portions);
-    setError("error" in checked ? checked.error : undefined);
-    if ("error" in checked) return;
-    const amount = checked.portions.toLocaleString("de-DE");
-    const words = `${amount} ${checked.portions === 1 ? "Portion" : "Portionen"} „${recipe.name}“`;
-    setWhich(action);
-    start(async () => {
-      const problem = action === "eat"
-        ? await send(() => logRecipe(eat.idFor(`${recipe.id} ${checked.portions} ${day}`), recipe.id, portions, zone(), day))
-        : await send(() => shopRecipe(shop.idFor(`${recipe.id} ${checked.portions}`), recipe.id, portions));
-      if (problem) return setFailed(problem);
-      (action === "eat" ? eat : shop).finish();
-      setDone(action === "eat" ? `${words} eingetragen.` : `${words} auf der Einkaufsliste.`);
-    });
-  };
-
+function FilterSheet({ chosen, onChange, count }: { chosen: Filter[]; onChange: (filters: Filter[]) => void; count: number }) {
   return (
-    <div className={styles.entryForm}>
-      <WhenReady>
-        <form className={styles.use} noValidate onSubmit={(event) => {
-          event.preventDefault();
-          if (!pending) run("eat");
-        }}>
-          <NumberLine label="Portionen" value={portions} error={error} inputMode="decimal" onChange={(event) => setPortions(event.target.value)} />
-          {day !== today && <p className={styles.hint}>Für {label === "Gestern" ? "gestern" : label}.</p>}
-          {/* Bis die Antwort da ist, sind beide Knöpfe gesperrt: Sonst ließe sich derselbe Versuch zweimal schicken. */}
-          <div className={styles.buttons}>
-            <Button look="primary" type="submit" pending={pending && which === "eat"} aria-disabled={pending}>Eintragen</Button>
-            <Button icon="clipboard" pending={pending && which === "shop"} aria-disabled={pending} onClick={() => !pending && run("shop")}>Auf die Einkaufsliste</Button>
-          </div>
-        </form>
-      </WhenReady>
-      {failed && <Notice tone="bad">{failed}</Notice>}
-      {done && <Notice tone="good">{done}</Notice>}
+    <div className={styles.filters}>
+      <div className={styles.chips} role="group" aria-label="Nur zeigen">
+        {filterKeys.map((key) => {
+          const on = chosen.includes(key);
+          return <button key={key} type="button" aria-pressed={on} onClick={() => onChange(on ? chosen.filter((other) => other !== key) : [...chosen, key])}>{FILTERS[key].name}</button>;
+        })}
+      </div>
+      <Button look="primary" onClick={(event) => event.currentTarget.closest("dialog")?.close()}>{countText(count)} anzeigen</Button>
     </div>
   );
 }
 
-/** Der Name führt zum Ändern, „Eintragen“ öffnet darunter das Feld für die Portionen. */
-function RecipeRow({ recipe, open, onToggle, ...use }: { recipe: Recipe; open: boolean; onToggle: () => void } & Use) {
-  const id = useId();
+/** Eine Karte zum Antippen, mit Platz für ein Foto. */
+function Dish({ recipe }: { recipe: Recipe }) {
+  const { kcal } = perPortion(recipe);
   return (
-    <li>
-      <div className={styles.own}>
-        <Link className={styles.entry} href={`${NEW_RECIPE}/${recipe.id}`} aria-labelledby={`${id}n`} aria-describedby={`${id}d`}>
-          <SmallSlice shares={recipeShares(recipe.ingredients)} />
-          <span className={styles.entryText}>
-            <span className={styles.entryName} id={`${id}n`}>{recipe.name}</span>
-            <span className={styles.entryDetail} id={`${id}d`}>{recipeDetail(recipe)}</span>
-          </span>
-        </Link>
-        <Button aria-expanded={open} aria-label={`${recipe.name} eintragen`} onClick={onToggle}>Eintragen</Button>
-      </div>
-      {open && <UseRecipe recipe={recipe} {...use} />}
-    </li>
+    <>
+      <Plate recipe={recipe} />
+      <span className={styles.dishName}>{recipe.name}</span>
+      <span className={styles.dishFacts}>
+        <span>{kcalText(kcal)}{kcal.value !== null && <span className={styles.srOnly}> je Portion</span>}</span>
+        {recipe.vegetarian && <span className={styles.leaf}><Icon name="leaf" />Vegetarisch</span>}
+      </span>
+    </>
   );
 }
 
-export function Recipes({ recipes, tag, first }: { recipes: Recipe[]; tag?: string; first: string }) {
-  const [open, setOpen] = useState<string>();
-  // Hier und nicht in der Zeile: Nach einem Netzfehler überleben die Kennungen auch das Zu- und Aufklappen.
+export function Recipes({ recipes, ...target }: { recipes: Recipe[] } & Omit<Use, "eat" | "shop">) {
+  const id = useId();
+  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState<Filter[]>([]);
+  // Hier und nicht im Blatt: Nach einem Netzfehler überleben die Kennungen auch das Schließen.
   const eat = useAttempt();
   const shop = useAttempt();
-  const add = <ButtonLink href={NEW_RECIPE} icon="plus">Rezept anlegen</ButtonLink>;
-  const list = <ButtonLink href={`${PAGE}/einkauf`} icon="clipboard">Einkaufsliste</ButtonLink>;
+  const create = withPlace(`${PAGE}/rezept`, target);
+  const list = <ButtonLink href={withPlace(`${PAGE}/einkauf`, target)} icon="clipboard">Einkaufsliste</ButtonLink>;
+  if (recipes.length === 0) {
+    return (
+      <div className={styles.recipes} role="region" aria-label="Rezepte">
+        <Empty icon="book" title="Noch keine Rezepte" action={<div className={styles.pills}><ButtonLink look="primary" href={create} icon="plus">Rezept anlegen</ButtonLink>{list}</div>}>Ein Rezept fasst deine eigenen Produkte zusammen. So trägst du alles auf einmal ein.</Empty>
+      </div>
+    );
+  }
+
+  const { found, unknown } = findRecipes(recipes, query, filters);
+  const searching = query.trim() !== "" || filters.length > 0;
+  const reset = () => {
+    setQuery("");
+    setFilters([]);
+  };
   return (
-    <Section title="Rezepte">
-      {recipes.length === 0
-        ? <Empty icon="book" title="Noch keine Rezepte" action={<>{add}{list}</>}>Ein Rezept fasst deine eigenen Produkte zusammen. So trägst du alles auf einmal ein.</Empty>
-        : (
-          <>
-            <List label="Rezepte">
-              {recipes.map((recipe) => (
-                <RecipeRow key={recipe.id} recipe={recipe} open={open === recipe.id} onToggle={() => setOpen(open === recipe.id ? undefined : recipe.id)} tag={tag} first={first} eat={eat} shop={shop} />
-              ))}
-            </List>
-            <Actions>{add}{list}</Actions>
-          </>
-        )}
-    </Section>
+    <div className={styles.recipes} role="region" aria-label="Rezepte">
+      <WhenReady>
+        <div className={styles.find}>
+          <div className={styles.search}>
+            <Icon name="search" />
+            <input type="search" aria-label="Rezepte suchen" placeholder="Rezepte suchen" value={query} maxLength={80} autoComplete="off" autoCorrect="off" spellCheck={false}
+              enterKeyHint="search" onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
+            {query && <button type="button" aria-label="Suche leeren" onClick={(event) => {
+              setQuery("");
+              event.currentTarget.parentElement?.querySelector("input")?.focus();
+            }}><Icon name="close" /></button>}
+          </div>
+          <Sheet label="Filter" title="Filter" rowClass={filters.length ? `${styles.scan} ${styles.filtering}` : styles.scan}
+            row={<><Icon name="filter" /><span className={styles.srOnly}>Filter{filters.length > 0 && `, ${filters.length} aktiv`}</span></>}>
+            <FilterSheet chosen={filters} onChange={setFilters} count={found.length} />
+          </Sheet>
+        </div>
+      </WhenReady>
+      <div className={styles.pair}><ButtonLink href={create} icon="plus"><span><span className={styles.srOnly}>Rezept </span>Anlegen</span></ButtonLink>{list}</div>
+      <p role="status" className={found.length ? styles.srOnly : styles.nothing}>{found.length === 0 ? "Kein Rezept passt dazu." : searching ? countText(found.length) : ""}</p>
+      {shelves(found).map(({ name, recipes: row }, index) => (
+        <section key={name} aria-labelledby={`${id}${index}`}>
+          <h2 id={`${id}${index}`}>{name}</h2>
+          <ul role="list" className={styles.shelf}>
+            {row.map((recipe) => (
+              <li key={recipe.id}><Sheet title={recipe.name} label={recipe.name} rowClass={styles.dish} row={<Dish recipe={recipe} />}><RecipeSheet recipe={recipe} eat={eat} shop={shop} {...target} /></Sheet></li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {unknown > 0 && <p className={styles.hint}>{unknown === 1 ? "Bei 1 Rezept fehlt eine Angabe dazu, deshalb steht es hier nicht." : `Bei ${unknown} Rezepten fehlt eine Angabe dazu, deshalb stehen sie hier nicht.`} Eintragen kannst du sie unter „Rezept ändern“.</p>}
+      {searching && (found.length === 0 || unknown > 0) && <Button onClick={reset}>Alle Rezepte zeigen</Button>}
+    </div>
   );
 }

@@ -12,6 +12,7 @@ for (const [from, to, title] of [
   ["/trends", "/trends/schlaf", "Schlaf"],
   ["/trends", "/trends/herz", "Herz und Körper"],
   ["/trends", "/eintragen/ernaehrung", "Ernährung"],
+  ["/eintragen/ernaehrung", "/eintragen/ernaehrung/rezepte", "Ernährung"],
   ["/trends", "/eintragen/training", "Training"],
   ["/eintragen/training", "/eintragen/training/uebungen", "Training"],
   ["/eintragen/atemuebung", "/eintragen/gewohnheiten", "Einträge"],

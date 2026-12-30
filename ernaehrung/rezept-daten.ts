@@ -5,7 +5,7 @@ import { type FoodRow, nutrientFields } from "./eigene";
 import type { Nutrients } from "./naehrwerte";
 import type { Ingredient, Recipe } from "./rezept";
 
-const RECIPES = "id, name, portions";
+const RECIPES = "id, name, portions, meal, minutes, vegetarian";
 const ITEMS = "recipe_id, id, position, name, amount, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt";
 const SHOPPING = "id, name, amount, unit, done";
 /** Mehr Zeilen liefert Supabase nicht auf einmal. 40 Zutaten bei 26 Rezepten wären schon mehr. */
@@ -34,8 +34,8 @@ async function select(id?: string): Promise<Recipe[]> {
   const query = supabase.from("recipes").select(RECIPES);
   const [recipes, items] = await Promise.all([answerInTime(Promise.resolve(id ? query.eq("id", id) : query.order("name").order("id"))), allItems(id)]);
   if (recipes.error) throw new Error(`Rezepte nicht lesbar: ${recipes.error.code}`);
-  return recipes.data.map(({ id, name, portions }) => ({
-    id, name, portions,
+  return recipes.data.map(({ id, name, portions, meal, minutes, vegetarian }) => ({
+    id, name, portions, meal, minutes, vegetarian,
     ingredients: items.filter((item) => item.recipe_id === id).map((item): Ingredient => {
       const nutrients = {} as Nutrients;
       for (const { key, column } of nutrientFields) nutrients[key] = item[column];

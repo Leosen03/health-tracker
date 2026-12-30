@@ -64,9 +64,13 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
     };
     document.addEventListener("visibilitychange", hidden);
     window.addEventListener("pagehide", stop);
+    // Ein geschlossenes Blatt behält seinen Inhalt. Die Kamera liefe darin weiter.
+    const sheet = video.current!.closest("dialog");
+    sheet?.addEventListener("close", stop);
     return () => {
       document.removeEventListener("visibilitychange", hidden);
       window.removeEventListener("pagehide", stop);
+      sheet?.removeEventListener("close", stop);
       session.current?.();
       session.current = null;
     };
