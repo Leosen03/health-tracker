@@ -10,7 +10,7 @@ const fields: Field[] = [{ id: SAUNA, name: "Sauna", type: "boolean", archived: 
 let count = 0;
 const row = (occurred_at: string, values: Partial<Entry> = {}): Entry => ({
   id: `00000000-0000-4000-8000-${String(++count).padStart(12, "0")}`, occurred_at, time_zone: "Europe/Berlin",
-  mood: null, energy: null, stress: null, caffeine_mg: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, custom: {}, ...values,
+  mood: null, energy: null, stress: null, caffeine_mg: null, drink: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, custom: {}, ...values,
 });
 const steps = (rows: Entry[], day = DAY) => stateOf(rows, day).ratings.mood.map(({ time, value }) => [time, value]);
 
@@ -32,6 +32,11 @@ describe("Stufen", () => {
 });
 
 describe("Getränke, Übungen und Summen", () => {
+  test("ein Getränk hat seinen Namen, ältere und frei eingetippte haben keinen", () => {
+    const rows = [row(`${DAY}T07:10:00Z`, { caffeine_mg: 90 }), row(`${DAY}T11:30:00Z`, { caffeine_mg: 80, drink: "Espresso" })];
+    expect(stateOf(rows, DAY).drinks.map(({ name }) => name)).toEqual([null, "Espresso"]);
+  });
+
   test("jedes Getränk behält seine Uhrzeit, zusammen ergeben sie die Summe", () => {
     const [coffee, espresso] = [row(`${DAY}T07:10:00Z`, { caffeine_mg: 90 }), row(`${DAY}T11:30:00Z`, { caffeine_mg: 80 })];
     const { drinks, caffeine } = stateOf([espresso, coffee], DAY);

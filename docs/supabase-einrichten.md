@@ -600,3 +600,17 @@ select id, raw_app_meta_data -> 'einladen' as darf_einladen from auth.users orde
 ```sql
 select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select pg_size_pretty(sum(octet_length(content))::bigint) from public.weight_photos) as fotos, (select count(*) from auth.users) as konten;
 ```
+
+## 32. Name des Getränks (U4)
+
+**Noch nicht ausgeführt.** Vor dem Veröffentlichen des neuen Tagebuchs ausführen, sonst lässt es sich nicht anzeigen. Die bisherige App läuft vorher und nachher. Zuerst in `health-test`, danach in `health-echt`, dort nach einer Sicherung.
+
+**1. Ausführen.** Den ganzen Inhalt von `supabase/migrations/20270119000000_getraenke.sql` im SQL Editor. Die Datei ergänzt eine freiwillige Spalte in `entries` und ein Feld im Lesezugang. Sie löscht keine Zeile und ändert keinen Wert, ein zweiter Lauf schadet nicht.
+
+**2. Kontrolle.** Erwartet wird genau eine Zeile mit dreimal `true`:
+
+```sql
+select (select is_nullable = 'YES' and data_type = 'text' from information_schema.columns where table_schema = 'public' and table_name = 'entries' and column_name = 'drink') as spalte,
+  has_column_privilege('authenticated', 'public.entries', 'drink', 'insert') and has_column_privilege('authenticated', 'public.entries', 'drink', 'update') and not has_column_privilege('anon', 'public.entries', 'drink', 'select') as rechte,
+  pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) like '%''drink'', drink,%' as lesezugang;
+```

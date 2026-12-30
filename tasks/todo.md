@@ -301,8 +301,9 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
 - [x] **U3 · Leandro · Der Stand eines Tages.** Rechnet aus den Zeilen letzten Wert, Verlauf, Getränke und Summen. *Braucht: U1*
   - Prüfen: Mehrere Stufen am Tag ergeben den letzten Wert mit Verlauf. Alte Einträge mit mehreren Werten in einer Zeile stimmen. Mitternacht, Zeitumstellung und andere Zeitzone sind getestet.
   - Stand 30.12.2026: gebaut in `tagebuch/tag.ts`, auf dem Branch `l/u3-tagebuch`. Getestet mit Mitternacht, beiden Zeitumstellungen, New York und alten Zeilen mit mehreren Werten.
-- [ ] **U4 · Leandro · Sofort speichern.** Ein Speicherweg für alle Eingaben, dazu der Name des Getränks in der Datenbank. *Braucht: U3*
+- [x] **U4 · Leandro · Sofort speichern.** Ein Speicherweg für alle Eingaben, dazu der Name des Getränks in der Datenbank. *Braucht: U3*
   - Prüfen: Zweimal gesendet ergibt eine Zeile. Berichtigen innerhalb von zehn Minuten ändert die Zeile, danach entsteht eine neue. Ein fremdes Konto kommt an nichts. Herunterladen, Löschen, Sicherung und Lesezugang kennen den Namen.
+  - Stand 30.12.2026: gebaut und automatisch getestet. **Leandro führt `20270119000000_getraenke.sql` noch aus** (`docs/supabase-einrichten.md`, Abschnitt 32). `contracts/` kennt den Namen als `drink`, das bestätigt Justin.
 - [ ] **U5 · Leandro · Seite „Tagebuch“.** Der offene Tag, „Geändert“, letzte Tage, Ändern früherer Tage, passender Abend-Rückblick. *Braucht: U4*
   - Prüfen: Morgens Kaffee, mittags Espresso, beide stehen ohne „Speichern“ im selben Tag. Um Mitternacht beginnt bei offener App ein leerer Tag. Ohne Internet steht „Noch nicht gespeichert“ da und verschwindet, sobald es wieder geht. Im Speicher des Browsers liegt nichts.
 - [ ] **Block B geprüft**, online

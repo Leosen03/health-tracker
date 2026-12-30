@@ -35,7 +35,7 @@ beforeEach(async () => {
   await source.query("insert into sync_runs (person_id, accepted_count, rejected_count) values ($1, 4, 0)", [PERSON_B]);
   await source.query("insert into health_values (person_id, metric, source, day, hour, samples, total, minimum, average, maximum, unit, time_zone) values ($1, 'heart_rate', 'apple', '2026-01-15', 24, 3, 200.5, 55, 200.5 / 3, 80.25, 'count/min', 'Europe/Berlin')", [PERSON_A]);
   await source.query("insert into health_requests (person_id, metric, day, answered_at) values ($1, 'vo2max', '2026-01-15', now())", [PERSON_A]);
-  await source.query("insert into entries (id, person_id, occurred_at, time_zone, mood, alcohol_drinks, breathing_minutes, note, custom) values ($1, $1, '2026-10-25T00:30:00.123Z', 'Europe/Berlin', 4, 0.5, 5, 'Zeile 1\nZeile 2', $2)", [PERSON_B, { [PERSON_A]: true }]);
+  await source.query("insert into entries (id, person_id, occurred_at, time_zone, mood, caffeine_mg, drink, alcohol_drinks, breathing_minutes, note, custom) values ($1, $1, '2026-10-25T00:30:00.123Z', 'Europe/Berlin', 4, 80, 'Espresso', 0.5, 5, 'Zeile 1\nZeile 2', $2)", [PERSON_B, { [PERSON_A]: true }]);
   await source.query("insert into entry_fields (id, person_id, name, type, archived_at) values ($1, $2, 'Sauna', 'boolean', now())", [PERSON_A, PERSON_B]);
   await source.query("insert into weight_profile (person_id, height, age, goal) values ($1, 180, 30, 75.5)", [PERSON_A]);
   await source.query("insert into weight_entries (person_id, day, weight, details) values ($1, '2026-01-15', 80.4, $2)", [PERSON_A, { m: { waist: 90.5 } }]);

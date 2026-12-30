@@ -387,7 +387,7 @@
       "ReadDiaryEntry": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "day", "occurredAt", "timeZone", "mood", "energy", "stress", "caffeineMg", "alcoholDrinks", "breathingMinutes", "meditationMinutes", "note", "custom"],
+        "required": ["id", "day", "occurredAt", "timeZone", "mood", "energy", "stress", "caffeineMg", "drink", "alcoholDrinks", "breathingMinutes", "meditationMinutes", "note", "custom"],
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "day": { "type": "string", "format": "date", "description": "Kalendertag am Ort des Eintrags." },
@@ -397,6 +397,7 @@
           "energy": { "type": ["integer", "null"], "description": "1 sehr niedrig bis 5 sehr hoch." },
           "stress": { "type": ["integer", "null"], "description": "1 sehr wenig bis 5 sehr viel." },
           "caffeineMg": { "type": ["integer", "null"] },
+          "drink": { "type": ["string", "null"], "description": "Name des Getränks mit diesem Koffein. Fehlt bei frei eingetipptem Koffein und älteren Einträgen." },
           "alcoholDrinks": { "type": ["number", "null"] },
           "breathingMinutes": { "type": ["integer", "null"] },
           "meditationMinutes": { "type": ["integer", "null"] },

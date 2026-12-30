@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { explain } from "../konto/fehler";
 import { getAuthClient, requirePerson } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
-import { getFields } from "./daten";
+import { getDay, getFields } from "./daten";
+import { type Write, changes, parseInput } from "./eingabe";
 import { type Draft, type Field, MAX_FIELDS, isId, parseEntry, parseField } from "./eintrag";
 
 const GONE = "Den Eintrag gibt es nicht mehr.";
@@ -13,6 +14,41 @@ const GONE = "Den Eintrag gibt es nicht mehr.";
 const DUPLICATE = "23505";
 
 type Result = { error: string } | { done: true };
+
+/**
+ * Antwort auf eine Eingabe. `savedAt` ist die Uhr des Servers: Eine Seite, die danach gelesen wurde, kennt die Eingabe schon.
+ * Ohne `final` lohnt sich ein neuer Versuch. „input“ heißt, diese Eingabe geht nie, „all“ heißt, hier ist jemand anderes angemeldet.
+ */
+export type Recorded = { done: true; savedAt: number } | { error: string; final?: "input" | "all" };
+
+/** Der einzige Weg zum Speichern im Tagebuch. `owner` ist das Konto, in dem getippt wurde, denn eine Eingabe kann lange warten. */
+export async function record(owner: string, raw: unknown): Promise<Recorded> {
+  try {
+    if ((await requirePerson()).id !== owner) return { error: "Hier ist inzwischen ein anderes Konto angemeldet. Was noch nicht gespeichert war, ist verworfen.", final: "all" };
+    const parsed = parseInput(raw, (raw as { kind?: unknown } | null)?.kind === "field" ? await getFields() : [], new Date());
+    if ("error" in parsed) return { ...parsed, final: "input" };
+    const writes = changes(await getDay(parsed.input.day), parsed.input);
+    if ("error" in writes) return { ...writes, final: "input" };
+    for (const write of writes) {
+      const { data, error } = await save(write);
+      // Lehnt die Datenbank den Wert selbst ab, hilft kein weiterer Versuch. Sonst hielte er alles Folgende auf.
+      if (error && error.code !== DUPLICATE) return { ...explain("Tagebuch", error), ...(/^2[23]/.test(error.code) && { final: "input" }) };
+      // Ein anderes Gerät hat die Zeile gerade entfernt. Der nächste Versuch rechnet mit dem neuen Stand.
+      if ("update" in write && data?.length === 0) return explain("Tagebuch", { code: "Zeile fehlt" });
+    }
+  } catch (error) {
+    return explain("Tagebuch", error);
+  }
+  refresh();
+  return { done: true, savedAt: Date.now() };
+}
+
+async function save(write: Write) {
+  const entries = (await getAuthClient()).from("entries");
+  if ("insert" in write) return answerInTime(Promise.resolve(entries.insert(write.insert)));
+  if ("remove" in write) return answerInTime(Promise.resolve(entries.delete().eq("id", write.remove).select("id")));
+  return answerInTime(Promise.resolve(entries.update(write.values).eq("id", write.update).select("id")));
+}
 
 export async function createEntry(draft: Draft): Promise<Result> {
   try {

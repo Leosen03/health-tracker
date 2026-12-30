@@ -39,7 +39,7 @@ test.each([
 ] as const)("Eintrag für %s: nur die Minuten, mit dem Beginn als Zeitpunkt", (kind, minutes) => {
   const parsed = parseEntry(toDraft({ ...session, kind }, 3, "Europe/Berlin"), [], new Date(START + 200_000));
   expect(parsed).toEqual({
-    entry: { id: session.id, occurred_at: "2026-01-15T07:00:00.000Z", time_zone: "Europe/Berlin", mood: null, energy: null, stress: null, caffeine_mg: null, alcohol_drinks: null, note: null, custom: {}, ...minutes },
+    entry: { id: session.id, occurred_at: "2026-01-15T07:00:00.000Z", time_zone: "Europe/Berlin", mood: null, energy: null, stress: null, caffeine_mg: null, drink: null, alcohol_drinks: null, note: null, custom: {}, ...minutes },
   });
 });
 

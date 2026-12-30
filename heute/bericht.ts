@@ -35,7 +35,7 @@ export function momentOf(instant: Date, timeZone: string): Moment {
 }
 
 /** Eine Zeile aus `entries`, ohne Notiz und eigene Felder. */
-export type DiaryRow = Omit<Entry, "id" | "note" | "custom">;
+export type DiaryRow = Omit<Entry, "id" | "drink" | "note" | "custom">;
 export type DiaryEvent = { at: number; icon: "drop" | "wind" | "pen" };
 type Last = { value: number; time: string };
 export type Diary = {

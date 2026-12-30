@@ -102,7 +102,7 @@ test("die Beispielantwort entspricht dem Vertrag, und genau sie kommt bei diesen
   const field = example.diaryFields[0];
   await add("entry_fields", { person_id: PERSON_A, id: field.id, name: field.name, type: field.type, created_at: field.createdAt });
   const entry = example.diaryEntries[0];
-  await add("entries", { person_id: PERSON_A, id: entry.id, occurred_at: entry.occurredAt, time_zone: entry.timeZone, mood: 4, energy: 3, caffeine_mg: 80, meditation_minutes: 10, note: entry.note, custom: entry.custom });
+  await add("entries", { person_id: PERSON_A, id: entry.id, occurred_at: entry.occurredAt, time_zone: entry.timeZone, mood: 4, energy: 3, caffeine_mg: 80, drink: entry.drink, meditation_minutes: 10, note: entry.note, custom: entry.custom });
   const habit = example.habits[0];
   await add("habits", { person_id: PERSON_A, id: habit.id, name: habit.name, weekly_goal: habit.weeklyGoal, created_at: habit.createdAt });
   for (const { habitId, day } of example.habitChecks) await add("habit_checks", { person_id: PERSON_A, habit_id: habitId, day });
@@ -163,7 +163,7 @@ const GIVEN: Record<string, Record<string, [unknown, unknown, name?: string]>> =
   },
   entries: {
     id: [uuid(21), uuid(22)], occurred_at: ["2026-01-15T07:30:00.000Z", "2026-01-14T06:20:00.000Z"], time_zone: ["Europe/Berlin", "Europe/London"],
-    mood: [4, 2], energy: [3, 1], stress: [5, 2], caffeine_mg: [80, 95], alcohol_drinks: [1.5, 2.5], breathing_minutes: [6, 7], meditation_minutes: [10, 12],
+    mood: [4, 2], energy: [3, 1], stress: [5, 2], caffeine_mg: [80, 95], drink: ["Espresso", "Schwarztee"], alcohol_drinks: [1.5, 2.5], breathing_minutes: [6, 7], meditation_minutes: [10, 12],
     note: ["Tagebuch A", "Tagebuch B"],
   },
   habits: {
@@ -575,4 +575,12 @@ test("Störung der Datenbank: allgemeine Antwort, keine Werte im Protokoll", asy
   await expectError(await call(`?from=${DAY}&to=${DAY}`), 500, "INTERNAL_ERROR");
   expect(message + JSON.stringify(log.mock.calls)).not.toMatch(/80\.4|hr_|[0-9a-f]{64}/);
   expect(log).toHaveBeenCalledTimes(2);
+});
+
+test("der Name des Getränks kam in die Funktion, ohne dass ein zweiter Lauf der Datei etwas ändert", async () => {
+  const definition = async () => (await db.query<{ text: string }>("select pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) as text")).rows[0]!.text;
+  const before = await definition();
+  expect(before.split("'drink', drink,")).toHaveLength(2);
+  await db.exec(readFileSync(new URL("../../supabase/migrations/20270119000000_getraenke.sql", import.meta.url), "utf8"));
+  expect(await definition()).toBe(before);
 });

@@ -5,7 +5,7 @@ export type Scale = (typeof scales)[number]["key"];
 /** Eine gewählte Stufe und die Uhrzeit, ab der sie galt. */
 export type Step = { value: number; time: string };
 /** Etwas, das am Tag mehrmals vorkommen kann und seine eigene Uhrzeit behält. `id` ist die Zeile, in der es steht. */
-export type Item = { id: string; what: "caffeine_mg" | "breathing_minutes" | "meditation_minutes"; amount: number; time: string };
+export type Item = { id: string; what: "caffeine_mg" | "breathing_minutes" | "meditation_minutes"; amount: number; time: string; /** Name des Getränks, falls bekannt. */ name: string | null };
 
 export type DayState = {
   day: string;
@@ -41,7 +41,7 @@ export function stateOf(rows: Entry[], day: string): DayState {
       .flatMap(({ [key]: value, time }) => (value === null ? [] : [{ value, time }]))
       .filter(({ value }, index, all) => value !== all[index - 1]?.value);
   const items = (...kinds: Item["what"][]): Item[] =>
-    today.flatMap((row) => kinds.flatMap((what) => (row[what] === null ? [] : [{ id: row.id, what, amount: row[what], time: row.time }])));
+    today.flatMap((row) => kinds.flatMap((what) => (row[what] === null ? [] : [{ id: row.id, what, amount: row[what], time: row.time, name: what === "caffeine_mg" ? row.drink : null }])));
   const sum = (key: Item["what"] | "alcohol_drinks") => {
     const amounts = today.flatMap((row) => row[key] ?? []);
     return amounts.length ? Math.round(amounts.reduce((total, amount) => total + amount, 0) * 100) / 100 : null;
@@ -68,6 +68,6 @@ export function describeDay(state: DayState, fields: Field[]) {
     if (!now) return [];
     return [`${name} ${words[now.value - 1]}${before ? ` (geändert, vorher ${words[before.value - 1]})` : ""}`];
   });
-  const rest = { mood: null, energy: null, stress: null, caffeine_mg: state.caffeine, alcohol_drinks: state.alcohol, breathing_minutes: state.breathing, meditation_minutes: state.meditation, note: null, custom: state.custom };
+  const rest = { mood: null, energy: null, stress: null, caffeine_mg: state.caffeine, drink: null, alcohol_drinks: state.alcohol, breathing_minutes: state.breathing, meditation_minutes: state.meditation, note: null, custom: state.custom };
   return [...ratings, ...describeEntry(rest, fields)];
 }
