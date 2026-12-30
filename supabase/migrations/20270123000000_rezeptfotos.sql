@@ -10,14 +10,16 @@ $do$;
 
 -- Der Server verschlüsselt das Foto vorher, die Datenbank kennt den Schlüssel nicht.
 create table if not exists public.recipe_photos (
-  -- Hauptschlüssel ist das Rezept: So gibt es höchstens ein Foto, und beim Zurückspielen einer Sicherung bleibt ein neueres liegen, statt sie abzubrechen.
-  recipe_id uuid primary key,
+  recipe_id uuid not null,
   -- Jedes Foto hat seine eigene Kennung. Sie steht in seiner Adresse und sichert den Inhalt mit ab.
   id uuid not null unique,
   person_id uuid not null default public.current_person() references auth.users (id) on delete cascade,
   created_at timestamptz not null default now(),
   -- Die App nimmt höchstens 900 000 Byte an. Verschlüsselt und als Base64 sind das 1 200 040 Zeichen.
   content text not null check (char_length(content) between 1 and 1250000),
+  -- Hauptschlüssel ist das Rezept: So gibt es höchstens ein Foto, und beim Zurückspielen einer Sicherung bleibt ein neueres liegen, statt sie abzubrechen.
+  -- Mit der Person, sonst verriete der Fehler beim Einfügen, ob ein fremdes Rezept schon ein Foto hat.
+  primary key (recipe_id, person_id),
   -- Mit der Person: Ein Foto kann nie an das Rezept des anderen geraten.
   foreign key (recipe_id, person_id) references public.recipes (id, person_id) on update cascade on delete cascade
 );
@@ -87,8 +89,9 @@ begin
   end if;
 
   v_old := pg_get_functiondef('public.delete_my_data()'::regprocedure);
-  v_new := replace(v_old, $a$  delete from public.nutrition_goals $a$, $b$  delete from public.recipe_photos where person_id = (select public.current_person());
-  delete from public.nutrition_goals $b$);
+  -- Nach den Rezepten: save_recipe_photo sperrt auch zuerst das Rezept. Andersherum könnten beide gegenseitig aufeinander warten.
+  v_new := replace(v_old, $a$  delete from public.shopping_items $a$, $b$  delete from public.recipe_photos where person_id = (select public.current_person());
+  delete from public.shopping_items $b$);
   if v_old not like '%public.recipe_photos%' then
     if v_new = v_old then raise exception 'delete_my_data: Stelle für recipe_photos fehlt'; end if;
     execute v_new;

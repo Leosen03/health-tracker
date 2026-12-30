@@ -49,8 +49,12 @@ test("ein fremdes Rezept ist wie keines: speichern, lesen, ersetzen und löschen
   expect((await as(A, "select * from public.recipe_photos")).rows).toEqual([]);
   expect((await as(A, "delete from public.recipe_photos returning id")).rows).toEqual([]);
   // Auch an der Funktion vorbei: Weder ein fremdes Rezept noch eine fremde Person lässt sich angeben, und ändern lässt sich nichts.
+  // Der Fehler ist derselbe, ob das fremde Rezept ein Foto hat, keins hat oder gar nicht existiert.
+  const sneak = (recipe: string) => as(A, "insert into public.recipe_photos (recipe_id, id, content) values ($1, $2, 'x')", [recipe, id(21)]);
+  await expect(sneak(OTHERS)).rejects.toMatchObject({ code: "23503" });
+  await expect(sneak(id(99))).rejects.toMatchObject({ code: "23503" });
   await db.query("delete from public.recipe_photos");
-  await expect(as(A, "insert into public.recipe_photos (recipe_id, id, content) values ($1, $2, 'x')", [OTHERS, id(21)])).rejects.toMatchObject({ code: "23503" });
+  await expect(sneak(OTHERS)).rejects.toMatchObject({ code: "23503" });
   await expect(as(A, "insert into public.recipe_photos (recipe_id, id, content, person_id) values ($1, $2, 'x', $3)", [OTHERS, id(21), B])).rejects.toThrow("permission denied");
   await save(B, OTHERS, id(20), "fremd");
   await expect(as(A, "update public.recipe_photos set content = 'x'")).rejects.toThrow("permission denied");
@@ -96,6 +100,25 @@ test("gesperrt wird vor dem Zählen, und beide Fotoarten warten an derselben Spe
   expect(rows[0]!.prosrc).toMatch(/pg_advisory_xact_lock\(hashtextextended\('weight_photos ' \|\| new\.person_id, 0\)\);\s+if \(select sum\(size\)[\s\S]+weight_photos[\s\S]+recipe_photos/);
   const { rows: tables } = await db.query("select tgrelid::regclass::text as name from pg_trigger where tgname = 'limit_photos' order by 1");
   expect(tables).toEqual([{ name: "recipe_photos" }, { name: "weight_photos" }]);
+});
+
+test("erst das Rezept, dann das Foto: Speichern und Löschen sperren in derselben Reihenfolge und warten nie gegenseitig", async () => {
+  await save(A, PORRIDGE, id(10));
+  // Kurz bevor ein Foto verschwindet, bricht ein Trigger ab und nennt, ob das Rezept schon gesperrt oder weg ist. In xmax steht, wer eine Zeile zuletzt gesperrt hat.
+  const before = (sql: string) => db.transaction(async (tx) => {
+    await tx.exec(`create function public.look() returns trigger language plpgsql security definer as $$ begin
+        raise exception 'frei: %', (select count(*) from public.recipes where id = '${PORRIDGE}' and xmax = 0);
+      end $$;
+      create trigger look before delete on public.recipe_photos for each statement execute function public.look();`);
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: A, role: "authenticated" })]);
+    await tx.exec(`set local role authenticated; ${sql}`);
+  });
+  await db.query("update public.recipes set name = name"); // setzt xmax zurück
+  await expect(before(`select public.save_recipe_photo('${PORRIDGE}', '${id(11)}', 'x')`)).rejects.toThrow("frei: 0");
+  await db.query("update public.recipes set name = name");
+  await expect(before("select public.delete_my_data()")).rejects.toThrow("frei: 0");
+  const { rows } = await db.query("select prosrc ~ 'delete from public\\.recipes .*delete from public\\.recipe_photos ' as sorted from pg_proc where proname = 'delete_my_data'");
+  expect(rows).toEqual([{ sorted: true }]);
 });
 
 test("Herunterladen und Löschen kennen die eigenen Fotos und nur die", async () => {

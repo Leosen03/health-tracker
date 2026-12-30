@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { createClient } from "@supabase/supabase-js";
+import { refresh } from "next/cache";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { GET as getPhoto } from "../../app/eintragen/ernaehrung/fotos/[id]/route";
 import { GET as exportData } from "../../app/konto/export/route";
@@ -13,7 +14,7 @@ import { createDatabase, restAs } from "../support/supabase";
 const [A, B] = ["a", "b"].map((end) => `00000000-0000-4000-8000-00000000000${end}`) as [string, string];
 const PORRIDGE = "00000000-0000-4000-8000-0000000000d1";
 const OTHERS = "00000000-0000-4000-8000-0000000000d2";
-const FAILED = { error: "Das hat nicht geklappt. Lade die Seite neu und sieh nach, ob es trotzdem gespeichert ist." };
+const FAILED = { error: "Das hat nicht geklappt. Versuch es später noch einmal." };
 const GONE = { error: "Das Rezept gibt es nicht mehr." };
 const DONE = { done: true };
 
@@ -78,10 +79,10 @@ test("speichern, ansehen, ersetzen und entfernen, in der Datenbank steht nur Ver
   expect(more).toEqual([]);
   expect((await fetchPhoto(first!.id)).status).toBe(404);
   // Ein altes Blatt auf einem zweiten Gerät entfernt nicht, was es nie gezeigt hat.
-  expect(await removeRecipePhoto(first!.id)).toEqual(DONE);
+  expect(await removeRecipePhoto(first!.id)).toEqual({ done: false });
   expect(await stored()).toHaveLength(1);
   expect(await removeRecipePhoto(second!.id)).toEqual(DONE);
-  expect(await removeRecipePhoto(second!.id)).toEqual(DONE);
+  expect(await removeRecipePhoto(second!.id)).toEqual({ done: false });
   expect(await stored()).toEqual([]);
   expect((await getRecipe(PORRIDGE))!.photo).toBeNull();
 });
@@ -143,9 +144,11 @@ test("ist der Platz voll, nennt die App den Grund, und das bisherige Foto bleibt
 test("bei einer Störung und ohne Schlüssel gibt es eine Erklärung und keine halben Sachen", async () => {
   await upload(jpeg());
   const before = await stored();
+  vi.mocked(refresh).mockClear();
   state.broken = true;
   expect(await upload(jpeg())).toEqual(FAILED);
   expect(await removeRecipePhoto(before[0]!.id)).toEqual(FAILED);
+  expect(refresh).not.toHaveBeenCalled(); // Neu geladen, ersetzte die Fehlerseite das halb ausgefüllte Formular.
   expect((await fetchPhoto(before[0]!.id)).status).toBe(503);
   state.broken = false;
   vi.stubEnv("FOTO_SCHLUESSEL", "");

@@ -77,6 +77,14 @@ test("jede Tabelle ist gesichert oder bewusst ausgenommen", async () => {
   expect([...TABLES.map(({ name }) => name), ...NOT_INCLUDED].sort()).toEqual(rows.map(({ name }) => name).sort());
 });
 
+test("der Befehl zum Leeren von health-test in der Anleitung nennt jede Tabelle, sonst bricht er ab", async () => {
+  const [command] = readFileSync(new URL("../../docs/sicherung.md", import.meta.url), "utf8").match(/truncate [^;]+;/)!;
+  // Schlüssel gehören zu den Geräten von health-test und dürfen bleiben.
+  const kept = ["ingest_keys", "read_keys"];
+  expect(command.match(/(?<=public\.)\w+/g)!.sort()).toEqual([...TABLES.map(({ name }) => name), ...NOT_INCLUDED].filter((name) => !kept.includes(name)).sort());
+  await target.exec(command);
+});
+
 test("jede Tabelle wird nach ihrem Hauptschlüssel gelesen, sonst wäre die Reihenfolge nicht eindeutig", async () => {
   for (const { name, order } of TABLES) {
     const { rows } = await source.query<{ columns: string }>(

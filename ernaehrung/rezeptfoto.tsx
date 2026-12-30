@@ -1,6 +1,6 @@
 "use client";
 
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { unstable_rethrow } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { WhenReady } from "../tagebuch/bereit";
 import { Actions, Card, Notice, Section } from "../ui/bausteine";
@@ -54,7 +54,6 @@ type State = { said: string } | { error: string } | undefined;
 
 /** Foto wählen, ersetzen oder entfernen. Speichert sofort und unabhängig vom Formular darunter. */
 export function RecipePhoto({ recipe }: { recipe: Recipe }) {
-  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const choose = useRef<HTMLDivElement>(null);
   const [state, run, pending] = useActionState(async (_: State, file: File | null): Promise<State> => {
@@ -72,12 +71,11 @@ export function RecipePhoto({ recipe }: { recipe: Recipe }) {
       if ("error" in result) return result;
       // „Entfernen“ verschwindet. Ohne neuen Platz ginge der Tastaturfokus verloren.
       if (!file) choose.current?.querySelector("button")?.focus();
-      return { said: file ? "Das Foto ist gespeichert." : "Das Foto ist entfernt." };
+      return { said: file ? "Das Foto ist gespeichert." : result.done ? "Das Foto ist entfernt." : "Dieses Foto war schon ersetzt oder entfernt." };
     } catch (error) {
       unstable_rethrow(error); // Weiterleitungen zur Anmeldung sind für Next.js auch Fehler.
-      // Vielleicht ging nur die Antwort verloren. Ohne Internet führte das Neuladen auf eine leere Seite.
-      if (navigator.onLine) router.refresh();
-      return { error: "Keine Verbindung. Lade die Seite neu und sieh nach, ob es trotzdem gespeichert ist." };
+      // Vielleicht ging nur die Antwort verloren. Noch einmal schadet nicht, denn das Foto wird dann nur ersetzt.
+      return { error: "Keine Verbindung. Deine Eingaben stehen noch hier, versuch es gleich noch einmal." };
     }
   }, undefined);
 

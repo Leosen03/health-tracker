@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { type APIRequestContext, type Locator, type Page, expect, test } from "@playwright/test";
 import { writer } from "../support/ernaehrung";
-import { expectReadable, problem, signIn } from "../support/konto";
+import { MAX_PHOTO } from "../../ernaehrung/foto";
+import { PLACE, jpeg, segment } from "../support/jpeg";
+import { expectReadable, problem, setBroken, signIn } from "../support/konto";
 
 // Fotos zu Rezepten. Alle Rezepte und Bilder sind erfunden, jedes Konto ist neu und leer.
 const PATH = "/eintragen/ernaehrung";
@@ -28,6 +30,11 @@ async function open(page: Page, request: APIRequestContext, names = ["Porridge"]
   return ids as [string, ...string[]];
 }
 
+async function openWithEmail(page: Page, request: APIRequestContext) {
+  const [id] = await open(page, request);
+  return [id, (await (await page.request.get("/konto/export")).json()).konto as string] as const;
+}
+
 async function edit(page: Page, id: string) {
   await page.goto(`${PATH}/rezept/${id}`);
   await expect(page.getByRole("button", { name: /^Foto (wählen|ersetzen)$/ })).toBeVisible();
@@ -47,9 +54,7 @@ async function photo(page: Page, type = "image/jpeg", [width, height] = [1800, 9
   }, [type, width!, height!] as const);
   const bytes = Buffer.from(base64, "base64");
   if (type !== "image/jpeg") return { name: "bild.png", mimeType: type, buffer: bytes };
-  const place = Buffer.from("Exif\0\0Aufnahmeort: erfunden");
-  const segment = Buffer.concat([Buffer.from([0xff, 0xe1, 0, place.length + 2]), place]);
-  return { name: "bild.jpg", mimeType: type, buffer: Buffer.concat([bytes.subarray(0, 2), segment, bytes.subarray(2)]) };
+  return { name: "bild.jpg", mimeType: type, buffer: Buffer.concat([bytes.subarray(0, 2), PLACE, bytes.subarray(2)]) };
 }
 
 /** Größe und Farbe links, in der Mitte und rechts, so wie der Browser das Bild zeigt. */
@@ -157,12 +162,27 @@ test("was kein Bild ist, wird erklärt, und dieselbe Datei lässt sich noch einm
   expect(await stored(page)).toEqual([]);
 });
 
+test("ein hochkant aufgenommenes Foto steht richtig herum, obwohl die Drehung nur in den Angaben stand", async ({ page, request }) => {
+  const [id] = await open(page, request);
+  await edit(page, id);
+  const file = await photo(page, "image/jpeg", [600, 300]);
+  // So speichert das iPhone ein Hochformat: Das Bild liegt quer, und die Angabe 6 heißt „eine Vierteldrehung im Uhrzeigersinn“.
+  const turn = segment(0xe1, "Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0");
+  const plain = file.buffer.subarray(2 + PLACE.length);
+  await choose(page, { ...file, buffer: Buffer.concat([file.buffer.subarray(0, 2), turn, plain]) });
+  const { size, colors } = await look(page, `${PATH}/fotos/${(await stored(page))[0]!.id}`);
+  expect(size).toEqual([300, 600]);
+  expect(colors).toEqual(["010", "010", "010"]); // Quer durch die Mitte ist jetzt alles grün.
+});
+
 test("der Server lehnt ab, was nicht aus der App kommt: zu groß oder mit Aufnahmeort", async ({ page, request }) => {
   const [id] = await open(page, request);
   await edit(page, id);
   const file = await photo(page);
   // Ohne Verkleinern im Browser: Das gezeichnete Bild wird durch ein anderes ersetzt, der Rest der App bleibt echt.
-  for (const bytes of [file.buffer, Buffer.concat([file.buffer, Buffer.alloc(950_000, 1)])]) {
+  const own = jpeg(1000);
+  const long = jpeg(MAX_PHOTO); // Nur die Größe stimmt nicht, sonst ist es wie das eigene.
+  for (const [bytes, said] of [[file.buffer, "Dieses Foto lässt sich nicht verwenden. Nimm ein anderes."], [long, "Dieses Foto lässt sich nicht verwenden. Nimm ein anderes."], [own, "Das Foto ist gespeichert."]] as const) {
     await page.evaluate((base64) => {
       const set = FormData.prototype.set;
       FormData.prototype.set = function (this: FormData, name: string, value: string | Blob) {
@@ -171,22 +191,36 @@ test("der Server lehnt ab, was nicht aus der App kommt: zu groß oder mit Aufnah
       } as typeof set;
     }, bytes.toString("base64"));
     await picker(page).setInputFiles(file);
-    await expect(problem(page)).toHaveText("Dieses Foto lässt sich nicht verwenden. Nimm ein anderes.");
+    await expect(page.getByText(said)).toBeVisible();
+    if (bytes === own) break;
+    expect(await stored(page)).toEqual([]);
     await page.reload();
     await expect(button(page, "Foto wählen")).toBeVisible();
   }
-  expect(await stored(page)).toEqual([]);
+  // Gegenprobe: Der eigene Weg an der App vorbei funktioniert, abgelehnt wurden wirklich Größe und Aufnahmeort.
+  expect((await stored(page))[0]!.content).toBe(own.toString("base64"));
 });
 
 test("ohne Internet und bei verlorener Antwort bleibt nichts unklar", async ({ page, context, request }) => {
   const [id] = await open(page, request);
   await edit(page, id);
   const file = await photo(page);
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Porridge mit Beeren");
   await context.setOffline(true);
   await picker(page).setInputFiles(file);
   await expect(problem(page)).toContainText("Keine Verbindung.");
+  await expect(name).toHaveValue("Porridge mit Beeren");
   await context.setOffline(false);
   expect(await stored(page)).toEqual([]);
+
+  // WLAN ohne Internet: Das Gerät hält sich für verbunden, aber nichts kommt durch.
+  await page.route("**/*", (route) => route.abort());
+  await picker(page).setInputFiles(file);
+  await expect(problem(page)).toContainText("Keine Verbindung.");
+  await page.waitForTimeout(1000); // Ein Neuladen käme erst danach.
+  await expect(name).toHaveValue("Porridge mit Beeren");
+  await page.unroute("**/*");
 
   // Der Server speichert noch, aber die App erfährt es nicht. WebKit reicht Dateien in route.fetch() nicht weiter, deshalb speichert ein zweiter Tab.
   const second = await context.newPage();
@@ -199,11 +233,42 @@ test("ohne Internet und bei verlorener Antwort bleibt nichts unklar", async ({ p
     await route.abort();
   });
   await picker(page).setInputFiles(file);
-  await expect(button(page, "Foto ersetzen")).toBeVisible();
-  await expect(problem(page)).toContainText("sieh nach, ob es trotzdem gespeichert ist");
-  // Noch einmal gewählt bleibt es bei einem Foto.
-  await choose(page, file);
+  await expect(problem(page)).toContainText("versuch es gleich noch einmal");
   expect(await stored(page)).toHaveLength(1);
+  // Noch einmal gewählt bleibt es bei einem Foto, und das Getippte steht immer noch da.
+  await choose(page, file);
+  await expect(button(page, "Foto ersetzen")).toBeVisible();
+  await expect(name).toHaveValue("Porridge mit Beeren");
+  expect(await stored(page)).toHaveLength(1);
+});
+
+test("bei einer Störung bleiben Meldung und Getipptes stehen", async ({ page, request }) => {
+  const [id, email] = await openWithEmail(page, request);
+  await edit(page, id);
+  await page.getByLabel("Name", { exact: true }).fill("Porridge mit Beeren");
+  const file = await photo(page);
+  for (const what of ["rpc/save_recipe_photo", true] as const) {
+    await setBroken(request, email, what);
+    await picker(page).setInputFiles(file);
+    await expect(problem(page)).toHaveText("Das hat nicht geklappt. Versuch es später noch einmal.", { timeout: 20_000 });
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Porridge mit Beeren");
+    await setBroken(request, email, false);
+  }
+  await choose(page, file);
+});
+
+test("hat ein anderes Gerät das Foto ersetzt, entfernt die alte Ansicht es nicht und sagt das", async ({ page, context, request }) => {
+  const [id] = await open(page, request);
+  await edit(page, id);
+  await choose(page, await photo(page));
+  const second = await context.newPage();
+  await edit(second, id);
+  await choose(second, await photo(second, "image/png", [300, 600]));
+  const newer = (await stored(second))[0]!.id;
+  await button(page, "Foto entfernen").click();
+  await expect(page.getByText("Dieses Foto war schon ersetzt oder entfernt.")).toBeVisible();
+  await expect(page.locator(`img[src="${PATH}/fotos/${newer}"]`)).toBeVisible();
+  expect((await stored(page)).map((entry) => entry.id)).toEqual([newer]);
 });
 
 test("lädt ein Foto nicht, steht der gezeichnete Teller da", async ({ page, request }) => {

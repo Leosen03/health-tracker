@@ -33,7 +33,7 @@ export const TABLES = [
   { name: "recipes", order: "id" },
   { name: "recipe_items", order: "recipe_id,id" },
   // Ein Foto ist groß. Die Fotos bleiben verschlüsselt, den Schlüssel hat Justin.
-  { name: "recipe_photos", order: "recipe_id", page: 10 },
+  { name: "recipe_photos", order: "recipe_id,person_id", page: 10 },
   { name: "shopping_items", order: "id" },
   { name: "weight_photos", order: "id", page: 10 },
   // Zuletzt, und beim Zurückspielen einzeln: Ein Name kann inzwischen jemand anderem gehören. Dann fehlt nur dieses eine Profil.

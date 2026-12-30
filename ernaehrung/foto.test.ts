@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { END, HEAD, PLACE, START, TABLES, jpeg, scan, segment } from "../tests/support/jpeg";
+import { END, FRAME, HEAD, PLACE, START, TABLES, jpeg, scan, segment } from "../tests/support/jpeg";
 import { MAX_PHOTO, bareJpeg, isBarePhoto } from "./foto";
 
 const bare = (...parts: Buffer[]) => {
@@ -14,6 +14,8 @@ describe("Angaben im Foto", () => {
     // Stufenweise aufgebaut: mehrere Durchgänge mit Tabellen dazwischen.
     const steps = [START, HEAD, TABLES, scan(), segment(0xc4, "\0".repeat(20)), scan(7), END];
     expect(bare(...steps)).toEqual(Buffer.concat(steps));
+    const marks = [START, HEAD, TABLES, segment(0xdd, "\0\x04"), scan(), END];
+    expect(bare(...marks)).toEqual(Buffer.concat(marks));
   });
 
   test.each([
@@ -52,6 +54,10 @@ test.each([
   ["HTML mit JPEG-Anfang", Buffer.concat([START, Buffer.from("\xff<script>alert(1)</script>", "latin1")])],
   ["abgeschnitten", jpeg().subarray(0, -2)],
   ["Länge zeigt über das Ende", Buffer.concat([START, Buffer.from([0xff, 0xdb, 0xff, 0xff, 1])])],
+  ["ohne Bildkopf", Buffer.concat([START, HEAD, scan(), END])],
+  ["zwei Bildköpfe", Buffer.concat([START, HEAD, TABLES, FRAME, scan(), END])],
+  ["Bildkopf mit angehängtem Text", Buffer.concat([START, segment(0xc0, "\x08\0\x10\0\x10\x01\x01\x11\0Aufnahmeort"), scan(), END])],
+  ["Abstand der Marken mit angehängtem Text", Buffer.concat([START, TABLES, segment(0xdd, "\0\x04Aufnahmeort"), scan(), END])],
   ["Länge null", Buffer.concat([START, Buffer.from([0xff, 0xdb, 0, 0]), END])],
 ])("kein Foto: %s", (_, file) => {
   expect(bareJpeg(new Uint8Array(file))).toBeNull();
