@@ -82,7 +82,7 @@ beforeAll(async () => {
 });
 afterAll(() => state.db.close());
 beforeEach(async () => {
-  await state.db.exec("truncate public.foods, public.food_log, public.recipes, public.recipe_items, public.shopping_items");
+  await state.db.exec("truncate public.foods, public.food_log, public.recipes, public.recipe_items, public.recipe_photos, public.shopping_items");
   state.person = PERSON_A;
   state.broken = false;
   vi.useFakeTimers({ toFake: ["Date"] });

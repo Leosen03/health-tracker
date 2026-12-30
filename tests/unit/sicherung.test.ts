@@ -28,7 +28,7 @@ afterAll(() => Promise.all([source.close(), target.close()]));
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), "sicherung-"));
-  for (const db of [source, target]) await db.exec("truncate group_members, groups, friendships, profiles, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, shopping_items, reminders, push_devices, health_values, health_requests, consents, invite_codes");
+  for (const db of [source, target]) await db.exec("truncate group_members, groups, friendships, profiles, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, reminders, push_devices, health_values, health_requests, consents, invite_codes");
   // Mehr Zeilen, als Supabase auf einmal liefert.
   await source.query("insert into daily_metrics (person_id, day, metric, source, value, time_zone) select $1, date '2020-01-01' + n, 'weight', 'manual', 70.1 + n / 7.0, 'Europe/Berlin' from generate_series(0, 1200) n", [PERSON_A]);
   await source.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, '2026-03-28T23:30:00.123456Z', '2026-03-29T01:30:00Z', 'deep', 'apple', 'Europe/Berlin')", [PERSON_B]);
@@ -54,6 +54,7 @@ beforeEach(async () => {
   await source.query("insert into nutrition_goals (person_id, kcal, water) values ($1, 2100, 2000)", [PERSON_B]);
   await source.query("insert into recipes (id, person_id, name, portions, meal, minutes, vegetarian) values ($1, $2, 'Porridge', 2, 'breakfast', 10, true)", [PERSON_A, PERSON_B]);
   await source.query("insert into recipe_items (recipe_id, person_id, id, position, name, amount, unit, kcal, sugars, carbohydrates) values ($1, $2, $1, 0, 'Hafermilch', 250.5, 'ml', 46.5, 3.25, 6.5), ($1, $2, $2, 1, 'Haferflocken', 80, 'g', null, null, null)", [PERSON_A, PERSON_B]);
+  await source.query("insert into recipe_photos (recipe_id, id, person_id, content) values ($1, $1, $2, 'erfunden')", [PERSON_A, PERSON_B]);
   await source.query("update food_log set recipe = 'Porridge', recipe_log = $1, meal = 'breakfast'", [PERSON_B]);
   await source.query("insert into shopping_items (id, person_id, name, amount, unit, done) values ($1, $2, 'Hafermilch', 125.3, 'ml', true), ($2, $1, 'Äpfel', null, null, false)", [PERSON_A, PERSON_B]);
   await source.query("insert into profiles (person_id, username, picture, picture_content) values ($1, 'person_b', $2, 'erfunden')", [PERSON_B, PERSON_A]);
@@ -88,7 +89,7 @@ test("jede Tabelle wird nach ihrem Hauptschlüssel gelesen, sonst wäre die Reih
 
 test("sichern und in ein leeres Projekt zurückspielen ergibt genau dieselben Daten", async () => {
   const { file, counts } = await backUp(SOURCE, folder);
-  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, health_values: 1, health_requests: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, reminders: 1, consents: 1, habits: 1, habit_checks: 2, foods: 1, food_log: 1, workouts: 1, training_plans: 1, training_goals: 1, training_exercises: 1, nutrition_goals: 1, recipes: 1, recipe_items: 2, shopping_items: 2, weight_photos: 25, profiles: 1 });
+  expect(counts).toEqual({ daily_metrics: 1201, sleep_segments: 1, health_values: 1, health_requests: 1, sync_runs: 1, entries: 1, entry_fields: 1, weight_profile: 1, weight_entries: 1, settings: 1, reminders: 1, consents: 1, habits: 1, habit_checks: 2, foods: 1, food_log: 1, workouts: 1, training_plans: 1, training_goals: 1, training_exercises: 1, nutrition_goals: 1, recipes: 1, recipe_items: 2, recipe_photos: 1, shopping_items: 2, weight_photos: 25, profiles: 1 });
   const result = await restore(TARGET, file);
   expect(result).toMatchObject({ source: SOURCE.url, counts });
   expect(await content(target)).toEqual(await content(source));
@@ -116,12 +117,26 @@ test("entsteht während der Sicherung ein Rezept, lässt sich die Datei trotzdem
     if (String(input).includes("/recipe_items?")) {
       await source.query("insert into recipes (id, person_id, name) values ($1, $2, 'Suppe')", [NEW, PERSON_B]);
       await source.query("insert into recipe_items (recipe_id, person_id, id, position, name, amount) values ($1, $2, $1, 0, 'Linsen', 100)", [NEW, PERSON_B]);
+      await source.query("insert into recipe_photos (recipe_id, person_id, id, content) values ($1, $2, $1, 'neu')", [NEW, PERSON_B]);
     }
     return working(input, init);
   }) as typeof fetch);
   const { file } = await backUp(SOURCE, folder);
   vi.stubGlobal("fetch", working);
-  expect((await restore(TARGET, file)).counts).toMatchObject({ recipes: 1, recipe_items: 2, shopping_items: 2 });
+  expect((await restore(TARGET, file)).counts).toMatchObject({ recipes: 1, recipe_items: 2, recipe_photos: 1, shopping_items: 2 });
+});
+
+test("ist ein Rezeptfoto inzwischen ersetzt oder entfernt, kommt beim Ergänzen nur das entfernte zurück", async () => {
+  const [SOUP, NEWER] = ["00000000-0000-4000-8000-0000000000fd", "00000000-0000-4000-8000-0000000000fc"];
+  await source.query("insert into recipes (id, person_id, name) values ($1, $2, 'Suppe')", [SOUP, PERSON_B]);
+  await source.query("insert into recipe_photos (recipe_id, id, person_id, content) values ($1, $1, $2, 'suppe')", [SOUP, PERSON_B]);
+  const { file } = await backUp(SOURCE, folder);
+  await source.query("update recipe_photos set id = $2, content = 'neuer' where recipe_id = $1", [PERSON_A, NEWER]);
+  await source.query("delete from recipe_photos where recipe_id = $1", [SOUP]);
+  await restore(SOURCE, file, { addMissing: true });
+  expect((await source.query("select recipe_id, id, content from recipe_photos order by recipe_id")).rows).toEqual([
+    { recipe_id: PERSON_A, id: NEWER, content: "neuer" }, { recipe_id: SOUP, id: SOUP, content: "suppe" },
+  ]);
 });
 
 test("Freundschaften bleiben draußen: Zurückspielen darf keine wiederherstellen, die jemand beendet hat", async () => {

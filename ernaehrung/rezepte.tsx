@@ -11,8 +11,8 @@ import { PAGE, useAttempt } from "./gemeinsam";
 import { withPlace } from "./mahlzeit";
 import { type Recipe, kcalText, perPortion } from "./rezept";
 import { RecipeSheet, type Use } from "./rezeptblatt";
+import { RecipePicture } from "./rezeptfoto";
 import { FILTERS, type Filter, filterKeys, findRecipes, shelves } from "./rezeptsuche";
-import { Plate } from "./teller";
 
 const countText = (count: number) => `${count} ${count === 1 ? "Rezept" : "Rezepte"}`;
 
@@ -30,12 +30,12 @@ function FilterSheet({ chosen, onChange, count }: { chosen: Filter[]; onChange: 
   );
 }
 
-/** Eine Karte zum Antippen, mit Platz für ein Foto. */
+/** Eine Karte zum Antippen, mit dem Foto oder einem gezeichneten Teller. */
 function Dish({ recipe }: { recipe: Recipe }) {
   const { kcal } = perPortion(recipe);
   return (
     <>
-      <Plate recipe={recipe} />
+      <RecipePicture recipe={recipe} />
       <span className={styles.dishName}>{recipe.name}</span>
       <span className={styles.dishFacts}>
         <span>{kcalText(kcal)}{kcal.value !== null && <span className={styles.srOnly}> je Portion</span>}</span>

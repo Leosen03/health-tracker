@@ -125,7 +125,7 @@ export function RecipeForm({ foods, recipe, place }: { foods: FoodRow[]; /** Kam
       event.preventDefault();
       if (!pending) save();
     }}>
-      <Section title="Rezept">
+      <Section title="Rezept" footnote={recipe ? undefined : "Ein Foto kannst du nach dem Speichern unter „Rezept ändern“ hinzufügen."}>
         <WhenReady>
           <Field label="Name" value={name} error={errors.name} readOnly={pending} autoComplete="off" onChange={(event) => setName(event.target.value)} />
           <Field label="Portionen" hint="Für so viele Portionen gelten die Mengen unten." inputMode="numeric" value={portions} error={errors.portions} readOnly={pending}

@@ -5,7 +5,7 @@ import { type Recipe, recipeShares } from "./rezept";
 
 export const mealIcons: Record<Meal, IconName> = { breakfast: "cup", lunch: "bowl", dinner: "moon", snack: "apple" };
 
-/** Steht dort, wo ein Foto wäre: ein gedeckter Teller. Sein Rand zeigt, wie sich Eiweiß, Fett und Kohlenhydrate verteilen. */
+/** Steht dort, wo ein Foto fehlt: ein gedeckter Teller. Sein Rand zeigt, wie sich Eiweiß, Fett und Kohlenhydrate verteilen. */
 export function Plate({ recipe }: { recipe: Recipe }) {
   const shares = recipeShares(recipe.ingredients);
   const parts = shares && ([["protein", shares.protein], ["fat", shares.fat], ["carbs", shares.carbohydrates]] as const).filter(([, share]) => share > 0);

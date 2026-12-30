@@ -110,7 +110,7 @@ async function dropPhotos(supabase: Client, before?: Row) {
 
 export async function savePhoto(supabase: Client, id: string, photo: Uint8Array) {
   const { error } = await answerInTime(Promise.resolve(supabase.from("weight_photos").insert({ id, content: lock(photo, id) })));
-  if (error?.code === FULL) throw new Refused("Dein Platz für Fotos ist voll. Neuer entsteht, wenn du ältere Messungen mit Fotos löschst.", 507);
+  if (error?.code === FULL) throw new Refused("Dein Platz für Fotos ist voll. Neuer entsteht, wenn du ältere Messungen mit Fotos löschst oder Fotos von Rezepten entfernst.", 507);
   if (error && error.code !== DUPLICATE) throw error;
 }
 

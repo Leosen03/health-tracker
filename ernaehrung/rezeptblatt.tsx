@@ -12,7 +12,7 @@ import { MEALS, type Meal, mealKeys, withPlace } from "./mahlzeit";
 import { Macros } from "./menge";
 import { type Recipe, kcalText, parsePortions, perPortion, recipeShares, scaleRecipe } from "./rezept";
 import { logRecipe, shopRecipe } from "./rezept-aktionen";
-import { Plate } from "./teller";
+import { RecipePicture } from "./rezeptfoto";
 import { NumberLine } from "./zeile";
 
 /** Wohin eingetragen wird. `meal` steht nur fest, wenn man über das Plus einer Mahlzeit kommt. */
@@ -66,7 +66,7 @@ export function RecipeSheet({ recipe, tag, meal: wanted, first, eat, shop }: { r
 
   return (
     <div ref={sheet} className={styles.portion}>
-      <div className={styles.photo}><Plate recipe={recipe} /></div>
+      <div className={styles.photo}><RecipePicture recipe={recipe} /></div>
       <div className={styles.card}>
         <p className={styles.recipeFacts}>
           <strong>{kcalText(totals.kcal)}</strong> je Portion{recipe.minutes !== null && `, ${recipe.minutes.toLocaleString("de-DE")} ${recipe.minutes === 1 ? "Minute" : "Minuten"}`}

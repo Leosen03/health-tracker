@@ -5,6 +5,7 @@ import { withPlace } from "../../../../../ernaehrung/mahlzeit";
 import { checkPlace } from "../../../../../ernaehrung/protokoll-daten";
 import { getRecipe } from "../../../../../ernaehrung/rezept-daten";
 import { DeleteRecipe, RecipeForm } from "../../../../../ernaehrung/rezept-formular";
+import { RecipePhoto } from "../../../../../ernaehrung/rezeptfoto";
 import { requirePerson } from "../../../../../konto/sitzung";
 import { isId } from "../../../../../tagebuch/eintrag";
 import { Page } from "../../../../../ui/bausteine";
@@ -21,6 +22,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/e
   if (!recipe) notFound();
   return (
     <Page title="Rezept ändern" back={{ href: withPlace("/eintragen/ernaehrung/rezepte", place), name: "Rezepte" }} intro="Gespeicherte Zutaten bleiben, wie sie sind, auch wenn sich das Produkt ändert.">
+      <RecipePhoto recipe={recipe} />
       <RecipeForm foods={foods} recipe={recipe} place={place} />
       <DeleteRecipe id={id} name={recipe.name} place={place} />
     </Page>

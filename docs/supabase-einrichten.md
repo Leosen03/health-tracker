@@ -569,7 +569,7 @@ select set_config('request.jwt.claims', '{"sub":"<Kennung des Kontos>"}', true);
 |---|---|---|
 | Gruppen je Person | 10 | `HT001` |
 | Offene Einladungen in Gruppen, die eine Person verschickt hat | 20 | `HT002` |
-| Fotos im Gewicht-Tracker je Person, nicht beim Zurückspielen einer Sicherung | 20 MB, etwa 150 Fotos | `HT003` |
+| Fotos im Gewicht-Tracker und, sobald Abschnitt 36 ausgeführt ist, bei den Rezepten zusammen je Person, nicht beim Zurückspielen einer Sicherung | 20 MB, etwa 150 Fotos | `HT003` |
 
 Wer schon darüber liegt, behält alles.
 
@@ -635,3 +635,29 @@ select (select count(*) = 2 from pg_constraint where conrelid = 'public.recipes'
 ```
 
 Herunterladen, Löschen und die Sicherung kennen die ganze Zeile und brauchen keine Änderung.
+
+## 36. Rezeptfotos (U14)
+
+**Noch nicht ausgeführt.** Nach Abschnitt 34 und vor dem Veröffentlichen der App, sonst lässt sich die Seite „Rezepte“ nicht laden. Die jetzige App läuft vorher und nachher weiter. Vor oder nach der Datei für die Challenges ist egal. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270123000000_rezeptfotos.sql` im SQL Editor ausführen. Die Datei löscht nichts, ändert kein gespeichertes Rezept und lässt sich wiederholen. Wer Abschnitt 31 noch einmal ausführt, führt danach auch diese noch einmal aus, sonst zählen die Rezeptfotos nicht mehr zu den 20 MB.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `false`, `true`, `true`, `true`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.recipe_photos'::regclass) as regeln_an,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'recipe_photos' and coalesce(qual, with_check) like '%current_person()%') as regeln,
+  has_table_privilege('anon', 'public.recipe_photos', 'select, insert, update, delete') or has_any_column_privilege('authenticated', 'public.recipe_photos', 'update')
+    or has_column_privilege('authenticated', 'public.recipe_photos', 'person_id', 'insert') or has_function_privilege('anon', 'public.save_recipe_photo(uuid, uuid, text)', 'execute') as offen,
+  has_function_privilege('authenticated', 'public.save_recipe_photo(uuid, uuid, text)', 'execute') as speichern,
+  pg_get_functiondef('public.limit_photos()'::regprocedure) like '%public.weight_photos%public.recipe_photos%'
+    and (select count(*) = 2 from pg_trigger where tgname = 'limit_photos' and tgenabled = 'O' and tgrelid in ('public.weight_photos'::regclass, 'public.recipe_photos'::regclass)) as grenze,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.recipe_photos%' and pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.recipe_photos%' as herunterladen_loeschen;
+```
+
+Danach die Sicherung einmal neu einrichten (`docs/sicherung.md`, Schritt 2), wenn die App online ist. Die bisherige Kopie des Skripts kennt die Tabelle nicht und ließe die Fotos weg. Umgekehrt bricht das neue Skript ab, solange es die Tabelle in `health-echt` nicht gibt. Der Lesezugang gibt keine Fotos heraus.
+
+Der Speicher für alle Fotos zusammen, statt der Abfrage in Abschnitt 31:
+
+```sql
+select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select pg_size_pretty(sum(size)::bigint) from (
+    select octet_length(content) as size from public.weight_photos union all select octet_length(content) from public.recipe_photos) fotos) as fotos, (select count(*) from auth.users) as konten;
+```

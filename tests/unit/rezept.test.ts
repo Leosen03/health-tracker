@@ -11,7 +11,7 @@ const milk: Nutrients = { ...none, kcal: 46, protein: 1, fat: 1.5, carbohydrates
 const [ONE, TWO, THREE] = ["00000000-0000-4000-8000-0000000000c1", "00000000-0000-4000-8000-0000000000c2", "00000000-0000-4000-8000-0000000000c3"];
 const RELOAD = "Lade die Seite neu und versuch es noch einmal.";
 
-const recipe = (ingredients: Recipe["ingredients"], portions = 2): Recipe => ({ id: ID, name: "Porridge", portions, meal: null, minutes: null, vegetarian: null, ingredients });
+const recipe = (ingredients: Recipe["ingredients"], portions = 2): Recipe => ({ id: ID, name: "Porridge", portions, meal: null, minutes: null, vegetarian: null, photo: null, ingredients });
 
 describe("parseRecipe", () => {
   const draft = { id: ID, name: "  Porridge ", portions: "2", items: [{ id: ONE, food: FOOD, amount: "80,5" }, { id: TWO, amount: "250" }] };

@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, shopping_items, health_values, settings, reminders, push_devices, health_requests");
+  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, health_values, settings, reminders, push_devices, health_requests");
   await db.query("insert into read_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", [hash(SENDING_KEY), PERSON_A]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
@@ -210,6 +210,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   groups: allFor("gehört zu den Gruppen und ist kein Messwert", ["id", "name", "metrics", "created_at"]),
   group_members: allFor("gehört zu den Gruppen und ist kein Messwert", ["group_id", "slot", "invited_by", "invited_at", "joined_at"]),
   weight_photos: allFor("Fotos bleiben draußen, entschieden von Leandro am 26.12.2026", ["id", "created_at", "content"]),
+  recipe_photos: allFor("Fotos bleiben draußen, wie die beim Gewicht", ["recipe_id", "id", "created_at", "content"]),
   daily_metrics: { time_zone: "der Tag steht schon fest", updated_at: "nur Technik" },
   sleep_segments: { time_zone: "der Tag des Aufwachens steht schon fest", updated_at: "nur Technik" },
   health_values: { updated_at: "nur Technik" },
@@ -299,12 +300,16 @@ test("auch das Gewicht der Uhr und die Angaben zum Wiegen kommen nur von der eig
 test("Schlüssel, Geräte, Fotos und Technisches verlassen die App nie", async () => {
   const photo = "11111111-1111-4111-8111-111111111111";
   await add("weight_photos", { id: photo, person_id: PERSON_A, content: "fotoinhalt" });
+  const dish = "22222222-2222-4222-8222-222222222222";
+  const recipe = "33333333-3333-4333-8333-333333333333";
+  await add("recipes", { id: recipe, person_id: PERSON_A, name: "Porridge" });
+  await add("recipe_photos", { recipe_id: recipe, id: dish, person_id: PERSON_A, content: "tellerbild" });
   await add("push_devices", { person_id: PERSON_A, endpoint: "https://web.push.apple.com/geraeteadresse" });
   await add("health_requests", { person_id: PERSON_A, metric: "nachgefragt", day: DAY });
   await add("sync_runs", { person_id: PERSON_A, accepted_count: 7654, rejected_count: 0 });
   await addWeight(PERSON_A, 80.4, { details: { photos: { front: photo }, unbekannt: "nichtvorgesehen" } });
   const text = JSON.stringify(await read());
-  for (const secret of [photo, "fotoinhalt", "geraeteadresse", "nachgefragt", "7654", "nichtvorgesehen", PERSON_A, KEY_A, hash(KEY_A), hash(SENDING_KEY)]) expect(text).not.toContain(secret);
+  for (const secret of [photo, "fotoinhalt", dish, "tellerbild", "geraeteadresse", "nachgefragt", "7654", "nichtvorgesehen", PERSON_A, KEY_A, hash(KEY_A), hash(SENDING_KEY)]) expect(text).not.toContain(secret);
 });
 
 test("Umfänge, Messlinien und Einschätzung: Geschätztes steht getrennt vom Gemessenen", async () => {

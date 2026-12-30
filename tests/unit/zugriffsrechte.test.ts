@@ -78,6 +78,11 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     row: (person_id) => ({ person_id, recipe_id: person_id, id: person_id, position: 0, name: "Haferflocken", amount: 80, kcal: 372.5 }),
     change: "name = 'x'",
   },
+  recipe_photos: { // nach recipes, zu einem davon gehört jedes Foto
+    readable: true,
+    row: (person_id) => ({ person_id, recipe_id: person_id, id: person_id, content: "verschlüsselt" }),
+    change: "content = 'x'",
+  },
   shopping_items: {
     readable: true,
     row: (person_id) => ({ person_id, id: person_id, name: "Milch" }),
@@ -252,6 +257,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     push_devices: "DELETE SELECT",
     read_keys: "SELECT",
     recipe_items: "INSERT SELECT",
+    recipe_photos: "INSERT SELECT",
     recipes: "INSERT SELECT",
     reminders: "INSERT SELECT",
     settings: "INSERT SELECT",
@@ -316,6 +322,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "save_ingest", ...server },
     { name: "save_recipe", ...person },
     { name: "save_recipe", ...person }, // dieselbe mit Mahlzeit, Dauer und „Vegetarisch“
+    { name: "save_recipe_photo", ...person },
     { name: "search_people", ...person },
     { name: "set_picture", ...person },
     { name: "set_username", ...person },
@@ -351,6 +358,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated read_keys INSERT", columns: "key_hash" },
     { right: "authenticated read_keys UPDATE", columns: "revoked_at" },
     { right: "authenticated recipe_items INSERT", columns: "amount carbohydrates fat fiber id kcal name position protein recipe_id salt saturated_fat sugars unit" },
+    { right: "authenticated recipe_photos INSERT", columns: "content id recipe_id" },
     { right: "authenticated recipes INSERT", columns: "id name portions" },
     { right: "authenticated recipes UPDATE", columns: "meal minutes name portions vegetarian" },
     { right: "authenticated reminders INSERT", columns: "remind_at time_zone" },
@@ -1433,7 +1441,7 @@ describe("Rezepte und Einkaufsliste", () => {
   });
 
   test("Grenzwerte sind erlaubt", async () => {
-    await db.exec("truncate public.recipes, public.recipe_items, public.shopping_items");
+    await db.exec("truncate public.recipes, public.recipe_items, public.recipe_photos, public.shopping_items");
     await wrong("recipes", { portions: 50, name: "ü".repeat(100) });
     await db.query(...insertSql("recipe_items", { ...TABLES.recipe_items!.row(PERSON_A), recipe_id: RECIPE, position: 39, amount: 5000, unit: "ml", kcal: 900 }));
     await wrong("shopping_items", { amount: 99999.9, unit: "ml" });
@@ -1759,6 +1767,7 @@ describe("Konto löschen", () => {
       request_friend: [`'${id}'`, "no_name"],
       save_recipe: [`'${ALONE}', 'Suppe', 2, '${item}'`, "42501"], // abgelehnt von der Zugriffsregel
       "save_recipe mit Angaben": [`'${ALONE}', 'Suppe', 2, '${item}', 'lunch', 20, true`, "42501"],
+      save_recipe_photo: [`'${PERSON_B}', '${ALONE}', 'neu'`, false],
       search_people: ["'per'", []],
       set_picture: [`'${ALONE}', 'neu'`, false],
       set_username: ["'neu'", "23502"], // abgelehnt, weil die Person fehlt
