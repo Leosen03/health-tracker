@@ -1,6 +1,6 @@
 # Umsetzungsplan: Neuer Aufbau der App
 
-**Status:** Von Leandro freigegeben am 30.12.2026. Leandro lässt alle Blöcke bauen, auch A und D in Justins Ordnern. Justin stimmt im Pull Request zu oder lehnt ab, vorher geht nichts online.
+**Status:** Von Leandro freigegeben am 30.12.2026. Leandro lässt alle Blöcke bauen, auch A und D in Justins Ordnern. Leandro führt fertige Blöcke selbst zusammen (entschieden am 30.12.2026). Justin sieht sie im Pull Request und kann auch danach noch widersprechen.
 **Quelle:** [SPEC-neuer-aufbau.md](../SPEC-neuer-aufbau.md). **Aufgaben:** [todo.md](todo.md), Abschnitt „Umbau: Neuer Aufbau“, U1 bis U14. Was hier nicht steht, gilt weiter wie in [plan.md](plan.md).
 
 ## Ablauf
@@ -17,7 +17,7 @@ Block E  U9 → U14 Rezeptfotos
 
 - Block A kommt zuerst, weil alle anderen darauf aufbauen. Danach hängen B, C und D nicht voneinander ab.
 - Jeder Block ist ein eigener Branch und Pull Request und geht für sich online. Nach jedem Block prüft `pruefer`, danach empfiehlt sich eine neue Sitzung.
-- **Vor dem Veröffentlichen:** Justins Zustimmung im Pull Request, vor allem zu A und D in seinen Ordnern.
+- **Vor dem Zusammenführen von B bis E:** Die Datenbankdatei des Blocks ist in `health-test` und `health-echt` ausgeführt. Vercel stellt `main` von selbst online, ohne die neuen Spalten stünde dort eine Störung.
 
 ### Damit B, C und D gleichzeitig entstehen können
 
@@ -138,7 +138,7 @@ Es kommen keine neuen Dienste, Bibliotheken oder Empfänger von Daten dazu.
 
 | Risiko | Was wir tun |
 |---|---|
-| Justin lehnt etwas ab oder ändert gleichzeitig `ui` und `training` | Alles bleibt auf Branches, bis er im Pull Request zugestimmt hat. Reihenfolge absprechen |
+| Justin lehnt etwas ab oder ändert gleichzeitig `ui` und `training` | Justin weiß Bescheid und meidet diese Ordner bis zum Ende des Umbaus. Widerspricht er, ändern wir es in einem neuen Pull Request |
 | Sofortiges Speichern verliert Eingaben bei schnellem Tippen oder schlechtem Netz | U3 und U4 zuerst, mit Tests für verlorene Antworten und Reihenfolge |
 | Bewährtes im Training geht beim Umziehen kaputt | Der Aufbau eines Tages zieht unverändert um, seine Tests laufen weiter |
 | Ein alter Link führt ins Leere | Liste aller heutigen Adressen als Test |
@@ -146,4 +146,4 @@ Es kommen keine neuen Dienste, Bibliotheken oder Empfänger von Daten dazu.
 
 ## Offen
 
-Die Punkte aus [SPEC-neuer-aufbau.md](../SPEC-neuer-aufbau.md#offen) gelten weiter, Justins Zustimmung vor dem Veröffentlichen.
+Die Punkte aus [SPEC-neuer-aufbau.md](../SPEC-neuer-aufbau.md#offen) gelten weiter.
