@@ -1,6 +1,6 @@
 # Plan 1.11: Garmin anbinden
 
-**Status:** Freigegeben von Leandro am 30.12.2026. Block A läuft: Die Probe ist gebaut (`node garmin/probe.mjs`), sie wartet auf den echten Schlüssel.
+**Status:** Freigegeben von Leandro am 30.12.2026. Aufgabe 1 ist erledigt: Alle vier Werte kommen an, die Liste steht in `contracts/README.md`. Aufgabe 3 ist gebaut (`garmin/abrufen.ts`), Aufgabe 2 läuft.
 
 **Ziel:** Leandros Garmin-Uhr füllt die App jeden Tag von selbst mit Schlaf, Ruhepuls, HRV und Schritten.
 
