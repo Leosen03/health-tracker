@@ -1,6 +1,7 @@
 // Bricht den Build ab, falls diese Datei je in den Browser gelangen würde.
 import "server-only";
 import type { AskedRow, SavedRow } from "./faellig";
+import type { Pulse } from "../training/puls";
 import type { HourValue } from "./messwerte";
 import type { DailyMetric, SleepSegment } from "./pruefen";
 
@@ -59,6 +60,19 @@ export function saveAsked(keyHash: string, day: string, metrics: string[]) {
 /** Ersetzt einen Tag eines Messwerts. Ohne Stunden merkt sich die Datenbank nur die Antwort. Falsch, wenn der Schlüssel inzwischen gesperrt ist. */
 export function saveHours(keyHash: string, timeZone: string, metric: string, day: string, unit: string, hours: HourValue[]) {
   return callDatabase<boolean>("save_health_values", { p_key_hash: keyHash, p_time_zone: timeZone, p_metric: metric, p_day: day, p_unit: unit, p_hours: hours });
+}
+
+/** Trainings, die von `from` bis `to` begonnen haben. */
+export function readWorkouts(person: string, from: number, to: number): Promise<{ id: string; started_at: string; seconds: number }[]> {
+  const query = new URLSearchParams({ select: "id,started_at,seconds", person_id: `eq.${person}`, order: "started_at.desc", limit: "100" });
+  query.append("started_at", `gte.${new Date(from).toISOString()}`);
+  query.append("started_at", `lte.${new Date(to).toISOString()}`);
+  return request(`workouts?${query}`);
+}
+
+/** Puls und gemessene Kalorien je Training. Falsch, wenn der Schlüssel inzwischen gesperrt ist. */
+export function savePulse(keyHash: string, pulse: ({ workout_id: string } & Pulse)[], kcal: { workout_id: string; kcal: number }[]) {
+  return callDatabase<boolean>("save_workout_pulse", { p_key_hash: keyHash, p_pulse: pulse, p_kcal: kcal });
 }
 
 export const callDatabase = <Result>(name: string, args: object): Promise<Result> =>

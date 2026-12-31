@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useId, useState, useTransition } from "react";
+import { Children, type ReactNode, useId, useState, useTransition } from "react";
 import { send } from "../gewohnheiten/haken";
 import { Actions, Button, ButtonLink, Card, List, Notice, Row, Section, Tag } from "../ui/bausteine";
 import { deleteWorkout } from "./aktionen";
@@ -87,7 +87,7 @@ export function History({ kind, outbox, workouts, before, children }: { kind: Ki
 }
 
 /** Ein gespeichertes Training mit jedem Satz. */
-export function WorkoutView({ workout, children }: { workout: Workout; /** Ein Lauf mit Strecke zeigt sie statt der Zusammenfassung. */ children?: ReactNode }) {
+export function WorkoutView({ workout, pulse, children }: { workout: Workout; /** Die Uhr schickt sonst Puls, zu diesem Training fehlt er. */ pulse?: "missing"; /** Strecke und Puls. Gibt es eins davon, steht es statt der Zusammenfassung. */ children?: ReactNode }) {
   const nameOf = useNames();
   const router = useRouter();
   const [problem, setProblem] = useState<string>();
@@ -101,10 +101,13 @@ export function WorkoutView({ workout, children }: { workout: Workout; /** Ein L
       if (!failed) router.replace(run ? RUNS : PATH);
     });
   };
+  const [now] = useState(() => Date.now());
+  const isNew = now - Date.parse(workout.startedAt) < 36 * 3_600_000;
+  const extra = Children.toArray(children);
   const groups = [...Map.groupBy(workout.sets, ({ exercise }) => exercise)];
   return (
     <>
-      {children ?? <Section title={dayText(workout, "short")} footnote={[workout.kcal !== null && "Kalorien geschätzt.", run && "Falsch eingetragen? Lösch den Lauf und trag ihn neu ein."].filter(Boolean).join(" ")}><Card><p>{facts(workout)}</p></Card></Section>}
+      {extra.length ? extra : <Section title={dayText(workout, "short")} footnote={[workout.kcal !== null && "Kalorien geschätzt.", pulse && isNew && "Lief auf deiner Uhr ein Training mit, steht hier meist am nächsten Morgen dein Puls.", run && "Falsch eingetragen? Lösch den Lauf und trag ihn neu ein."].filter(Boolean).join(" ")}><Card><p>{facts(workout)}</p></Card></Section>}
       {!run && <Section title="Sätze">
         <List label="Sätze">
           {groups.map(([key, sets]) => <Row key={key} name={nameOf(key)} detail={sets.map((set) => `${setText(set)}${set.side ? ` ${set.side}` : ""}`).join("\n")} />)}

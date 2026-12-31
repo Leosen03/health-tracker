@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requirePerson } from "../../../../../../konto/sitzung";
-import { getRoute, getWorkout } from "../../../../../../training/daten";
+import { getPulse, getRoute, getWorkout } from "../../../../../../training/daten";
 import { lineOf } from "../../../../../../training/linie";
 import { PATH, RUN, RUNS } from "../../../../../../training/programme";
+import { PulseView } from "../../../../../../training/puls-ansicht";
 import { RouteView } from "../../../../../../training/strecke";
 import { WorkoutView } from "../../../../../../training/verlauf";
 import { kilometres } from "../../../../../../training/zahlen";
@@ -18,11 +19,14 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
   if (!found) return <Page title="Training" back={back}><Notice tone="bad">Dieses Training lässt sich gerade nicht laden.</Notice></Page>;
   const [workout] = found;
   if (!workout) notFound();
-  if (workout.program !== RUN) return <Page title={workout.name} back={back}><WorkoutView workout={workout} /></Page>;
-  const route = await getRoute(workout.id);
+  const isRun = workout.program === RUN;
+  const [route, beat] = await Promise.all([isRun ? getRoute(workout.id) : undefined, getPulse(workout)]);
   return (
-    <Page title={route ? `${kilometres(route.points.at(-1)![2])} km` : workout.name} back={{ href: RUNS, name: "Läufe" }}>
-      <WorkoutView workout={workout}>{route && <RouteView workout={workout} line={lineOf(route.points, 313, 260, 22)} {...route} />}</WorkoutView>
+    <Page title={route ? `${kilometres(route.points.at(-1)![2])} km` : workout.name} back={isRun ? { href: RUNS, name: "Läufe" } : back}>
+      <WorkoutView workout={workout} pulse={beat && !beat.pulse && beat.top > 0 ? "missing" : undefined}>
+        {route && <RouteView workout={workout} line={lineOf(route.points, 313, 260, 22)} {...route} measured={!!beat?.pulse?.kcal} />}
+        {beat?.pulse && <PulseView workout={workout} pulse={beat.pulse} top={beat.top} whole={!route} />}
+      </WorkoutView>
     </Page>
   );
 }

@@ -21,7 +21,7 @@ test("jeden Messwert kennt auch der Kurzbefehl, Namen und Einheiten passen zur T
 });
 
 test("fasst Messungen je Stunde zusammen", () => {
-  expect(hours("heart_rate", [at("07:59", "55", "count/min"), at("07:10", "65", "count/min"), at("08:00", "150", "count/min")])).toEqual({
+  expect(hours("heart_rate", [at("07:59", "55", "count/min"), at("07:10", "65", "count/min"), at("08:00", "150", "count/min")])).toMatchObject({
     hours: [{ hour: 7, samples: 2, total: 120, minimum: 55, maximum: 65 }, { hour: 8, samples: 1, total: 150, minimum: 150, maximum: 150 }],
     unknownUnits: [], unreadable: 0,
   });
@@ -60,7 +60,7 @@ describe("Zahlen und Einheiten", () => {
 
   test.each([
     ["heart_rate", "0", "count/min"], ["heart_rate", "900", "count/min"], ["active_kcal", "0", "kcal"], ["active_kcal", "-5", "kcal"], ["oxygen_saturation", "0,2", "%"],
-  ])("unmöglich, zählt nicht: %s %s %s", (name, value, unit) => expect(hours(name, [at("08:00", value, unit)])).toEqual({ hours: [], unknownUnits: [], unreadable: 0 }));
+  ])("unmöglich, zählt nicht: %s %s %s", (name, value, unit) => expect(hours(name, [at("08:00", value, unit)])).toEqual({ hours: [], readings: [], unknownUnits: [], unreadable: 0 }));
 
   test.each(["", "Kern", "1.2.3", "12:30", "0x10"])("unlesbar wird gemeldet und nicht übergangen: „%s“", (value) => {
     expect(hours("heart_rate", [at("08:00", value, "count/min"), at("09:00", "60", "count/min")])).toMatchObject({ unreadable: 1 });

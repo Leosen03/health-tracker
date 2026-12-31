@@ -41,6 +41,11 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     }),
     change: "name = 'x'",
   },
+  workout_pulse: {
+    readable: true,
+    row: (person_id) => ({ person_id, workout_id: person_id, highest: 150, points: JSON.stringify(Array.from({ length: 10 }, (_, index) => [index * 5, 140])) }),
+    change: "highest = 100",
+  },
   workout_routes: {
     readable: true,
     row: (person_id) => ({ person_id, workout_id: person_id, climb: 40, points: JSON.stringify([[0, 0, 0, 0], [30, 40, 50, 15]]) }),
@@ -304,6 +309,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     weight_entries: "INSERT SELECT",
     weight_photos: "INSERT SELECT",
     weight_profile: "INSERT SELECT",
+    workout_pulse: "INSERT SELECT",
     workout_routes: "INSERT SELECT",
     workouts: "INSERT SELECT",
   });
@@ -363,6 +369,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "save_recipe", ...person },
     { name: "save_recipe", ...person }, // dieselbe mit Mahlzeit, Dauer und „Vegetarisch“
     { name: "save_recipe_photo", ...person },
+    { name: "save_workout_pulse", ...server },
     { name: "search_people", ...person },
     { name: "set_picture", ...person },
     { name: "set_username", ...person },
@@ -421,6 +428,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated weight_photos INSERT", columns: "content id" },
     { right: "authenticated weight_profile INSERT", columns: "age goal goal_is_normal height" },
     { right: "authenticated weight_profile UPDATE", columns: "age goal goal_is_normal height" },
+    { right: "authenticated workout_pulse INSERT", columns: "highest points workout_id" },
     { right: "authenticated workout_routes INSERT", columns: "climb points workout_id" },
     { right: "authenticated workouts INSERT", columns: "distance_m goal id kcal name program seconds sets started_at time_zone" },
   ]);

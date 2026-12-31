@@ -61,7 +61,7 @@ export function Routes({ routes: [newest, ...older], children }: { routes: Drawn
 }
 
 /** Ein Lauf mit seiner Strecke. Zeit und Tempo stammen aus der Aufzeichnung, ohne Pausen. */
-export function RouteView({ workout, line, points, climb }: { workout: Workout; line: Line; points: RoutePoint[]; climb: number | null }) {
+export function RouteView({ workout, line, points, climb, measured }: { workout: Workout; line: Line; points: RoutePoint[]; climb: number | null; /** Die Kalorien hat die Uhr gemessen. */ measured: boolean }) {
   const [, , meters, seconds] = points.at(-1)!;
   const splits = splitsOf(points);
   const fastest = Math.min(...splits);
@@ -80,7 +80,7 @@ export function RouteView({ workout, line, points, climb }: { workout: Workout; 
         <Glow line={line} thick={6} draws />
         <Facts facts={facts} />
       </section>
-      <p className={styles.foot}>Je heller die Linie, desto schneller warst du. Der Punkt ist dein Start. Gespeichert ist nur die Form der Strecke, keine Koordinaten.{typed && ` Eingetragen hattest du ${typed}, so steht es auch in deinen Summen.`}{workout.kcal !== null && " Kalorien geschätzt."}</p>
+      <p className={styles.foot}>Je heller die Linie, desto schneller warst du. Der Punkt ist dein Start. Gespeichert ist nur die Form der Strecke, keine Koordinaten.{typed && ` Eingetragen hattest du ${typed}, so steht es auch in deinen Summen.`}{workout.kcal !== null && !measured && " Kalorien geschätzt."}</p>
       {splits.length > 0 && (
         <Section title="Kilometer">
           <Card>

@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workout_routes, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, health_values, settings, reminders, push_devices, health_requests");
+  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workout_pulse, workout_routes, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, health_values, settings, reminders, push_devices, health_requests");
   await db.query("insert into read_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", [hash(SENDING_KEY), PERSON_A]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
@@ -222,6 +222,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   foods: { created_at: "nur Technik" },
   food_log: { created_at: "nur Technik, wann es gegessen wurde, steht in occurred_at" },
   recipe_items: { id: "nur Technik, die Zutat steht in ihrem Rezept", position: "steckt in der Reihenfolge von ingredients" },
+  workout_pulse: allFor("neu mit dem Puls in 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["workout_id", "highest", "points", "kcal", "created_at"]),
   workout_routes: allFor("neu mit 4.4, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["workout_id", "climb", "points", "created_at"]),
   workouts: allFor("neu mit 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "started_at", "time_zone", "seconds", "name", "program", "goal", "kcal", "sets", "created_at", "distance_m"]),
   training_plans: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "name", "days", "created_at"]),

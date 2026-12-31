@@ -74,6 +74,7 @@ const TABLES: Record<string, object | object[]> = {
     { id: id(21), person_id: A, occurred_at: `${TODAY}T07:00:00Z`, time_zone: ZONE, name: SECRET, amount: 50, kcal: 100, recipe: SECRET, recipe_log: RECIPE_LOG },
   ],
   workouts: { id: WORKOUT, person_id: A, started_at: `${TODAY}T06:00:00Z`, time_zone: ZONE, seconds: 3600, name: SECRET, program: "gym", goal: "build", sets: [{ exercise: "bankdruecken", set: 1, reps: 8, weight: 62.5 }] },
+  workout_pulse: { workout_id: WORKOUT, person_id: A, highest: 150, points: Array.from({ length: 10 }, (_, index) => [index * 5, 140]), kcal: null },
   workout_routes: { workout_id: WORKOUT, person_id: A, climb: 40, points: [[0, 0, 0, 0], [30, 40, 50, 15]] },
   training_plans: { id: PLAN, person_id: A, name: SECRET, days: [{ name: "Tag 1", items: [{ exercise: "bankdruecken", sets: 3, from: 8, to: 12, rest: 90 }] }] },
   training_goals: { person_id: A, goal: "keep", steps: 8000, runs: 2, run_minutes: 30 },

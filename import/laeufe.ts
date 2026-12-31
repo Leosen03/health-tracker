@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { localDay } from "../diagramme/zeitraum";
 import { isTimeZone } from "../tagebuch/zeit";
 import { DISTANCE } from "../training/eingabe";
+import { isPulse } from "../training/puls";
 import { TIME_ZONE } from "./rechnen";
 import { MOST_POINTS, type Route, type RoutePoint, isAtOnce } from "./strecken";
 
@@ -19,11 +20,12 @@ const isWhole = (value: unknown, low: number, high: number): value is number => 
 
 /** Prüft, was der Browser schickt. `null` heißt: Das ist kein möglicher Lauf. Nur ganze Meter ab dem Start kommen durch, also nie ein Ort. */
 export function parseRoute(input: unknown, now: Date): Route | null {
-  const { startedAt, timeZone, seconds, meters, climb, points } = (typeof input === "object" && input !== null ? input : {}) as Partial<Route>;
+  const { startedAt, timeZone, seconds, meters, climb, points, pulse } = (typeof input === "object" && input !== null ? input : {}) as Partial<Route>;
   const start = typeof startedAt === "string" ? Date.parse(startedAt) : NaN;
   if (!(start >= Date.UTC(2000, 0, 1) && start <= now.getTime())) return null;
   if (!isWhole(seconds, 1, LONGEST) || !isWhole(meters, DISTANCE.least, DISTANCE.most) || !(climb === null || isWhole(climb, 0, 10_000))) return null;
   if (!Array.isArray(points) || points.length < 2 || points.length > MOST_POINTS + 2) return null;
+  if (pulse !== undefined && !isPulse(pulse)) return null;
   let [far, late] = [0, 0];
   for (const [index, point] of points.entries()) {
     if (!Array.isArray(point) || point.length !== 4) return null;
@@ -32,7 +34,7 @@ export function parseRoute(input: unknown, now: Date): Route | null {
     if (index === 0 && (east || north || run || time)) return null;
     [far, late] = [run, time];
   }
-  return { startedAt: new Date(start).toISOString(), timeZone: isTimeZone(timeZone) ? timeZone : TIME_ZONE, seconds, meters, climb, points: points as RoutePoint[] };
+  return { startedAt: new Date(start).toISOString(), timeZone: isTimeZone(timeZone) ? timeZone : TIME_ZONE, seconds, meters, climb, points: points as RoutePoint[], ...(pulse && { pulse: { highest: pulse.highest, points: pulse.points } }) };
 }
 
 /** Dieselbe Person und derselbe Beginn ergeben immer dieselbe Kennung. Noch einmal laden legt deshalb nichts doppelt an. */
