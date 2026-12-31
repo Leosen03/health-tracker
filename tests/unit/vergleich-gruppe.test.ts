@@ -64,7 +64,7 @@ afterAll(async () => {
   vi.useRealTimers();
 });
 beforeEach(async () => {
-  await db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.daily_metrics, public.weight_entries, public.workouts");
+  await db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items, public.daily_metrics, public.weight_entries, public.workouts");
   for (const who of [A, B, C, D, E]) await db.query("insert into public.profiles (person_id, id, username) values ($1, $2, $3)", [who, idOf(who), who.at(-1)!.repeat(3)]);
 });
 

@@ -28,7 +28,7 @@ afterAll(() => Promise.all([source.close(), target.close()]));
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), "sicherung-"));
-  for (const db of [source, target]) await db.exec("truncate challenge_people, challenges, group_members, groups, friendships, profiles, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, reminders, push_devices, health_values, health_requests, consents, invite_codes");
+  for (const db of [source, target]) await db.exec("truncate shared_items, challenge_people, challenges, group_members, groups, friendships, profiles, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, reminders, push_devices, health_values, health_requests, consents, invite_codes");
   // Mehr Zeilen, als Supabase auf einmal liefert.
   await source.query("insert into daily_metrics (person_id, day, metric, source, value, time_zone) select $1, date '2020-01-01' + n, 'weight', 'manual', 70.1 + n / 7.0, 'Europe/Berlin' from generate_series(0, 1200) n", [PERSON_A]);
   await source.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, '2026-03-28T23:30:00.123456Z', '2026-03-29T01:30:00Z', 'deep', 'apple', 'Europe/Berlin')", [PERSON_B]);

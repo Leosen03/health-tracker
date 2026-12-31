@@ -80,7 +80,7 @@ export function Overview({ person, today: first, period, stored, workouts, plans
       )}
       <SheetBox ref={dialog} title={menu.name} onClose={back}>
         <SetupForm {...setup} own={menu.own && { name: menu.name, count: menu.days.length }} />
-        {menu.own && <Actions><ButtonLink icon="pen" href={`${PATH}/plan/${menu.key}`}>Plan bearbeiten</ButtonLink></Actions>}
+        {menu.own && <Actions><ButtonLink icon="pen" href={`${PATH}/plan/${menu.key}`}>Plan bearbeiten</ButtonLink><ButtonLink look="plain" icon="circles" href={`/wir/plaene/neu?was=${menu.key}`}>Mit Gruppe teilen</ButtonLink></Actions>}
       </SheetBox>
 
       <History kind="workouts" outbox={outbox} workouts={workouts} />
