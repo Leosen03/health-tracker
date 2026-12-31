@@ -32,9 +32,9 @@ export function garminDays(now: Date, timeZone: string, count: number) {
 export async function fetchGarmin(key: string, days: string[], pulseDays: string[]): Promise<{ metrics: GarminMetric[]; error: GarminError | null }> {
   const login = await call("/personalapitoken-service/personal-api/personal-api-key/token", `ApiKey ${key}`, "POST");
   if ("error" in login) return { metrics: [], error: login.error };
-  // Garmin schickt das Token als bloßen Text.
+  // Garmin schickt das Token als bloßen Text. Eine Seite oder JSON ist keins, sonst sähe eine Störung gleich wie ein abgelehnter Schlüssel aus.
   const token = login.text.trim().replace(/^"(.*)"$/, "$1");
-  if (!/^[\x21-\x7e]+$/.test(token)) return { metrics: [], error: "UNAVAILABLE" };
+  if (!/^[^\s"<>{}]+$/.test(token)) return { metrics: [], error: "UNAVAILABLE" };
 
   const [from, today] = [days[0], days.at(-1)];
   const queries: Query[] = [
@@ -42,14 +42,14 @@ export async function fetchGarmin(key: string, days: string[], pulseDays: string
     { path: `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${from}&endDate=${today}`, metric: "sleep_minutes", field: "sleepTimeSeconds", rows: (body) => body },
     { path: `/hrv-service/hrv/daily/${from}/${today}`, metric: "hrv_garmin", field: "lastNightAvg", rows: (body) => (body as { hrvSummaries?: unknown } | null)?.hrvSummaries },
     { path: `/usersummary-service/stats/steps/daily/${from}/${today}`, metric: "steps", field: "totalSteps", rows: (body) => body },
-    // Der gefragte Tag zählt: Die Doku beschreibt calendarDate hier anders, als Garmin es schickt.
-    ...pulseDays.map((day): Query => ({ path: `/wellness-service/wellness/dailyHeartRate?date=${day}`, metric: "resting_hr", field: "restingHeartRate", rows: (body) => (isObject(body) ? [{ ...body, calendarDate: day }] : undefined) })),
+    // Die Doku beschreibt calendarDate hier als Objekt, geschickt wird Text. Ohne lesbares Datum zählt der gefragte Tag.
+    ...pulseDays.map((day): Query => ({ path: `/wellness-service/wellness/dailyHeartRate?date=${day}`, metric: "resting_hr", field: "restingHeartRate", wanted: [day], rows: (body) => (isObject(body) ? [typeof body.calendarDate === "string" ? body : { ...body, calendarDate: day }] : undefined) })),
   ];
 
   const metrics: GarminMetric[] = [];
   let error: GarminError | null = null;
   // Nacheinander, um Garmins Grenze für Anfragen zu schonen.
-  for (const { path, metric, field, rows } of queries) {
+  for (const { path, metric, field, rows, wanted = days } of queries) {
     const answer = await call(path, `Bearer ${token}`);
     const list = "error" in answer ? answer.error : readRows(answer.text, rows);
     if (typeof list === "string") {
@@ -61,7 +61,7 @@ export async function fetchGarmin(key: string, days: string[], pulseDays: string
     for (const row of list) {
       if (!isObject(row)) continue;
       const { calendarDate: day, [field]: raw } = row;
-      if (typeof day !== "string" || !days.includes(day) || typeof raw !== "number") continue;
+      if (typeof day !== "string" || !wanted.includes(day) || typeof raw !== "number") continue;
       // Heute zählt die Uhr noch weiter.
       if (metric === "steps" && day === today) continue;
       const value = metric === "sleep_minutes" ? Math.round(raw / 60) : raw;
@@ -72,7 +72,7 @@ export async function fetchGarmin(key: string, days: string[], pulseDays: string
   return { metrics, error };
 }
 
-type Query = { path: string; metric: GarminMetric["metric"]; field: string; rows: (body: unknown) => unknown };
+type Query = { path: string; metric: GarminMetric["metric"]; field: string; /** Nur Werte dieser Tage zählen, sonst alle gefragten. */ wanted?: string[]; rows: (body: unknown) => unknown };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 

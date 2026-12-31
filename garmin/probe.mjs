@@ -16,6 +16,8 @@ const stop = (text) => {
 };
 
 async function askHidden(question) {
+  // Manche Fenster von Git Bash geben Node keine echte Konsole. Dort stünde der Schlüssel sichtbar da.
+  if (!process.stdin.isTTY) stop("Hier lässt sich nichts verdeckt eingeben. Bitte in PowerShell starten.");
   process.stdout.write(question);
   const silent = new Writable({ write: (_chunk, _encoding, done) => done() });
   const input = createInterface({ input: process.stdin, output: silent, terminal: true, historySize: 0 });

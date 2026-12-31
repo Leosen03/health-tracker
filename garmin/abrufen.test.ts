@@ -85,6 +85,11 @@ describe("Holen und umrechnen", () => {
     expect(error).toBeNull();
   });
 
+  it("verwirft einen Ruhepuls, der zu einem anderen Tag gehört", async () => {
+    garmin.pulse = () => ({ body: { calendarDate: "2026-01-10", restingHeartRate: 54 } });
+    expect((await fetchGarmin(KEY, DAYS, [TODAY])).metrics.filter(({ metric }) => metric === "resting_hr")).toEqual([]);
+  });
+
   it("überspringt Einträge ohne Datum, mit 0, ohne Wert oder mit einem Text", async () => {
     garmin.sleep.body = [{ deviceRemCapable: true }, null, { calendarDate: "2026-01-14", sleepTimeSeconds: 0 }, { calendarDate: "2026-01-15", sleepTimeSeconds: null }, { calendarDate: "2026-01-16", sleepTimeSeconds: "27000" }];
     garmin.hrv.body = { hrvSummaries: [{ calendarDate: "2026-01-16", lastNightAvg: null }, { calendarDate: "2026-01-15" }] };
@@ -160,6 +165,24 @@ describe("Fehler", () => {
     expect(metrics.map(({ metric }) => metric)).toEqual(["hrv_garmin", "steps", "resting_hr"]);
   });
 
+  it("meldet den abgelehnten Schlüssel, auch wenn vorher schon etwas anderes gescheitert ist", async () => {
+    garmin.sleep = { status: 500 };
+    garmin.hrv = { status: 401 };
+    expect(await fetchGarmin(KEY, DAYS, [TODAY])).toEqual({ metrics: [], error: "KEY_REJECTED" });
+  });
+
+  it.each([["eine Liste", []], ["nichts Lesbares", "null"]])("meldet beim Ruhepuls eine andere Form: %s", async (_, body) => {
+    garmin.pulse = () => ({ body });
+    expect((await fetchGarmin(KEY, DAYS, [TODAY])).error).toBe("UNAVAILABLE");
+  });
+
+  it("wartet nicht ewig auf Garmin", async () => {
+    // Die Frist ist hier sofort um. Ohne Frist käme nie eine Antwort.
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+    vi.stubGlobal("fetch", (_: string, { signal }: RequestInit) => new Promise((_resolve, reject) => { if (signal?.aborted) reject(signal.reason); }));
+    expect(await fetchGarmin(KEY, DAYS, [TODAY])).toEqual({ metrics: [], error: "UNAVAILABLE" });
+  }, 2_000);
+
   it("probiert beim Ruhepuls nicht jeden Tag, wenn Garmin nicht antwortet", async () => {
     garmin.pulse = () => ({ status: 503 });
     expect((await fetchGarmin(KEY, DAYS, DAYS)).error).toBe("UNAVAILABLE");
@@ -174,7 +197,7 @@ describe("Fehler", () => {
     expect(await fetchGarmin(KEY, DAYS, [])).toEqual({ metrics: [], error: "UNAVAILABLE" });
   });
 
-  it.each([["leer", undefined], ["eine Seite", "<html>Wartung heute</html>"]])("nimmt kein Token an, das keins ist: %s", async (_, body) => {
+  it.each([["leer", undefined], ["eine Seite", "<html>Wartung heute</html>"], ["eine Seite ohne Leerzeichen", "<html>Wartung</html>"], ["JSON", { access_token: TOKEN }]])("nimmt kein Token an, das keins ist: %s", async (_, body) => {
     garmin.token = { body };
     expect(await fetchGarmin(KEY, DAYS, [])).toEqual({ metrics: [], error: "UNAVAILABLE" });
     expect(asked).toHaveLength(1);
