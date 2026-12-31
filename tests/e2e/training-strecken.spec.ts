@@ -44,7 +44,8 @@ test("aus dem Export werden Läufe mit ihrer Form, ohne Ort, und zweimal laden l
   await load(page);
   // Was das Gerät verlässt, sind ganze Meter ab dem Start.
   expect(sent.join()).toContain('"routes"');
-  expect(sent.join()).not.toMatch(/-40|-39|lat|lon/);
+  // Ohne die Kennung der Person: Sie ist Zufall und enthält manchmal selbst „-40“.
+  expect(sent.join().replace(/"person":"[^"]+"/g, "")).not.toMatch(/-40|-39|lat|lon/);
   const first = await data(page);
   expect(first.workouts).toHaveLength(2);
   expect(first.workout_routes).toHaveLength(2);
