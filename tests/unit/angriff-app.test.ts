@@ -208,6 +208,10 @@ const ATTACKS: Record<string, Record<string, Attack | string>> = {
     withdrawInvite: { args: [GROUP, profile(C)], allowed: [C] },
     renameGroup: { args: [GROUP, "Übernommen"] },
   },
+  "garmin/aktionen.ts": {
+    connectGarmin: "Nennt keine Person, der Server nimmt die angemeldete. Siehe garmin-verbinden.test.ts.",
+    disconnectGarmin: { args: [] },
+  },
   "gewohnheiten/aktionen.ts": {
     saveHabit: { args: [{ id: HABIT, name: "Übernommen", symbol: "check", goal: 1 }, true] },
     setCheck: { args: [{ habitId: HABIT, day: TODAY, done: true, timeZone: ZONE }] },

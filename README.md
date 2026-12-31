@@ -62,19 +62,19 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 - **Freunde und Gruppen:** Benutzername, Profilbild, Freunde, Gruppen und der Vergleich sind online, die Abnahme fehlt noch. Dazu kommen Challenges, gegeneinander oder zusammen auf den Gipfel, und Trainingspläne und Rezepte, die man als Kopie teilt.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
 - **Sieben Tage Probebetrieb:** Danach ist das Fundament abgenommen.
-- **Garmin:** Abruf und Datenbank sind gebaut. Es fehlt das Verbinden in der App.
+- **Garmin:** Verbinden, Trennen und Abrufen sind gebaut. Es fehlen die Tabelle in der Datenbank und der Vergleich mit Garmin Connect.
 
 ### Das kommt noch
 
 | Stufe | Was dazukommt |
 |---|---|
-| 1&nbsp;·&nbsp;Fundament | Sieben Tage Probebetrieb, Garmin in der App verbinden |
+| 1&nbsp;·&nbsp;Fundament | Sieben Tage Probebetrieb, Garmin im Alltag prüfen |
 | 2&nbsp;·&nbsp;Schlaf und Herz | Garmin-Extras, auffällige Werte ganz oben auf „Heute“ |
 | 7&nbsp;·&nbsp;Coach | Vorerst zurückgestellt: Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
 | 8&nbsp;·&nbsp;Zusammenhänge und Akte | Vorerst zurückgestellt: Werte vergleichen, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Vorerst zurückgestellt: Jahresrückblick, Abzeichen, Widgets für das iPhone |
 
-Bis Stufe 6 sind 58 von 61 Aufgaben gebaut oder in Arbeit. Die Stufen 3 bis 6 sind damit komplett, dort fehlt nur noch die Abnahme im Alltag. Alle [76 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
+Bis Stufe 6 sind 58 von 61 Aufgaben gebaut. Die Stufen 3 bis 6 sind damit komplett, dort fehlt nur noch die Abnahme im Alltag. Alle [76 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
 
 ## Module
 

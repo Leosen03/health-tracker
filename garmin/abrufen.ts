@@ -5,6 +5,12 @@ import { shiftDay } from "../heute/rechnen";
 
 const SERVER = "https://personal.connectapi.garmin.com";
 
+/** Nur Browsertests stellen auf einen Nachbau auf diesem Rechner um. Jede andere Adresse gilt nicht, sonst ginge der Schlüssel dorthin. */
+function server() {
+  const test = process.env.GARMIN_URL;
+  return test && /^http:\/\/localhost:\d{1,5}$/.test(test) ? test : SERVER;
+}
+
 /** Erlaubte Werte, wie in contracts/README.md. */
 const LIMITS = {
   sleep_minutes: [1, 1_440],
@@ -89,7 +95,7 @@ function readRows(text: string, rows: Query["rows"]): unknown[] | "UNAVAILABLE" 
 
 async function call(path: string, authorization: string, method = "GET"): Promise<{ text: string } | { error: GarminError }> {
   try {
-    const response = await fetch(SERVER + path, { method, headers: { authorization }, cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    const response = await fetch(server() + path, { method, headers: { authorization }, cache: "no-store", signal: AbortSignal.timeout(10_000) });
     if (response.status === 401) return { error: "KEY_REJECTED" };
     if (response.status === 429) return { error: "RATE_LIMITED" };
     return response.ok ? { text: await response.text() } : { error: "UNAVAILABLE" };

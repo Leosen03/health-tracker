@@ -45,7 +45,7 @@ test("mit Garmin spricht die App nicht mehr vom Kurzbefehl, beim anderen Konto s
   await expect(page.getByRole("main")).not.toContainText("Kurzbefehl");
 
   await page.goto("/trends/herz");
-  await expect(page.getByRole("main")).toContainText("Deine Herzwerte erscheinen hier, sobald Garmin verbunden ist.");
+  await expect(page.getByRole("main")).toContainText("Deine Herzwerte erscheinen hier, sobald Garmin sie liefert.");
   await expect(page.getByRole("main")).not.toContainText("Apple Watch");
   await expect(page.getByRole("main")).not.toContainText("Kurzbefehl");
 
