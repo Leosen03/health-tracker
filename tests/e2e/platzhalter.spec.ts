@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { type Page, expect, test } from "@playwright/test";
-import { setBroken, signIn } from "../support/konto";
+import { gotoAfterMove, setBroken, signIn } from "../support/konto";
 
 /**
  * Öffnet eine Seite und wartet, bis `path` von dort aus vorgeladen ist. „networkidle“ allein genügt nicht:
@@ -12,7 +12,7 @@ async function openAndPreload(page: Page, from: string, path: string) {
     const headers = request.headers();
     return new URL(request.url()).pathname === path && !!headers["next-router-prefetch"] && headers["next-router-segment-prefetch"] !== "/_tree";
   });
-  await page.goto(from, { waitUntil: "networkidle" });
+  await gotoAfterMove(page, from, { waitUntil: "networkidle" });
   await preloaded;
 }
 
