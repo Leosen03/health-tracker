@@ -59,3 +59,24 @@ describe("Export lesen", () => {
     for (const [data, message] of cases) await expect(readExport(file(data)), String(message)).rejects.toThrow(message);
   });
 });
+
+describe("Strecken im Export", () => {
+  const point = (at: number) => `<trkpt lon="-40" lat="${(at * 3) / 111_194.93}"><time>${new Date(Date.parse("2026-01-15T17:00:00Z") + at * 1000).toISOString()}</time></trkpt>`;
+  const gpx = `<gpx>${Array.from({ length: 201 }, (_, at) => point(at)).join("")}</gpx>`;
+  const workout = (type: string, path: string) => ` <Workout workoutActivityType="HKWorkoutActivityType${type}" duration="3" durationUnit="min">\n  <WorkoutEvent type="HKWorkoutEventTypePause"/>\n  <WorkoutRoute sourceName="Uhr">\n   <FileReference path="/workout-routes/${path}"/>\n  </WorkoutRoute>\n </Workout>`;
+  const routes = async (workouts: string[], files: Record<string, string>, options = {}) =>
+    (await readExport(file(zip({ "apple_health_export/Export.xml": xml([pulse, ...workouts]), ...Object.fromEntries(Object.entries(files).map(([name, text]) => [`apple_health_export/workout-routes/${name}`, text])) }, options)))).routes;
+
+  it("nimmt nur Läufe, und von ihnen nur die Form", async () => {
+    const found = await routes([workout("Walking", "geh.gpx"), workout("Running", "lauf.gpx"), ' <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="3"/>'], { "geh.gpx": gpx, "lauf.gpx": gpx });
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ startedAt: "2026-01-15T17:00:00.000Z", meters: 600, seconds: 200 });
+    expect(JSON.stringify(found)).not.toMatch(/lat|lon|-40/);
+    expect(await routes([workout("Running", "lauf.gpx")], { "lauf.gpx": gpx }, { stored: true })).toHaveLength(1);
+  });
+
+  it("eine fehlende oder kaputte Strecke hält die Messwerte nicht auf", async () => {
+    expect(await routes([workout("Running", "weg.gpx"), workout("Running", "leer.gpx")], { "leer.gpx": "kein gpx" })).toEqual([]);
+    expect((await readExport(file(xml([pulse, workout("Running", "lauf.gpx")])))).routes).toEqual([]);
+  });
+});
