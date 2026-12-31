@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // `npm run dev` schriebe sonst jede Eingabe ins Terminal, auch Passwörter und den Schlüssel für Garmin.
+  logging: { serverFunctions: false },
   // Alte Adressen. Nur vorläufig umgeleitet, damit kein Browser sich das für immer merkt. Was hinter dem Fragezeichen steht, geht mit.
   redirects: async () => [
     { source: "/eintragen", destination: "/tagebuch", permanent: false },

@@ -48,15 +48,16 @@ revoke execute on function public.connect_garmin(text, text) from public, anon, 
 grant execute on function public.connect_garmin(text, text) to authenticated;
 
 -- Vergibt den Versuch, bei Garmin abzurufen: für alle Verbindungen, deren letzter mindestens 30 Minuten her ist, oder nur für die von p_person.
+-- „incomplete“ heißt: Seit dem Verbinden kam noch nie alles an. Dann holt der Server noch einmal alle 28 Tage statt nur der letzten.
 -- Vergeben und Merken sind eine Anweisung. Rufen zwei gleichzeitig auf, wartet der zweite auf den ersten und bekommt dieselbe Verbindung nicht noch einmal.
 create function public.take_garmin_connections(p_person uuid default null, p_now timestamptz default now()) returns jsonb
 language sql set search_path = '' as $$
   with taken as (
     update public.garmin_connections set last_try_at = p_now
     where (p_person is null or person_id = p_person) and (last_try_at is null or last_try_at <= p_now - interval '30 minutes')
-    returning id, person_id, encrypted_key, time_zone
+    returning id, person_id, encrypted_key, time_zone, last_success_at
   )
-  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'person', person_id, 'encryptedKey', encrypted_key, 'timeZone', time_zone)), '[]') from taken;
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'person', person_id, 'encryptedKey', encrypted_key, 'timeZone', time_zone, 'incomplete', last_success_at is null)), '[]') from taken;
 $$;
 revoke execute on function public.take_garmin_connections(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.take_garmin_connections(uuid, timestamptz) to service_role;

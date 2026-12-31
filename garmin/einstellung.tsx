@@ -23,10 +23,10 @@ export function GarminSetting({ connection }: { connection: GarminConnection | n
     if (message?.tone === "good") note.current?.focus();
   }, [message]);
 
-  async function run(work: () => ReturnType<typeof connectGarmin>, done: string) {
+  async function run(work: () => ReturnType<typeof connectGarmin>, done: string, almost = done) {
     try {
       const result = await work();
-      setMessage(result ? { tone: "bad", text: result.error } : { tone: "good", text: done });
+      setMessage("error" in result ? { tone: "bad", text: result.error } : { tone: "good", text: result.incomplete ? almost : done });
     } catch (error) {
       unstable_rethrow(error); // Weiterleitungen zur Anmeldung sind für Next.js auch Fehler.
       setMessage({ tone: "bad", text: OFFLINE });
@@ -38,7 +38,8 @@ export function GarminSetting({ connection }: { connection: GarminConnection | n
     if (connecting || parting) return;
     const key = String(new FormData(event.currentTarget).get("garmin"));
     setMessage(undefined);
-    startConnecting(() => run(() => connectGarmin({ key, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), "Garmin ist verbunden, deine letzten 28 Tage sind da."));
+    startConnecting(() => run(() => connectGarmin({ key, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }), 
+      "Garmin ist verbunden, deine letzten 28 Tage sind da.", "Garmin ist verbunden. Einige Tage fehlen noch, die App holt sie von selbst nach."));
   }
 
   function part() {
@@ -52,13 +53,14 @@ export function GarminSetting({ connection }: { connection: GarminConnection | n
       <div className={styles.stack}>
         {connection && (
           <List>
-            <Row name="Verbunden" detail={connection.fetched ? `Zuletzt geholt am ${connection.fetched}` : "Noch nichts geholt"} badge={{ icon: "sync", color: "#1a7f44" }}
+            <Row name="Verbunden" detail={connection.fetched ? `Zuletzt geholt am ${connection.fetched}` : "Noch nicht alles geholt"} badge={{ icon: "sync", color: "#1a7f44" }}
               value={<Button look="danger" pending={parting} onClick={part}>Trennen</Button>} />
           </List>
         )}
         {connection?.problem === "key" && <Notice tone="low">Garmin nimmt deinen Schlüssel nicht mehr an. Erstelle bei Garmin einen neuen und füge ihn hier ein.</Notice>}
+        {connection?.problem === "unreadable" && <Notice tone="low">Die App kann deinen Schlüssel nicht mehr öffnen. Füge ihn hier noch einmal ein.</Notice>}
         {connection?.problem === "wait" && <Notice>Beim letzten Mal kam von Garmin nicht alles an. Die App versucht es von selbst wieder.</Notice>}
-        {(!connection || connection.problem === "key") && (
+        {(!connection || connection.problem === "key" || connection.problem === "unreadable") && (
           <Card>
             <WhenReady>
               <form onSubmit={connect}>
@@ -70,7 +72,7 @@ export function GarminSetting({ connection }: { connection: GarminConnection | n
             {connecting && <p role="status" className={styles.note}>Die App holt deine letzten 28 Tage. Das kann eine halbe Minute dauern.</p>}
           </Card>
         )}
-        {message && <div ref={note} tabIndex={-1} className={styles.note}><Notice tone={message.tone}>{message.text}</Notice></div>}
+        {message && <div ref={note} tabIndex={-1} style={{ outline: "none" }}><Notice tone={message.tone}>{message.text}</Notice></div>}
       </div>
     </Section>
   );

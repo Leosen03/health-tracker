@@ -3,9 +3,10 @@ import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import { garminReady } from "./schloss";
 
-export type GarminConnection = { /** Gibt es noch keinen Erfolg, fehlt die Zeit. */ fetched?: string; problem?: "key" | "wait"; /** Der letzte Versuch ist mindestens 30 Minuten her. */ due: boolean; tried: string };
+export type GarminConnection = { /** Gibt es noch keinen Erfolg, fehlt die Zeit. */ fetched?: string; /** key: Garmin lehnt den Schlüssel ab. unreadable: Der Server kann ihn nicht mehr öffnen. wait: vergeht von selbst. */ problem?: "key" | "unreadable" | "wait"; /** Der letzte Versuch ist mindestens 30 Minuten her. */ due: boolean; tried: string };
 
 const time = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Berlin" });
+const problems: Record<string, GarminConnection["problem"]> = { KEY_REJECTED: "key", KEY_UNREADABLE: "unreadable" };
 const PAUSE = 30 * 60_000;
 
 /** Die eigene Verbindung. `null`: nicht verbunden. `undefined`: Der Server ist für Garmin noch nicht eingerichtet. */
@@ -18,7 +19,7 @@ export async function getGarmin(): Promise<GarminConnection | null | undefined> 
   if (!row) return null;
   return {
     ...(row.last_success_at && { fetched: `${time.format(new Date(row.last_success_at))} Uhr` }),
-    ...(row.error && { problem: row.error.startsWith("KEY_") ? "key" as const : "wait" as const }),
+    ...(row.error && { problem: problems[row.error] ?? "wait" }),
     due: !row.last_try_at || Date.now() - Date.parse(row.last_try_at) >= PAUSE,
     tried: row.last_try_at ?? "",
   };

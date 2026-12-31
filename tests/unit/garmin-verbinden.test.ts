@@ -35,7 +35,7 @@ vi.mock("../../konto/sitzung", () => ({
 }));
 
 /** Nachgestelltes Garmin: welcher Schlüssel gilt, was dazwischen passiert und womit es sonst antwortet. */
-let garmin: { valid: string[]; status: number; meanwhile?: () => Promise<unknown>; asked: string[] };
+let garmin: { valid: string[]; status: number; /** Danach ist Schluss mit 429. */ limit: number; meanwhile?: () => Promise<unknown>; asked: string[] };
 const printed: unknown[] = [];
 
 beforeAll(async () => {
@@ -45,7 +45,7 @@ afterAll(() => state.db.close());
 beforeEach(async () => {
   await state.db.exec("truncate garmin_connections, daily_metrics");
   state.person = A;
-  garmin = { valid: [KEY], status: 200, asked: [] };
+  garmin = { valid: [KEY], status: 200, limit: Infinity, asked: [] };
   printed.length = 0;
   vi.spyOn(console, "error").mockImplementation((...args) => void printed.push(...args));
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(NOW) });
@@ -58,6 +58,7 @@ beforeEach(async () => {
     const url = new URL(input);
     if (url.host === "projekt.test") return asServer(input, init);
     garmin.asked.push(url.pathname + url.search);
+    if (garmin.asked.length > garmin.limit) return new Response(null, { status: 429 });
     if (garmin.status !== 200) return new Response(null, { status: garmin.status });
     const authorization = new Headers(init.headers).get("authorization")!;
     if (!garmin.valid.includes(authorization.replace(/^(ApiKey|Bearer) /, ""))) return new Response(null, { status: 401 });
@@ -103,7 +104,7 @@ describe("Verschlüsselung", () => {
 
 describe("Verbinden", () => {
   test("holt 28 Tage, speichert die Werte und den Schlüssel nur verschlüsselt", async () => {
-    expect(await connect(` ${KEY}\n`)).toBeUndefined();
+    expect(await connect(` ${KEY}\n`)).toEqual({ incomplete: false });
     expect(await saved()).toEqual(values(A));
     expect(pulses()).toBe(28);
     const [row] = await connections();
@@ -120,13 +121,31 @@ describe("Verbinden", () => {
     await connect();
     const before = await connections();
     garmin.status = status;
-    expect((await connect(key))!.error).toContain(text);
+    expect(await connect(key)).toEqual({ error: expect.stringContaining(text) });
     expect(await connections()).toEqual(before);
   });
 
   test.each(["", "kurz", "mit leerzeichen drin", "mit\nzeilenumbruch", "ä".repeat(20), "x".repeat(2001), null])("%j fragt Garmin gar nicht erst", async (key) => {
     expect(await connectGarmin({ key: key as string, timeZone: ZONE })).toHaveProperty("error");
     expect(garmin.asked).toEqual([]);
+  });
+
+  test("bricht Garmin mittendrin ab, sagt die App das und holt später noch einmal alle 28 Tage, bis alles da war", async () => {
+    garmin.limit = 6;
+    expect(await connect()).toEqual({ incomplete: true });
+    const shown = await getGarmin();
+    expect(shown).toMatchObject({ problem: "wait" });
+    expect(shown).not.toHaveProperty("fetched");
+    const again = async (limit: number) => {
+      Object.assign(garmin, { limit, asked: [] });
+      await state.db.exec("update garmin_connections set last_try_at = now() - interval '31 minutes'");
+      await onOpen();
+      return pulses();
+    };
+    expect(await again(6)).toBe(3);
+    expect(await again(Infinity)).toBe(28);
+    expect(await getGarmin()).toMatchObject({ fetched: expect.any(String) });
+    expect(await again(Infinity)).toBe(2);
   });
 
   test("eine erfundene Zeitzone wird abgelehnt", async () => {
@@ -183,6 +202,8 @@ describe("Beim Öffnen der App", () => {
     garmin.valid = [];
     await onOpen();
     expect(await getGarmin()).toMatchObject({ problem: "key" });
+    await state.db.query("update garmin_connections set error = 'KEY_UNREADABLE'");
+    expect(await getGarmin()).toMatchObject({ problem: "unreadable" });
     expect(await saved()).toEqual(values(A));
   });
 });
@@ -218,7 +239,7 @@ test("Trennen löscht nur die eigene Verbindung und lässt die Werte stehen", as
   await disconnectGarmin();
   expect(await connections()).toHaveLength(1);
   state.person = A;
-  expect(await disconnectGarmin()).toBeUndefined();
+  expect(await disconnectGarmin()).toEqual({ incomplete: false });
   expect(await connections()).toEqual([]);
   expect(await saved()).toEqual(values(A));
 });

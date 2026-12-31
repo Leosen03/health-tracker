@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { GarminSetting } from "../../garmin/einstellung";
 import { getGarmin } from "../../garmin/verbindung";
 import styles from "../../konto/einstellungen.module.css";
+import { explain } from "../../konto/fehler";
 import { Keys } from "../../konto/schluessel";
 import { requirePerson } from "../../konto/sitzung";
 import { getOverview } from "../../konto/uebersicht";
@@ -20,7 +21,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
   const { email } = await requirePerson();
   // Ohne Schlüssel für Mitteilungen gibt es keine Erinnerung.
   const publicKey = getPublicKey();
-  const [{ keys, readKeys, transfers }, watch, reminder, inviting, garmin] = await Promise.all([getOverview(), getWatch(), publicKey ? getReminder() : undefined, mayInvite(), getGarmin()]);
+  const [{ keys, readKeys, transfers }, watch, reminder, inviting, garmin] = await Promise.all([getOverview(), getWatch(), publicKey ? getReminder() : undefined, mayInvite(), getGarmin().catch((error: unknown) => void explain("Garmin", error))]);
   const host = (await headers()).get("host");
   const downloadFailed = (await searchParams).download === "fehler";
   return (
@@ -37,7 +38,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
         <WatchChoice watch={watch} />
       </Section>
 
-      {/* Eine Verbindung bleibt sichtbar, auch wenn jemand die andere Uhr wählt. Sonst ließe sie sich nicht trennen. */}
+      {/* Ist Garmin gestört oder nicht eingerichtet, fehlt nur dieser Abschnitt. Eine Verbindung bleibt sichtbar, auch wenn jemand die andere Uhr wählt. Sonst ließe sie sich nicht trennen. */}
       {garmin !== undefined && (garmin || watch === "garmin") && <GarminSetting connection={garmin} />}
 
       <Section title="Letzte Übertragungen">

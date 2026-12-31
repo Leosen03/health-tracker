@@ -13,7 +13,7 @@ const NOW = "2026-10-25T00:45:00Z";
 const key = (text: string) => Buffer.from(`erfundener verschlüsselter Schlüssel ${text}`).toString("base64");
 
 type Row = Record<string, unknown>;
-type Taken = { id: string; person: string; encryptedKey: string; timeZone: string };
+type Taken = { id: string; person: string; encryptedKey: string; timeZone: string; incomplete: boolean };
 
 let db: PGlite;
 const as = async (person: string | null, sql: string, params: unknown[] = []) =>
@@ -170,7 +170,7 @@ describe("den Versuch vergeben", () => {
   test("nennt Kennung, Person, Schlüssel und Zeitzone und vermerkt den Versuch", async () => {
     await connect(A);
     const [{ id }] = (await connections()) as [Row];
-    expect(await take()).toEqual([{ id, person: A, encryptedKey: key("1"), timeZone: ZONE }]);
+    expect(await take()).toEqual([{ id, person: A, encryptedKey: key("1"), timeZone: ZONE, incomplete: true }]);
     expect(await connections()).toMatchObject([{ id, last_try_at: new Date(NOW), last_success_at: null, error: null }]);
   });
 
