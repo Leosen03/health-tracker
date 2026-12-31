@@ -743,7 +743,7 @@ select (select relrowsecurity from pg_class where oid = 'public.workout_routes':
 
 ## 40. Verbindung mit Garmin (1.11)
 
-**Noch nicht ausgeführt.** Muss vor dem Veröffentlichen der App laufen, sonst lässt sich Garmin nicht verbinden. Die jetzige App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270127000000_garmin.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Warnt Supabase vor einer „destructive operation“, sind die Löschbefehle in den neuen Funktionen gemeint, beim Ausführen der Datei löscht keiner davon etwas. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
+**Am 31.12.2026 in `health-test` und, nach einer Sicherung, in `health-echt` ausgeführt und kontrolliert.** Muss laufen, bevor `GARMIN_SCHLUESSEL` in Vercel steht, sonst lässt sich Garmin nicht verbinden. Die jetzige App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270127000000_garmin.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Warnt Supabase vor einer „destructive operation“, sind die Löschbefehle in den neuen Funktionen gemeint, beim Ausführen der Datei löscht keiner davon etwas. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `3`, `false`:
 
