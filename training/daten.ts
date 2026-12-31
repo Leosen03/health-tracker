@@ -52,11 +52,12 @@ type Row = Omit<Workout, "startedAt" | "timeZone" | "distance"> & { started_at: 
 const toWorkout = ({ id, started_at, time_zone, seconds, name, program, goal, kcal, sets, distance_m }: Row): Workout =>
   ({ id, startedAt: new Date(started_at).toISOString(), timeZone: time_zone, seconds, name, program, goal, kcal, sets, ...(distance_m !== null && { distance: distance_m }) });
 const COLUMNS = "id, started_at, time_zone, seconds, name, program, goal, kcal, sets, distance_m";
-/** Die letzten 50 Trainings, das neueste zuerst, auf Wunsch nur Läufe oder nur der Rest. Bei einer Störung `null`: Trainieren geht auch dann. Je Aufruf der Seite nur einmal. */
-export const getWorkouts = cache(async (kind?: Kind): Promise<Workout[] | null> => {
+/** Die letzten 50 Trainings, das neueste zuerst, auf Wunsch nur Läufe oder nur der Rest und nur ältere als `before`. Bei einer Störung `null`: Trainieren geht auch dann. Je Aufruf der Seite nur einmal. */
+export const getWorkouts = cache(async (kind?: Kind, before?: string): Promise<Workout[] | null> => {
   try {
     const supabase = await getAuthClient();
-    const query = supabase.from("workouts").select(COLUMNS);
+    const every = supabase.from("workouts").select(COLUMNS);
+    const query = before ? every.lte("started_at", new Date(Date.parse(before) - 1).toISOString()) : every;
     const { data, error } = await answerInTime(Promise.resolve(
       (kind === "runs" ? query.eq("program", RUN) : kind === "workouts" ? query.neq("program", RUN) : query).order("started_at", { ascending: false }).limit(50),
     ));

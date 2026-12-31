@@ -29,8 +29,8 @@ function note({ count, known }: Totals) {
 }
 
 /** Summen und Liste der eigenen Läufe. Laufen am Ende eines Krafttrainings gehört zum Workout. */
-export function Runs({ person, today: first, period, stored, runs, routes, tab, goals }: {
-  person: string; today: string; period: Period; stored: Stored | null; runs: Workout[] | null; routes: Drawn[]; tab: Body | null; goals: TrainingGoals | null;
+export function Runs({ person, today: first, period, stored, runs, routes, before, tab, goals }: {
+  person: string; today: string; period: Period; stored: Stored | null; runs: Workout[] | null; routes: Drawn[]; before?: string; tab: Body | null; goals: TrainingGoals | null;
 }) {
   const today = useToday(first);
   const outbox = useOutbox(person, stored && [...stored.saved, ...(runs ?? []).map(({ id }) => id)]);
@@ -42,7 +42,7 @@ export function Runs({ person, today: first, period, stored, runs, routes, tab, 
     <>
       <TotalsView period={period} today={today} totals={stored && withWaiting(stored, outbox.waiting, period, "runs")} facts={facts} note={note} />
       <Routes routes={routes}>{sheet}</Routes>
-      <History kind="runs" outbox={outbox} workouts={runs}>{!routes.length && sheet}</History>
+      <History key={before} kind="runs" before={before} outbox={outbox} workouts={runs}>{!routes.length && sheet}</History>
     </>
   );
 }

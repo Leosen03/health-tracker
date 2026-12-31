@@ -368,7 +368,7 @@ test("Fortschritt: wer über die Säulen zieht, wechselt die Woche", async ({ pa
 test("Belastung: Trainingszeit je Woche neben der Erholung", async ({ page, request }) => {
   const own = await data(request, await signIn(page));
   await page.goto(`${PATH}/belastung`);
-  await expect(page.getByRole("main")).toContainText("Noch keine Trainings");
+  await expect(page.getByRole("main")).toContainText("Kein Training in den letzten zwölf Wochen");
   // Neun Wochen je eine Stunde, in der letzten vollen Woche fünf. Alles erfunden.
   const weekday = (new Date().getUTCDay() + 6) % 7;
   const lastWeek = weekday + 5;

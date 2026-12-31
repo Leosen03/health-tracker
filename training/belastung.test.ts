@@ -23,7 +23,7 @@ test("der übliche Bereich braucht vier Wochen seit dem ersten Training und nimm
   const list = [1, 2, 3].map((back) => train(shift("2026-03-16", -7 * back), 120));
   expect(loadWeeks(list, none, TODAY).at(-1)!.band).toBeNull();
   const weeks = loadWeeks([...list, train(shift("2026-03-16", -28), 120), train("2026-03-16", 300)], none, TODAY);
-  expect(weeks.at(-1)!.band).toEqual({ low: 100, high: 140 });
+  expect(weeks.at(-1)!.band).toEqual({ low: 105, high: 150 });
   expect(compare(weeks.at(-1)!, true)).toEqual({ text: "Deutlich mehr als sonst", more: true });
 });
 

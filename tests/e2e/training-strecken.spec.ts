@@ -73,7 +73,7 @@ test("Unsinn nimmt der Import nicht an, und ein anderes Konto sieht keine Streck
   await load(page);
   const [route] = (await data(page)).workout_routes;
   for (const bad of [[], "x", Array(101).fill({})]) expect((await page.request.post("/api/import", { data: { person, routes: bad } })).status()).toBe(422);
-  const place = { startedAt: "2026-03-14T17:00:00.000Z", seconds: 60, meters: 200, climb: null, points: [[-40.123, 10.123, 0, 0], [-40.124, 10.124, 200, 60]] };
+  const place = { timeZone: "Europe/Berlin", startedAt: "2026-03-14T17:00:00.000Z", seconds: 60, meters: 200, climb: null, points: [[-40.123, 10.123, 0, 0], [-40.124, 10.124, 200, 60]] };
   expect(await (await page.request.post("/api/import", { data: { person, routes: [place] } })).json()).toEqual({ saved: 0, refused: 1, known: 0 });
   const other = await (await browser.newContext()).newPage();
   await signIn(other);
@@ -91,6 +91,23 @@ test("lassen sich die Strecken nicht laden, bleiben die Läufe", async ({ page, 
   await expect(page.getByRole("list", { name: "Deine Läufe" }).getByRole("listitem")).toHaveCount(2);
   await expect(routes(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Lauf eintragen" })).toHaveCount(1);
+});
+
+test("auch Läufe, die älter sind als die letzten 50, lassen sich ansehen", async ({ page, request }) => {
+  const headers = await headersOf(request, await signIn(page));
+  const rows = Array.from({ length: 53 }, (_, ago) => ({ id: crypto.randomUUID(), started_at: new Date(Date.UTC(2024, 5, 30, 17) - ago * 86_400_000).toISOString(), time_zone: "Europe/Berlin", seconds: 1800, name: "Lauf", program: "lauf", goal: "keep", kcal: null, sets: [{ exercise: "laufen", set: 1, seconds: 1800 }], distance_m: 5000 }));
+  const added = await request.post(`${API}/rest/v1/workouts`, { headers, data: rows });
+  expect(added.ok(), await added.text()).toBe(true);
+  await page.goto(RUNS);
+  const list = page.getByRole("list", { name: "Deine Läufe" }).getByRole("listitem");
+  await expect(list.first()).toContainText("30. Juni 2024");
+  await page.getByRole("button", { name: "Alle anzeigen" }).click();
+  await expect(list).toHaveCount(50);
+  await page.getByRole("link", { name: "Ältere Läufe" }).click();
+  await expect(list).toHaveCount(3);
+  await expect(list.last()).toContainText("9. Mai 2024");
+  await page.getByRole("link", { name: "Neueste Läufe" }).click();
+  await expect(list).toHaveCount(5);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

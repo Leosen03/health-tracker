@@ -1,6 +1,6 @@
 /** Liest einen Export aus Apple Health Stück für Stück. Läuft nur im Browser, die Datei verlässt das Gerät nicht. */
-import { type Found, collect } from "./rechnen";
-import { type Route, routeOf } from "./strecken";
+import { type Found, attribute, collect, isWatchName, toTime } from "./rechnen";
+import { type Pause, type Route, routeOf, withoutDoubles } from "./strecken";
 
 /** Fehler mit selbst geschriebenem Text für die Seite. */
 export class ImportError extends Error {}
@@ -15,14 +15,14 @@ const EARLY = 1_000_000;
 const LARGEST_ROUTE = 50_000_000;
 
 /** `onProgress` bekommt den gelesenen Anteil von 0 bis 1. */
-export async function readExport(file: Blob, onProgress: (share: number) => void = () => {}): Promise<Found & { routes: Route[] }> {
+export async function readExport(file: Blob, onProgress: (share: number) => void = () => {}): Promise<Found & Routes> {
   if (!file.size) throw new ImportError("Die Datei ist leer.");
   try {
     const zipped = (await view(file, 0, 4)).getUint32(0) === 0x504b0304;
     const source: Source = zipped ? await unzip(file) : { packed: file };
     const { runs, ...found } = await readRecords(source, onProgress);
     if (!found.values.length) throw new ImportError("In der Datei stehen keine Werte, die die App kennt.");
-    return { ...found, routes: await readRoutes(file, source.routes, runs) };
+    return { ...found, ...(await readRoutes(file, source.routes, runs)) };
   } catch (error) {
     if (error instanceof ImportError) throw error;
     throw new ImportError((error as Error).name === "NotReadableError" ? "Der Browser kann die Datei nicht öffnen. Lade sie zuerst ganz auf dieses Gerät." : DAMAGED);
@@ -31,6 +31,10 @@ export async function readExport(file: Blob, onProgress: (share: number) => void
 
 type Entry = { size: number; packedSize: number; offset: number; method: number };
 type Source = { packed: Blob; unpack?: boolean; size?: number; /** GPS-Dateien im Archiv, nach Dateiname. */ routes?: Map<string, Entry> };
+/** `lost` zählt Läufe, zu denen der Export eine Strecke nennt, die sich nicht lesen lässt. */
+export type Routes = { routes: Route[]; lost: number };
+/** Ein Lauf aus dem Export mit den Namen seiner GPS-Dateien. Nach einer Unterbrechung sind es mehrere. */
+type Run = { files: string[]; pauses: Pause[]; timeZone?: string; watch: boolean };
 const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 async function readRecords({ packed, unpack, size }: Source, onProgress: (share: number) => void) {
@@ -45,11 +49,11 @@ async function readRecords({ packed, unpack, size }: Source, onProgress: (share:
   const reader = (unpack ? counted.pipeThrough(new DecompressionStream("deflate-raw")) : counted).getReader();
   const decoder = new TextDecoder();
   // Ein Element mit seinen Angaben. In Anführungszeichen darf auch „>“ stehen.
-  const element = /<(\/?HealthData|Record|ExportDate|\/?Workout|FileReference)\b([^">]*(?:"[^"]*"[^">]*)*)>/g;
+  const element = /<(\/?HealthData|Record|ExportDate|\/?Workout|WorkoutEvent|MetadataEntry|FileReference)\b([^">]*(?:"[^"]*"[^">]*)*)>/g;
   const tally = collect();
   // GPS-Dateien gibt es auch zu Spaziergängen und Radfahrten. Gebraucht werden nur Läufe.
-  const runs = new Set<string>();
-  let running = false;
+  const runs: Run[] = [];
+  let run: Run | undefined;
   let [text, length, started, ended, exported] = ["", 0, false, false, ""];
   try {
     for (let part = await reader.read(); !part.done; part = await reader.read()) {
@@ -62,11 +66,18 @@ async function readRecords({ packed, unpack, size }: Source, onProgress: (share:
         if (name === "Record") tally.add(attributes!);
         else if (name === "ExportDate") exported = attributes!;
         else if (name === "HealthData") started = true;
-        else if (name === "Workout") running = attributes!.includes('"HKWorkoutActivityTypeRunning"') && !attributes!.endsWith("/");
-        else if (name === "/Workout") running = false;
-        else if (name === "FileReference") {
-          const path = running && attributes!.match(/\bpath="([^"]+)"/)?.[1];
-          if (path) runs.add(nameOf(path));
+        else if (name === "Workout") run = attributes!.includes('"HKWorkoutActivityTypeRunning"') && !attributes!.endsWith("/") ? { files: [], pauses: [], watch: isWatchName(attribute(attributes!, "device")) } : undefined;
+        else if (name === "/Workout") {
+          if (run?.files.length) runs.push(run);
+          run = undefined;
+        } else if (name === "FileReference") run?.files.push(nameOf(attribute(attributes!, "path")));
+        else if (name === "MetadataEntry") {
+          if (run && attribute(attributes!, "key") === "HKTimeZone") run.timeZone = attribute(attributes!, "value");
+        } else if (name === "WorkoutEvent") {
+          const [type, at] = [attribute(attributes!, "type"), toTime(attribute(attributes!, "date"))];
+          // Die Uhr hält von Hand oder von selbst an. Eine offene Pause endet mit dem nächsten „weiter“.
+          if (/Type(Motion)?Pause(d)?$/.test(type)) run?.pauses.push([at, Infinity]);
+          else if (/Type(Motion)?Resume(d)?$/.test(type)) for (const pause of run?.pauses ?? []) pause[1] = Math.min(pause[1], at);
         }
         else ended = true;
       }
@@ -85,21 +96,28 @@ async function readRecords({ packed, unpack, size }: Source, onProgress: (share:
   return { ...tally.finish(exported), runs };
 }
 
-/** Eine beschädigte Strecke hält die Messwerte nicht auf, sie fehlt dann nur. */
-async function readRoutes(file: Blob, entries: Source["routes"], runs: Set<string>): Promise<Route[]> {
-  const routes: Route[] = [];
-  for (const name of runs) {
-    const entry = entries?.get(name);
-    if (!entry || entry.size > LARGEST_ROUTE) continue;
+/** Eine beschädigte Strecke hält die Messwerte nicht auf, sie wird nur gezählt. */
+async function readRoutes(file: Blob, entries: Source["routes"], runs: Run[]): Promise<Routes> {
+  const found: (Route & { watch: boolean })[] = [];
+  let lost = 0;
+  for (const { files, pauses, timeZone, watch } of runs) {
     try {
-      const { packed, unpack } = await sourceOf(file, entry);
-      const route = routeOf(await new Response(unpack ? packed.stream().pipeThrough(new DecompressionStream("deflate-raw")) : packed).text());
-      if (route) routes.push(route);
+      const texts = [];
+      for (const name of new Set(files)) texts.push(await textOf(file, entries?.get(name)));
+      const route = routeOf(texts, pauses, timeZone);
+      if (route) found.push({ ...route, watch });
+      else lost += 1;
     } catch {
-      // Weiter mit der nächsten.
+      lost += 1;
     }
   }
-  return routes.sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  return { routes: withoutDoubles(found), lost };
+}
+
+async function textOf(file: Blob, entry: Entry | undefined) {
+  if (!entry || entry.size > LARGEST_ROUTE) throw new ImportError(DAMAGED);
+  const { packed, unpack } = await sourceOf(file, entry);
+  return new Response(unpack ? packed.stream().pipeThrough(new DecompressionStream("deflate-raw")) : packed).text();
 }
 
 const view = async (file: Blob, start: number, length: number) => new DataView(await file.slice(start, start + length).arrayBuffer());
@@ -139,7 +157,7 @@ async function unzip(file: Blob): Promise<Source> {
     const [size, packedSize, offset] = sizes as [number, number, number];
     // Der Name hängt von der Sprache des iPhones ab. „export_cda.xml“ enthält dieselben Werte in einem anderen Format.
     if (/\.xml$/i.test(name) && !/_cda\.xml$/i.test(name) && size > (best?.size ?? 0)) best = { size, packedSize, offset, method: directory.getUint16(entry + 10, true) };
-    else if (/\/workout-routes\/[^/]+\.gpx$/i.test(name)) routes.set(nameOf(name), { size, packedSize, offset, method: directory.getUint16(entry + 10, true) });
+    else if (/(^|\/)workout-routes\/[^/]+\.gpx$/i.test(name)) routes.set(nameOf(name), { size, packedSize, offset, method: directory.getUint16(entry + 10, true) });
     entry = extraEnd + commentLength;
   }
   if (!best) throw new ImportError(FOREIGN);

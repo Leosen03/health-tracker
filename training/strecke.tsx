@@ -7,7 +7,7 @@ import { Head } from "./kopf";
 import { type Line, STEPS } from "./linie";
 import { PATH } from "./programme";
 import styles from "./strecke.module.css";
-import { type Fact, Facts, Said, clock, kilometres, pace, spoken } from "./zahlen";
+import { type Fact, Facts, Said, clock, dayText, kilometres, pace, spoken } from "./zahlen";
 
 /** Eine Strecke für die Übersicht: nur noch Linie und Zahlen. */
 export type Drawn = { id: string; startedAt: string; timeZone: string; meters: number; seconds: number; line: Line };
@@ -15,8 +15,6 @@ export type Drawn = { id: string; startedAt: string; timeZone: string; meters: n
 const mix = (a: number[], b: number[], share: number) => `rgb(${a.map((value, index) => Math.round(value + (b[index]! - value) * share)).join(" ")})`;
 const [SLOW, MIDDLE, FAST] = [[106, 103, 240], [255, 122, 61], [255, 226, 138]];
 const colors = Array.from({ length: STEPS }, (_, step) => step / (STEPS - 1)).map((share) => (share < 0.5 ? mix(SLOW!, MIDDLE!, share * 2) : mix(MIDDLE!, FAST!, share * 2 - 1)));
-const dayText = ({ startedAt, timeZone }: Pick<Workout, "startedAt" | "timeZone">, weekday: boolean) =>
-  new Intl.DateTimeFormat("de-DE", { ...(weekday && { weekday: "long" }), day: "numeric", month: "long", timeZone }).format(new Date(startedAt));
 const paceText = (meters: number, seconds: number) => spoken(Math.round(seconds / (meters / 1000)));
 
 /** Die leuchtende Linie. `draws` zeichnet sie beim Öffnen einmal nach. */
@@ -44,7 +42,7 @@ export function Routes({ routes: [newest, ...older], children }: { routes: Drawn
     <section className={styles.routes} aria-labelledby={id}>
       <Head id={id} title="Deine Strecken">{children}</Head>
       <Link className={styles.stage} href={href(newest)}>
-        <span className={styles.when}>{dayText(newest, true)}</span>
+        <span className={styles.when}>{dayText(newest, "long")}</span>
         <strong className={styles.big}>{kilometres(newest.meters)} km</strong>
         <Glow line={newest.line} thick={4.5} draws />
       </Link>
@@ -53,7 +51,7 @@ export function Routes({ routes: [newest, ...older], children }: { routes: Drawn
           {older.map((one) => (
             <li key={one.id}><Link className={styles.tile} href={href(one)}>
               <Glow line={one.line} thick={3} />
-              <span className={styles.text}><strong>{kilometres(one.meters)} km</strong><span><Said said={`${paceText(one.meters, one.seconds)} pro Kilometer`}>{`${pace(one.meters, one.seconds)} pro km`}</Said></span><small>{dayText(one, false)}</small></span>
+              <span className={styles.text}><strong>{kilometres(one.meters)} km</strong><span><Said said={`${paceText(one.meters, one.seconds)} pro Kilometer`}>{`${pace(one.meters, one.seconds)} pro km`}</Said></span><small>{dayText(one)}</small></span>
             </Link></li>
           ))}
         </ul>
@@ -67,6 +65,8 @@ export function RouteView({ workout, line, points, climb }: { workout: Workout; 
   const [, , meters, seconds] = points.at(-1)!;
   const splits = splitsOf(points);
   const fastest = Math.min(...splits);
+  // Von Hand eingetragene Werte bleiben, wie sie sind. Weichen sie ab, steht das hier.
+  const typed = (workout.seconds !== seconds || workout.distance !== meters) && [workout.distance !== undefined && `${kilometres(workout.distance)} km`, clock(workout.seconds)].filter(Boolean).join(" in ");
   const facts: Fact[] = [
     { label: "Zeit", value: clock(seconds), said: spoken(seconds) },
     { label: "pro km", value: pace(meters, seconds), said: paceText(meters, seconds) },
@@ -76,11 +76,11 @@ export function RouteView({ workout, line, points, climb }: { workout: Workout; 
   return (
     <>
       <section className={styles.stage} aria-label="Strecke">
-        <span className={styles.when}>{dayText(workout, true)}</span>
+        <span className={styles.when}>{dayText(workout, "long")}</span>
         <Glow line={line} thick={6} draws />
         <Facts facts={facts} />
       </section>
-      <p className={styles.foot}>Je heller die Linie, desto schneller warst du. Der Punkt ist dein Start. Gespeichert ist nur die Form der Strecke, nicht der Ort.</p>
+      <p className={styles.foot}>Je heller die Linie, desto schneller warst du. Der Punkt ist dein Start. Gespeichert ist nur die Form der Strecke, keine Koordinaten.{typed && ` Eingetragen hattest du ${typed}, so steht es auch in deinen Summen.`}{workout.kcal !== null && " Kalorien geschätzt."}</p>
       {splits.length > 0 && (
         <Section title="Kilometer">
           <Card>

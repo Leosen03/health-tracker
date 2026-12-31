@@ -63,7 +63,7 @@ describe("Export lesen", () => {
 describe("Strecken im Export", () => {
   const point = (at: number) => `<trkpt lon="-40" lat="${(at * 3) / 111_194.93}"><time>${new Date(Date.parse("2026-01-15T17:00:00Z") + at * 1000).toISOString()}</time></trkpt>`;
   const gpx = `<gpx>${Array.from({ length: 201 }, (_, at) => point(at)).join("")}</gpx>`;
-  const workout = (type: string, path: string) => ` <Workout workoutActivityType="HKWorkoutActivityType${type}" duration="3" durationUnit="min">\n  <WorkoutEvent type="HKWorkoutEventTypePause"/>\n  <WorkoutRoute sourceName="Uhr">\n   <FileReference path="/workout-routes/${path}"/>\n  </WorkoutRoute>\n </Workout>`;
+  const workout = (type: string, path: string) => ` <Workout workoutActivityType="HKWorkoutActivityType${type}" duration="3" durationUnit="min">\n  <MetadataEntry key="HKTimeZone" value="America/New_York"/>\n  <WorkoutRoute sourceName="Uhr">\n   <FileReference path="/workout-routes/${path}"/>\n  </WorkoutRoute>\n </Workout>`;
   const routes = async (workouts: string[], files: Record<string, string>, options = {}) =>
     (await readExport(file(zip({ "apple_health_export/Export.xml": xml([pulse, ...workouts]), ...Object.fromEntries(Object.entries(files).map(([name, text]) => [`apple_health_export/workout-routes/${name}`, text])) }, options)))).routes;
 
@@ -72,11 +72,22 @@ describe("Strecken im Export", () => {
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ startedAt: "2026-01-15T17:00:00.000Z", meters: 600, seconds: 200 });
     expect(JSON.stringify(found)).not.toMatch(/lat|lon|-40/);
+    expect(found[0]!.timeZone).toBe("America/New_York");
     expect(await routes([workout("Running", "lauf.gpx")], { "lauf.gpx": gpx }, { stored: true })).toHaveLength(1);
   });
 
   it("eine fehlende oder kaputte Strecke hält die Messwerte nicht auf", async () => {
     expect(await routes([workout("Running", "weg.gpx"), workout("Running", "leer.gpx")], { "leer.gpx": "kein gpx" })).toEqual([]);
-    expect((await readExport(file(xml([pulse, workout("Running", "lauf.gpx")])))).routes).toEqual([]);
+    // Ohne ZIP fehlen die Strecken. Das wird gezählt, damit es auffällt.
+    expect(await readExport(file(xml([pulse, workout("Running", "lauf.gpx")])))).toMatchObject({ routes: [], lost: 1 });
+  });
+
+  it("liest Pausen und mehrere Dateien eines Laufs, auch ohne Ordner darüber", async () => {
+    const half = (from: number, to: number) => `<gpx>${Array.from({ length: to - from + 1 }, (_, at) => point(from + at)).join("")}</gpx>`;
+    const run = ` <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="2.5">\n  <WorkoutEvent type="HKWorkoutEventTypePause" date="2026-01-15 18:01:00 +0100"/>\n  <WorkoutEvent type="HKWorkoutEventTypeResume" date="2026-01-15 18:01:50 +0100"/>\n  <WorkoutRoute><FileReference path="/workout-routes/a.gpx"/></WorkoutRoute>\n  <WorkoutRoute><FileReference path="/workout-routes/b.gpx"/></WorkoutRoute>\n </Workout>`;
+    const { routes: found, lost } = await readExport(file(zip({ "Export.xml": xml([pulse, run]), "workout-routes/a.gpx": half(0, 100), "workout-routes/b.gpx": half(101, 200) })));
+    expect(found).toHaveLength(1);
+    expect(found[0]!.seconds).toBe(150);
+    expect(lost).toBe(0);
   });
 });

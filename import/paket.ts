@@ -26,6 +26,11 @@ export function packetsOf({ values, nights, routes }: Pick<Found, "values" | "ni
     segments = [...segments, ...night.segments];
   }
   if (segments.length) packets.push({ segments });
-  for (let start = 0; start < routes.length; start += ROUTE_PACKET) packets.push({ routes: routes.slice(start, start + ROUTE_PACKET) });
+  // Läufe eines Tages bleiben zusammen, sonst bekäme ein eingetragener Lauf die Strecke eines anderen vom selben Tag.
+  for (const day of Map.groupBy(routes, ({ startedAt }) => startedAt.slice(0, 10)).values()) {
+    const last = packets.at(-1);
+    if (last && "routes" in last && last.routes.length + day.length <= ROUTE_PACKET) last.routes.push(...day);
+    else packets.push({ routes: [...day] });
+  }
   return packets;
 }

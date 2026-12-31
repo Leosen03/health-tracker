@@ -128,7 +128,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
           <div className={styles.drop}>
             <Badge icon="archive" color="#6e6e73" large />
             <h2>Alte Daten holen</h2>
-            <p>Die Datei bleibt auf deinem Gerät. In die App kommen nur die Tageswerte, deine Schlafphasen und die Form deiner Läufe. Wo du gelaufen bist, erfährt sie nicht.</p>
+            <p>Die Datei bleibt auf deinem Gerät. In die App kommen nur die Tageswerte, deine Schlafphasen und die Form deiner Läufe. Koordinaten bleiben hier.</p>
             <input ref={input} className={styles.file} type="file" accept=".zip,.xml" aria-label="Export aus Apple Health" tabIndex={-1} onChange={(event) => read(event.target.files?.[0])} />
             <Button look="primary" onClick={() => input.current?.click()}>Datei wählen</Button>
             <p className={styles.mouse}>Oder zieh sie auf diese Seite.</p>
@@ -174,7 +174,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
       const load = (
         <Section title="In die App laden">
           <Card>
-            <p>Die Werte kommen in das Konto {person.email}. Hat ein Tag schon einen Wert von der Apple Watch, wird er ersetzt. Nächte, die schon Phasen haben, bleiben, wie sie sind.{found.routes.length > 0 && " Hast du einen Lauf schon eingetragen, bekommt er nur die Strecke dazu."}</p>
+            <p>Die Werte kommen in das Konto {person.email}. Hat ein Tag schon einen Wert von der Apple Watch, wird er ersetzt. Nächte, die schon Phasen haben, bleiben, wie sie sind.{found.routes.length > 0 && " Einen Lauf, den du am selben Tag schon eingetragen hast, erkennt die App an der Dauer und ergänzt nur die Strecke."}</p>
             {problem && <div className={styles.gap}><Notice tone="bad">{problem}</Notice></div>}
             <Actions>
               <Button look="primary" onClick={() => send(state)}>{done ? "Weiter laden" : "In die App laden"}</Button>
@@ -199,9 +199,10 @@ export function Import({ person }: { person: { id: string; email: string } }) {
               <Row key={metric} name={names[name]} badge={{ icon: icons[name], color: colors[name] }} value={found.days[metric] ? count(found.days[metric], "Tag", "Tage") : "Kein Wert"} />
             ))}
             {found.routes.length > 0 && <Row name="Läufe mit Strecke" badge={{ icon: "run", color: colors.pulse }} value={count(found.routes.length, "Lauf", "Läufe")} />}
+            {found.lost > 0 && <Row name="Ohne lesbare Strecke" detail="Strecken stehen nur in der ganzen ZIP-Datei" badge={{ icon: "info", color: "#6e6e73" }} value={count(found.lost, "Lauf", "Läufe")} />}
             <Row name="Nächte mit Uhrzeiten" badge={{ icon: "moon", color: colors.sleep }} value={found.nights.length ? count(found.nights.length, "Nacht", "Nächte") : "Kein Wert"} />
           </List>
-          <Section title="Woher die Werte kommen" footnote="Vom iPhone zählen nur Schritte, während die Uhr nichts gemessen hat. Andere Apps zählen nicht, sonst wäre vieles doppelt.">
+          <Section title="Woher die Werte kommen" footnote={`Vom iPhone zählen nur Schritte, während die Uhr nichts gemessen hat. Andere Apps zählen nicht, sonst wäre vieles doppelt.${found.routes.length ? " Läufe zählen auch aus anderen Apps, aber jeder nur einmal." : ""}`}>
             <List>
               <Row name="Zählt" detail={found.counted.join(", ")} />
               {found.ignored.length > 0 && <Row name="Zählt nicht" detail={found.ignored.join(", ")} />}

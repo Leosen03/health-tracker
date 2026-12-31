@@ -31,6 +31,9 @@ function feelOf(values: Values, week: string, today: string): Feel | null {
   return mean > 1 / 3 ? "good" : mean < -1 / 3 ? "low" : "normal";
 }
 
+/** Auf ganze Viertelstunden, aufgerundet, damit „bis 0 Min.“ nur dasteht, wenn eine Woche ohne Training üblich ist. Verglichen wird mit denselben Grenzen, die auf der Seite stehen. */
+const quarter = (minutes: number) => Math.ceil(minutes / 15) * 15;
+
 /** Trainingszeit je Woche neben der Erholung, ältere zuerst. */
 export function loadWeeks(workouts: Pick<Workout, "startedAt" | "timeZone" | "seconds" | "program">[], values: Values, today: string): LoadWeek[] {
   const empty = (): Part => ({ count: 0, minutes: 0 });
@@ -51,12 +54,13 @@ export function loadWeeks(workouts: Pick<Workout, "startedAt" | "timeZone" | "se
     const mean = past.reduce((sum, one) => sum + one, 0) / past.length;
     const spread = Math.max(Math.sqrt(past.reduce((sum, one) => sum + (one - mean) ** 2, 0) / (past.length - 1)), NARROW);
     const { strength, runs } = found.get(week) ?? { strength: empty(), runs: empty() };
-    return { week, minutes: total(week), strength, runs, band: past.length >= LEAST ? { low: Math.max(mean - spread, 0), high: mean + spread } : null, feel: feelOf(values, week, today) };
+    return { week, minutes: total(week), strength, runs, band: past.length >= LEAST ? { low: Math.max(quarter(mean - spread), 0), high: quarter(mean + spread) } : null, feel: feelOf(values, week, today) };
   });
 }
 
 /** Der Vergleich in Worten. Die laufende Woche kann noch wachsen, deshalb heißt sie nie „weniger“. */
-export function compare({ minutes, band }: LoadWeek, running: boolean): { text: string; more: boolean } | null {
+export function compare({ minutes: exact, band }: LoadWeek, running: boolean): { text: string; more: boolean } | null {
+  const minutes = Math.round(exact);
   if (!band) return null;
   if (minutes > band.high) return { text: minutes > band.high + (band.high - band.low) / 2 ? "Deutlich mehr als sonst" : "Mehr als sonst", more: true };
   if (minutes < band.low) return { text: running ? "Bisher weniger als in einer üblichen Woche" : "Weniger als sonst", more: false };

@@ -158,6 +158,9 @@ export async function backUp(access, folder) {
   const recipes = new Set(tables.recipes?.map((row) => /** @type {{ id: string }} */ (row).id));
   tables.recipe_items = tables.recipe_items?.filter((row) => recipes.has(/** @type {{ recipe_id: string }} */ (row).recipe_id)) ?? [];
   tables.recipe_photos = tables.recipe_photos?.filter((row) => recipes.has(/** @type {{ recipe_id: string }} */ (row).recipe_id)) ?? [];
+  // Und für einen neuen Lauf mit seiner Strecke.
+  const workouts = new Set(tables.workouts?.map((row) => /** @type {{ id: string }} */ (row).id));
+  tables.workout_routes = tables.workout_routes?.filter((row) => workouts.has(/** @type {{ workout_id: string }} */ (row).workout_id)) ?? [];
   const createdAt = new Date().toISOString();
   const bytes = encrypt({ createdAt, source: access.url, accounts: await readAccounts(access), tables }, access.password);
 

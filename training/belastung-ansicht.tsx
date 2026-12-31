@@ -9,13 +9,12 @@ import { WeekSlider } from "./wochenwahl";
 const feels: Record<Feel, { name: string; at: number }> = { good: { name: "Gut", at: 178 }, normal: { name: "Normal", at: 191 }, low: { name: "Niedrig", at: 204 } };
 const [WIDTH, FLOOR, TOP] = [327, 156, 8];
 const dateOf = (week: string, month: "short" | "long") => new Date(`${week}T00:00:00Z`).toLocaleDateString("de-DE", { day: "numeric", month, timeZone: "UTC" });
-const hours = (minutes: number) => timeText(Math.round(minutes / 15) * 15);
 
 /** Trainingszeit je Woche, darunter die Erholung derselben Woche. */
 export function LoadView({ weeks }: { weeks: LoadWeek[] | null }) {
   const [chosen, setChosen] = useState<string>();
   if (!weeks) return <Notice tone="bad">Deine Trainings lassen sich gerade nicht laden.</Notice>;
-  if (weeks.every(({ minutes }) => !minutes)) return <Empty icon="pulse" title="Noch keine Trainings">Nach deinem ersten Training steht hier deine Trainingszeit pro Woche, neben deiner Erholung.</Empty>;
+  if (weeks.every(({ minutes }) => !minutes)) return <Empty icon="pulse" title="Kein Training in den letzten zwölf Wochen">Nach dem nächsten steht hier deine Trainingszeit pro Woche, neben deiner Erholung.</Empty>;
   const last = weeks.length - 1;
   const found = weeks.findIndex(({ week }) => week === chosen);
   const index = found < 0 ? last : found;
@@ -39,7 +38,7 @@ export function LoadView({ weeks }: { weeks: LoadWeek[] | null }) {
             <defs><linearGradient id="glut" x2="0" y2="1"><stop stopColor="#ffd27a" /><stop offset="1" stopColor="#ff7a3d" /></linearGradient></defs>
             {one.band && <rect className={styles.band} width={WIDTH} y={y(one.band.high)} height={y(one.band.low) - y(one.band.high)} rx="8" />}
             {weeks.map(({ week, minutes }, at) => <rect key={week} className={styles.bar} data-on={at === index || undefined} x={x(at) - 8.5} y={Math.min(y(minutes), FLOOR - 3)} width="17" height={Math.max(FLOOR - y(minutes), 3)} rx={Math.min(6, Math.max(FLOOR - y(minutes), 3) / 2)} />)}
-            <polyline className={styles.link} points={known.map(({ at, feel: level }) => `${x(at)},${feels[level].at}`).join(" ")} />
+            {known.slice(1).map(({ at, feel: level }, index) => { const before = known[index]!; return before.at === at - 1 && <line key={at} className={styles.link} x1={x(before.at)} y1={feels[before.feel].at} x2={x(at)} y2={feels[level].at} />; })}
             {known.map(({ at, feel: level }) => <circle key={at} className={styles.feel} data-feel={level} cx={x(at)} cy={feels[level].at} r={at === index ? 6.5 : 4.5} />)}
           </svg>
         </WeekSlider>
@@ -53,7 +52,7 @@ export function LoadView({ weeks }: { weeks: LoadWeek[] | null }) {
             <div><dt>Krafttraining</dt><dd>{one.strength.count ? `${one.strength.count} Mal, ${timeText(one.strength.minutes)}` : "Keins"}</dd></div>
             <div><dt>Laufen</dt><dd>{one.runs.count ? `${one.runs.count} Mal, ${timeText(one.runs.minutes)}` : "Keins"}</dd></div>
             <div><dt>Erholung</dt><dd>{feel ?? "Zu wenige Werte"}</dd></div>
-            {one.band && <div><dt>Üblich bei dir</dt><dd>{hours(one.band.low)} bis {hours(one.band.high)}</dd></div>}
+            {one.band && <div><dt>Üblich bei dir</dt><dd>{timeText(one.band.low)} bis {timeText(one.band.high)}</dd></div>}
           </dl>
         </Card>
       </Section>

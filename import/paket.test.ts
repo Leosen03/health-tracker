@@ -23,6 +23,9 @@ test("ohne Nächte oder ohne Werte entsteht kein leeres Paket", () => {
 });
 
 test("die Läufe kommen zuletzt, höchstens hundert je Paket", () => {
-  const route: Route = { startedAt: "2026-01-15T17:00:00.000Z", seconds: 60, meters: 200, climb: null, points: [[0, 0, 0, 0], [0, 200, 200, 60]] };
-  expect(packetsOf({ values: [value], nights: [], routes: Array(101).fill(route) }).map(sizeOf)).toEqual([1, 100, 1]);
+  const route: Route = { startedAt: "2026-01-15T17:00:00.000Z", timeZone: "Europe/Berlin", seconds: 60, meters: 200, climb: null, points: [[0, 0, 0, 0], [0, 200, 200, 60]] };
+  expect(packetsOf({ values: [value], nights: [], routes: Array.from({ length: 101 }, (_, index) => ({ ...route, startedAt: new Date(Date.UTC(2025, 0, 1 + index)).toISOString() })) }).map(sizeOf)).toEqual([1, 100, 1]);
+  // Der Tag an der Grenze bleibt zusammen.
+  const pair = Array.from({ length: 102 }, (_, index) => ({ ...route, startedAt: new Date(Date.UTC(2025, 0, 1 + Math.floor((index + 1) / 2))).toISOString() }));
+  expect(packetsOf({ values: [], nights: [], routes: pair }).map(sizeOf)).toEqual([99, 3]);
 });

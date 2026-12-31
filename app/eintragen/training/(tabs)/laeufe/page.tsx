@@ -11,7 +11,9 @@ export const metadata: Metadata = { title: "Läufe – Health Tracker" };
 export default async function RunsPage({ searchParams }: PageProps<"/eintragen/training/laeufe">) {
   const { id } = await requirePerson();
   const today = localDay(new Date(), "Europe/Berlin");
-  const period = parseSpan(await searchParams, today);
-  const [totals, runs, body, goals] = await Promise.all([getTotals(period, "runs"), getWorkouts("runs"), getBody(id), getTrainingGoals()]);
-  return <Page tab="/eintragen/training/laeufe"><Runs person={id} today={today} period={period} stored={totals} runs={runs} routes={await getRoutes(runs)} tab={body} goals={goals} /></Page>;
+  const params = await searchParams;
+  const period = parseSpan(params, today);
+  const before = typeof params.vor === "string" && !Number.isNaN(Date.parse(params.vor)) ? params.vor : undefined;
+  const [totals, runs, body, goals] = await Promise.all([getTotals(period, "runs"), getWorkouts("runs", before), getBody(id), getTrainingGoals()]);
+  return <Page tab="/eintragen/training/laeufe"><Runs person={id} today={today} period={period} stored={totals} runs={runs} before={before} routes={await getRoutes(runs)} tab={body} goals={goals} /></Page>;
 }
