@@ -273,6 +273,57 @@ test("Fortschritt: 90 und 365 Tage, der Trend, die Kurve und die Empfehlung im T
   await expect(entry.getByLabel("Gewicht", { exact: true })).toHaveValue("62,5");
 });
 
+test("Fortschritt: Muskeln je Woche, Bestleistungen und der Moment nach einem Rekord", async ({ page, request }) => {
+  test.slow();
+  const own = await data(request, await signIn(page));
+  for (const [ago, weight] of [[400, 90], [21, 60], [14, 62.5]] as const) await own.bench(ago, weight, 8);
+  const plan = crypto.randomUUID();
+  await own.post("training_plans", { id: plan, name: "Kurz", days: JSON.stringify([{ name: "Kurz", items: [{ exercise: "bankdruecken", sets: 2, from: 5, to: 8, rest: 60 }] }]) });
+  await page.goto(`${PATH}/fortschritt`);
+  const weeks = page.getByRole("region", { name: "Muskeln je Woche" });
+  // Die laufende Woche ist leer, deshalb steht die letzte mit Training da.
+  await expect(weeks).toContainText("4 Sätze");
+  const slider = weeks.getByRole("slider", { name: "Woche" });
+  await slider.press("End");
+  await expect(weeks).toContainText("Diese Woche0 Sätze");
+  await slider.press("ArrowLeft");
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", /4 Sätze$/);
+  const muscles = page.getByRole("list", { name: "Muskeln" });
+  await expect(muscles.getByRole("listitem")).toHaveCount(5);
+  await muscles.getByRole("button", { name: /^Trizeps/ }).click();
+  await expect(weeks).toContainText(/^Trizeps, .*2 Sätze/);
+  await button(page, "Alle 16 Muskeln").click();
+  await expect(muscles.getByRole("listitem")).toHaveCount(16);
+  // Der Rekord von vor über einem Jahr zählt weiter.
+  await expect(page.getByRole("region", { name: "Bestleistungen" })).toContainText("90 kg × 8");
+
+  const train = async (weight: string) => {
+    await page.goto(`${PATH}/start?plan=${plan}&tag=1`);
+    await button(page, "Los").click();
+    await button(page, "Satz geschafft").click();
+    await page.getByLabel("Gewicht", { exact: true }).fill(weight);
+    await page.getByLabel("Wiederholungen", { exact: true }).fill("8");
+    await button(page, "Pause beenden").click();
+    await button(page, "Satz geschafft").click();
+  };
+  // Besser als zuletzt, aber nicht besser als je zuvor.
+  await train("70");
+  await expect(heading(page, "Geschafft!")).toBeVisible();
+  await page.getByRole("link", { name: "Fertig", exact: true }).click();
+  await page.waitForURL(/workout/);
+  await train("95");
+  await expect(heading(page, "Neue Bestleistung")).toBeFocused();
+  const party = page.getByRole("region", { name: "Neue Bestleistung" });
+  await expect(party).toContainText("95 kg × 8");
+  await expect(party).toContainText("6,3 kg mehr als vorher");
+  await button(page, "Weiter").click();
+  await expect(heading(page, "Geschafft!")).toBeVisible();
+  // Einmal feiern reicht, auch nach dem Neuladen.
+  await page.reload();
+  await expect(heading(page, "Geschafft!")).toBeVisible();
+});
+
 test("bei einer Störung bleiben die fertigen Programme benutzbar", async ({ page, request }) => {
   const email = await signIn(page);
   await setBroken(request, email, "daten");

@@ -9,10 +9,11 @@ import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
 import { type Own, readOwn } from "./eigene";
 import type { Workout } from "./eingabe";
-import { type Progress, progressOf } from "./fortschritt";
+import { type Progress, cutOff, progressOf, since } from "./fortschritt";
 import type { Body } from "./kalorien";
 import { type Plan, type PlanDay, NAME, parseItem } from "./plaene";
 import { type PlanItem, RUN } from "./programme";
+import { type RecordOf, recordsOf } from "./rekorde";
 import { type Kind, type Stored, rangeOf, totalsOf } from "./summen";
 import type { TrainingGoals } from "./tagesziele";
 
@@ -123,17 +124,25 @@ export const getTrainingGoals = cache(() => orNull("Trainingsziele", async (): P
 }));
 
 /** Ein Jahr und etwas Luft. Mehr als 1000 Trainings liest die Datenbank nicht auf einmal. */
-const HISTORY = 372 * 86_400_000;
+const HISTORY = 372;
 /** Der Verlauf jeder Übung. Gerechnet wird hier, damit nicht jeder Satz eines Jahres aufs Handy muss. */
-export const getProgress = (exercise?: string) => orNull("Verlauf der Übungen", async (): Promise<Progress[]> => {
+const getAllProgress = cache(() => orNull("Verlauf der Übungen", async (): Promise<Progress[]> => {
   const supabase = await getAuthClient();
   const { data, error } = await answerInTime(Promise.resolve(
-    supabase.from("workouts").select("started_at, time_zone, sets").gte("started_at", new Date(Date.now() - HISTORY).toISOString()).order("started_at", { ascending: false }).limit(1000),
+    supabase.from("workouts").select("started_at, time_zone, sets").order("started_at", { ascending: false }).limit(1000),
   ));
   if (error) throw error;
-  const all = progressOf(data.map(({ started_at, time_zone, sets }) => ({ startedAt: new Date(started_at).toISOString(), timeZone: time_zone, sets })));
-  return exercise ? all.filter((one) => one.exercise === exercise) : all;
-});
+  return progressOf(data.map(({ started_at, time_zone, sets }) => ({ startedAt: new Date(started_at).toISOString(), timeZone: time_zone, sets })));
+}));
+export async function getProgress(exercise?: string): Promise<Progress[] | null> {
+  const all = await getAllProgress();
+  return all && since(exercise ? all.filter((one) => one.exercise === exercise) : all, cutOff(new Date().toISOString().slice(0, 10), HISTORY));
+}
+/** Bestleistungen aus allen Trainings, auch aus älteren als einem Jahr. */
+export async function getRecords(): Promise<RecordOf[] | null> {
+  const all = await getAllProgress();
+  return all && recordsOf(all);
+}
 
 /** Ziele der Ernährung. `null` heißt Störung, einzelne leere Werte heißen: kein Ziel. */
 export const getFoodGoals = () => orNull("Ernährungsziele", getGoals);
