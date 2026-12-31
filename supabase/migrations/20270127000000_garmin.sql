@@ -8,7 +8,7 @@ create table public.garmin_connections (
   id uuid not null unique default gen_random_uuid(),
   -- Base64. Startwert, Prüfwert und ein einziges Zeichen ergeben schon 40 Zeichen.
   encrypted_key text not null check (char_length(encrypted_key) between 40 and 4000 and encrypted_key ~ '^[A-Za-z0-9+/]+={0,2}$'),
-  -- Eine unbekannte Zeitzone scheitert wie in reminders schon beim Speichern und nicht erst im täglichen Lauf für alle.
+  -- Eine unbekannte Zeitzone scheitert wie in reminders schon beim Speichern. Postgres kennt ein paar mehr als der Server der App, dort scheitert dann nur der Abruf dieser Person.
   time_zone text not null check (char_length(time_zone) between 1 and 64 and (timestamptz '2026-01-01T00:00:00Z' at time zone time_zone) is not null),
   connected_at timestamptz not null default now(),
   last_try_at timestamptz,
@@ -91,8 +91,8 @@ begin
 
   update public.garmin_connections set last_success_at = case when p_error is null then now() else last_success_at end, error = p_error where id = p_connection;
   return true;
-exception when check_violation or not_null_violation then
-  -- Eigener Text: Der der Datenbank nennt die ganze Zeile, hier also Werte oder den verschlüsselten Schlüssel. Das stünde dann im Protokoll.
+exception when check_violation or not_null_violation or data_exception then
+  -- Eigener Text: Der der Datenbank nennt den Wert oder die ganze Zeile, hier also Werte oder den verschlüsselten Schlüssel. Das stünde dann im Protokoll.
   raise exception 'Garmin-Werte abgelehnt' using errcode = 'check_violation';
 end;
 $$;

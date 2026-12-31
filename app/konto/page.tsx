@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { GarminSetting } from "../../garmin/einstellung";
+import { getGarmin } from "../../garmin/verbindung";
 import styles from "../../konto/einstellungen.module.css";
 import { Keys } from "../../konto/schluessel";
 import { requirePerson } from "../../konto/sitzung";
@@ -18,7 +20,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
   const { email } = await requirePerson();
   // Ohne Schlüssel für Mitteilungen gibt es keine Erinnerung.
   const publicKey = getPublicKey();
-  const [{ keys, readKeys, transfers }, watch, reminder, inviting] = await Promise.all([getOverview(), getWatch(), publicKey ? getReminder() : undefined, mayInvite()]);
+  const [{ keys, readKeys, transfers }, watch, reminder, inviting, garmin] = await Promise.all([getOverview(), getWatch(), publicKey ? getReminder() : undefined, mayInvite(), getGarmin()]);
   const host = (await headers()).get("host");
   const downloadFailed = (await searchParams).download === "fehler";
   return (
@@ -31,9 +33,12 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
         </List>
       </div>
 
-      <Section title="Deine Uhr" footnote={`Danach richten sich nur die Hinweise in der App, nicht deine Werte.${watch === "garmin" ? " Verbunden ist Garmin noch nicht." : ""}`}>
+      <Section title="Deine Uhr" footnote={`Danach richten sich nur die Hinweise in der App, nicht deine Werte.${watch === "garmin" && !garmin ? " Verbunden ist Garmin noch nicht." : ""}`}>
         <WatchChoice watch={watch} />
       </Section>
+
+      {/* Eine Verbindung bleibt sichtbar, auch wenn jemand die andere Uhr wählt. Sonst ließe sie sich nicht trennen. */}
+      {garmin !== undefined && (garmin || watch === "garmin") && <GarminSetting connection={garmin} />}
 
       <Section title="Letzte Übertragungen">
         {transfers.length === 0 ? <Card><p>Noch keine Übertragung.</p></Card> : (

@@ -283,7 +283,7 @@ describe("speichern", () => {
 
   test.each<[string, object[], string | null]>([
     ["Wert 0", [metric("steps", 4711), metric("resting_hr", 0)], null], ["negativer Wert", [metric("steps", -4711)], null], ["fehlender Wert", [metric("steps", 4711), metric("resting_hr", null)], null],
-    ["fehlender Tag", [metric("steps", 4711, null)], null], ["unbekannter Fehlercode", [metric("steps", 4711)], "KAPUTT"], ["leerer Fehlercode", [metric("steps", 4711)], ""],
+    ["fehlender Tag", [metric("steps", 4711, null)], null], ["Text statt Wert", [metric("steps", "abc4711")], null], ["Text statt Tag", [metric("steps", 5000, "gestern4711")], null], ["Wert zu groß für die Datenbank", [metric("steps", "4711e999")], null], ["unbekannter Fehlercode", [metric("steps", 4711)], "KAPUTT"], ["leerer Fehlercode", [metric("steps", 4711)], ""],
   ])("%s lässt alles scheitern, und die Meldung nennt weder Werte noch Schlüssel", async (_, list, code) => {
     const id = await start(A);
     const before = await connections();

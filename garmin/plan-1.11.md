@@ -1,6 +1,6 @@
 # Plan 1.11: Garmin anbinden
 
-**Status:** Freigegeben von Leandro am 30.12.2026. Block A ist gebaut (Stand 31.12.2026), die SQL-Datei ist noch nirgends ausgeführt. Als Nächstes kommt Block B mit Aufgabe 4.
+**Status:** Freigegeben von Leandro am 30.12.2026. Block A und die Aufgaben 4 und 5 sind gebaut (Stand 31.12.2026), die SQL-Datei ist noch nirgends ausgeführt. Einrichten: `garmin/anleitung.md`. Offen sind die Texte in `heute`, `schlaf` und `herz` (Aufgabe 6) und der Vergleich (Aufgabe 7).
 
 **Ziel:** Leandros Garmin-Uhr füllt die App jeden Tag von selbst mit Schlaf, Ruhepuls, HRV und Schritten.
 
@@ -37,7 +37,7 @@
 - **Verschlüsselt wie die Fotos** (AES-256-GCM), aber mit einem eigenen Geheimnis `GARMIN_SCHLUESSEL` auf dem Server. Die Kennung der Person ist mit abgesichert, vertauschte Zeilen lassen sich nicht öffnen. Fotos und Garmin hängen so nicht am selben Geheimnis.
 - **Zugriffstoken nie speichern.** Der Server holt es bei jedem Lauf neu.
 - **Abrufen beim Öffnen der App und einmal täglich.** Beim Öffnen höchstens alle 30 Minuten, die Datenbank vergibt den Versuch nur einmal. Der tägliche Lauf nutzt Zeitplan und `CRON_SECRET` wie die Erinnerung.
-- **Jeder Lauf holt sieben Tage** und überschreibt sie. So füllen sich Lücken, und Korrekturen von Garmin kommen an. Beim Ruhepuls nur die letzten zwei Tage und Tage ohne Wert, weil jeder Tag eine Abfrage kostet.
+- **Jeder Lauf holt sieben Tage** und überschreibt sie. So füllen sich Lücken, und Korrekturen von Garmin kommen an. Beim Ruhepuls kostet jeder Tag eine Abfrage: Beim Öffnen sind es deshalb nur heute und gestern, im täglichen Lauf alle sieben.
 - **Ein eigener Speicherweg `save_garmin`**, nur für den Server. Er setzt Person und Quelle fest und speichert nichts, wenn die Verbindung inzwischen getrennt ist.
 - **Nicht in die Sicherung.** Nach einem Verlust verbindet man Garmin neu, wie bei den anderen Schlüsseln.
 - **Teilen in Gruppen ist erlaubt**, so entschieden von Leandro (`docs/decisions.md`). In den Gruppen ändert sich nichts.
