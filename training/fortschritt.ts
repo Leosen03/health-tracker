@@ -57,7 +57,7 @@ export function trendOf(values: number[]): Trend | null {
   return { change, share: start ? change / start : 0, level: Math.abs(change) <= start * 0.02 ? "flat" : change > 0 ? "up" : "down" };
 }
 
-const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
+export const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 /** Der erste Tag eines Zeitraums, der heute endet. */
 export const cutOff = (today: string, days: number) => shift(today, 1 - days);
 export const since = (list: Progress[], first: string): Progress[] =>

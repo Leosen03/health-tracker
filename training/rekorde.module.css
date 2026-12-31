@@ -552,3 +552,112 @@
     background: Highlight;
   }
 }
+
+/* Belastung neben der Erholung */
+.head p .verdict {
+  padding-top: 2px;
+  color: #cfc8dd;
+  font-weight: 600;
+}
+
+.head p .verdict[data-more] {
+  color: #ffb45e;
+}
+
+.slider[data-tall] {
+  height: auto;
+  margin-top: 14px;
+}
+
+.slider svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.band {
+  fill: rgba(169, 163, 255, 0.18);
+}
+
+.bar {
+  fill: rgba(255, 255, 255, 0.26);
+}
+
+.bar[data-on] {
+  fill: url(#glut);
+  filter: drop-shadow(0 0 9px rgba(255, 122, 61, 0.7));
+}
+
+.link {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.24);
+  stroke-width: 2;
+}
+
+.feel[data-feel="good"],
+.key li[data-feel="good"] {
+  --feel: #7fe0a8;
+}
+
+.feel[data-feel="normal"],
+.key li[data-feel="normal"] {
+  --feel: #a9a3ff;
+}
+
+.feel[data-feel="low"],
+.key li[data-feel="low"] {
+  --feel: #ff8a7a;
+}
+
+.feel {
+  fill: var(--feel);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  color: #cfc8dd;
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.key li::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--feel);
+  content: "";
+}
+
+.weeks + .foot {
+  padding: 8px 4px 0;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.facts {
+  margin: 0;
+}
+
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 11px 0;
+}
+
+.facts > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

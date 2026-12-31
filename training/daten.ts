@@ -9,7 +9,9 @@ import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
 import { type Own, readOwn } from "./eigene";
 import type { Workout } from "./eingabe";
-import { type Progress, cutOff, progressOf, since } from "./fortschritt";
+import { getValuesSince } from "../heute/werte";
+import { type LoadWeek, firstDay, firstValue, loadWeeks } from "./belastung";
+import { type Progress, cutOff, progressOf, shift, since } from "./fortschritt";
 import type { Body } from "./kalorien";
 import { type Plan, type PlanDay, NAME, parseItem } from "./plaene";
 import { type PlanItem, RUN } from "./programme";
@@ -143,6 +145,19 @@ export async function getRecords(): Promise<RecordOf[] | null> {
   const all = await getAllProgress();
   return all && recordsOf(all);
 }
+
+/** Trainingszeit und Erholung der letzten Wochen. Fehlen nur die Messwerte, bleibt die Trainingszeit. */
+export const getLoad = (today: string) => orNull("Belastung", async (): Promise<LoadWeek[]> => {
+  const supabase = await getAuthClient();
+  const start = firstValue(today);
+  const [{ data, error }, values] = await Promise.all([
+    // Einen Tag Luft, weil der Tag am Ort des Trainings zählt.
+    answerInTime(Promise.resolve(supabase.from("workouts").select("started_at, time_zone, seconds, program").gte("started_at", `${shift(firstDay(today), -1)}T00:00:00Z`).order("started_at", { ascending: false }).limit(1000))),
+    orNull("Erholung", () => getValuesSince(start, shift(start, 60))),
+  ]);
+  if (error) throw error;
+  return loadWeeks(data.map(({ started_at, time_zone, seconds, program }) => ({ startedAt: new Date(started_at).toISOString(), timeZone: time_zone, seconds, program })), values ?? { sleep: [], pulse: [], hrv: [], steps: [] }, today);
+});
 
 /** Ziele der Ernährung. `null` heißt Störung, einzelne leere Werte heißen: kein Ziel. */
 export const getFoodGoals = () => orNull("Ernährungsziele", getGoals);
