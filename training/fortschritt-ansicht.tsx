@@ -10,10 +10,13 @@ import { Choices } from "../ui/auswahl";
 import { useSetup } from "./einstellungen";
 import type { Workout } from "./eingabe";
 import { type Point, type Progress, cutOff, measureOf, seriesOf, since, trendOf, volumeOf } from "./fortschritt";
+import { Records } from "./bestleistungen";
 import { Spark, Tile, TrendWord, pointText } from "./kacheln";
+import { MuscleWeeks } from "./muskelwochen";
 import { useNames } from "./namen";
 import { type Plan, toProgram } from "./plaene";
 import { PATH, daysOf, findDay, programs } from "./programme";
+import type { RecordOf } from "./rekorde";
 import { adviceFor, adviceLines } from "./steigerung";
 import { targetOf } from "./tafel";
 import tiles from "./tafel.module.css";
@@ -56,12 +59,12 @@ const LOST = "Dein Verlauf lässt sich gerade nicht laden. Versuch es später no
 const needs = (count: number) => (count === 1 ? "Noch 1 Training bis zum Trend." : `Noch ${count} Trainings bis zum Trend.`);
 
 /** Alle benutzten Übungen über 90 oder 365 Tage. */
-export function ProgressView({ progress, today: first }: { progress: Progress[] | null; today: string }) {
+export function ProgressView({ progress, records, today: first }: { progress: Progress[] | null; records: RecordOf[]; today: string }) {
   const today = useToday(first);
   const nameOf = useNames();
   const [span, setSpan] = useState(90);
   if (!progress) return <Notice tone="bad">{LOST}</Notice>;
-  if (!progress.length) return <Empty icon="chart" title="Noch kein Verlauf">Trag beim Training Gewicht und Wiederholungen ein. Ab dem ersten Training erscheint hier jede Übung, ab dem vierten auch, ob du stärker wirst.</Empty>;
+  if (!progress.length && !records.length) return <Empty icon="chart" title="Noch kein Verlauf">Trag beim Training Gewicht und Wiederholungen ein. Ab dem ersten Training erscheint hier jede Übung, ab dem vierten auch, ob du stärker wirst.</Empty>;
   const shown = since(progress, cutOff(today, span)).map((one) => {
     const series = seriesOf(one);
     return { ...one, series, trend: trendOf(series.map(({ value }) => value)) };
@@ -73,6 +76,8 @@ export function ProgressView({ progress, today: first }: { progress: Progress[] 
   return (
     <>
       <div className={styles.programs}><Choices legend="Zeitraum" name="zeitraum" options={spans} chosen={span} onChoose={setSpan} /></div>
+      {shown.length > 0 && <MuscleWeeks key={span} progress={progress} today={today} days={span} />}
+      <Records records={records} today={today} />
       {!shown.length ? <Notice>In den letzten {span} Tagen gibt es keine Sätze. Im längeren Zeitraum steht vielleicht mehr.</Notice> : (
         <>
           <Section title={rated.length ? `${up.length} von ${rated.length} Übungen steigen` : "Deine Übungen"} footnote="Bei Gewichten zählt das geschätzte Maximum für eine Wiederholung. So steigt die Kurve auch, wenn du mit gleichem Gewicht mehr schaffst. Ab vier Trainings gibt es einen Trend.">
