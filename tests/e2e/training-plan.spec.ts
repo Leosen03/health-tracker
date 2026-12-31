@@ -312,7 +312,8 @@ test("Fortschritt: Muskeln je Woche, Bestleistungen und der Moment nach einem Re
   await train("70");
   await expect(heading(page, "Geschafft!")).toBeVisible();
   await page.getByRole("link", { name: "Fertig", exact: true }).click();
-  await page.waitForURL(/workout/);
+  // Erst wenn die Seite wirklich steht, sonst bricht der Wechsel den nächsten Aufruf ab.
+  await expect(page.getByRole("link", { name: "Training starten" })).toBeVisible();
   await train("95");
   await expect(heading(page, "Neue Bestleistung")).toBeFocused();
   const party = page.getByRole("region", { name: "Neue Bestleistung" });
