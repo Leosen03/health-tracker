@@ -30,6 +30,12 @@ test("Messfehler, rückwärts laufende Uhr und unlesbare Punkte fallen weg", () 
   expect(routeOf(text)).toMatchObject({ meters: 600, seconds: 200 });
 });
 
+test("eine Pause zählt nicht zur Zeit, ein Tunnel ohne Empfang schon", () => {
+  const rest = (gap: number, jump: number) => [...straight(300), ...straight(300).map(({ north, at }) => ({ north: 300 + jump + north!, at: 100 + gap + at }))];
+  expect(routeOf(gpx(rest(300, 3)))).toMatchObject({ seconds: 200, meters: 603 });
+  expect(routeOf(gpx(rest(60, 180)))).toMatchObject({ seconds: 260, meters: 780 });
+});
+
 test("über die Datumsgrenze geht es den kurzen Weg", () => {
   const fixes = Array.from({ length: 101 }, (_, at): Fix => ({ east: at * 3, at }));
   expect(routeOf(gpx(fixes, 179.999).replace(/lon="(18\d[^"]*)"/g, (_, lon) => `lon="${Number(lon) - 360}"`))!.meters).toBe(300);

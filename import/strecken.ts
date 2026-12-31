@@ -1,6 +1,6 @@
 /** Macht aus der GPS-Datei eines Laufs nur seine Form. Läuft im Browser: Längen- und Breitengrade verlassen das Gerät nie. */
 
-/** Meter nach Osten und Norden ab dem Start, dazu gelaufene Meter und Sekunden seit dem Start. */
+/** Meter nach Osten und Norden ab dem Start, dazu gelaufene Meter und Sekunden ohne Pausen. */
 export type RoutePoint = [east: number, north: number, meters: number, seconds: number];
 export type Route = { startedAt: string; seconds: number; meters: number; /** Höhenmeter bergauf. `null` heißt: keine Höhe in der Datei. */ climb: number | null; points: RoutePoint[] };
 
@@ -9,6 +9,8 @@ export const MOST_POINTS = 240;
 const LEAST_METERS = 100, LEAST_POINTS = 10;
 /** Schneller ist kein Mensch, dann ist der Punkt ein Messfehler. */
 const FASTEST = 12;
+/** Steht die Aufzeichnung so lange still und kaum jemand hat sich bewegt, war es eine Pause. Sie zählt nicht zur Zeit. */
+const PAUSE = 20, STANDING = 0.5;
 /** Kleinere Schwankungen der Höhe sind Rauschen und kein Anstieg. */
 const BUMP = 3;
 const EARTH = 6_371_000;
@@ -28,7 +30,7 @@ function* fixesOf(gpx: string): Generator<Fix> {
 /** `null`, wenn die Datei keine brauchbare Strecke enthält. */
 export function routeOf(gpx: string): Route | null {
   let first: Fix | undefined, last: { east: number; north: number; time: number } | undefined;
-  let [meters, climb, low] = [0, 0, Infinity];
+  let [meters, climb, low, paused] = [0, 0, Infinity, 0];
   const all: RoutePoint[] = [];
   for (const { lat, lon, height, time } of fixesOf(gpx)) {
     first ??= { lat, lon, height, time };
@@ -37,9 +39,11 @@ export function routeOf(gpx: string): Route | null {
     const [east, north] = [radians(turn) * Math.cos(radians(first.lat)) * EARTH, radians(lat - first.lat) * EARTH];
     const step = last ? Math.hypot(east - last.east, north - last.north) : 0;
     if (last && (time <= last.time || step / ((time - last.time) / 1000) > FASTEST)) continue;
+    const gap = last ? (time - last.time) / 1000 : 0;
+    if (gap >= PAUSE && step / gap < STANDING) paused += gap;
     meters += step;
     last = { east, north, time };
-    all.push([east, north, meters, (time - first.time) / 1000]);
+    all.push([east, north, meters, (time - first.time) / 1000 - paused]);
     if (height !== null) {
       if (height < low) low = height;
       else if (height - low >= BUMP) {
