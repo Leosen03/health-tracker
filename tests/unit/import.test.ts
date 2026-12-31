@@ -151,3 +151,47 @@ test("genau 5000 gespeicherte Phasen: Das Nachsehen hört auf", async () => {
   expect(fetch.mock.calls.length).toBeLessThan(15);
   expect((await slept()).filter((text) => text.includes("deep"))).toEqual(["a 01-06 23 deep apple Europe/Berlin"]);
 }, 10_000);
+
+const heart = (day: string, hours = [[8, 2, 140, 60, 80], [18, 1, 150, 150, 150]]) => ({ metric: "heart_rate", day, hours });
+const healthRows = async () => (await db.query<{ row: string }>("select concat_ws(' ', right(person_id::text, 1), metric, day, hour, source, samples, total, minimum, trim_scale(round(average::numeric, 2)), maximum, unit) as row from health_values order by person_id, metric, day, source, hour")).rows.map(({ row }) => row);
+
+test("weitere Messwerte: Der ganze Tag kommt dazu, und zweimal laden ergibt dasselbe", async () => {
+  await db.exec("truncate health_values");
+  const rows = ["a heart_rate 2025-01-15 24 apple 3 290 60 96.67 150 count/min", "a heart_rate 2026-01-15 8 apple 2 140 60 70 80 count/min", "a heart_rate 2026-01-15 18 apple 1 150 150 150 150 count/min", "a heart_rate 2026-01-15 24 apple 3 290 60 96.67 150 count/min"];
+  const health = [heart("2025-01-15", [[24, 3, 290, 60, 150]]), heart("2026-01-15")];
+  expect((await send({ person: PERSON_A, health })).body).toEqual({ saved: 3, refused: 0, present: 0 });
+  expect(await healthRows()).toEqual(rows);
+  expect((await send({ person: PERSON_A, health })).body).toEqual({ saved: 3, refused: 0, present: 3 });
+  expect(await healthRows()).toEqual(rows);
+});
+
+test("weitere Messwerte: Was das iPhone schon geschickt hat, bleibt, ebenso die andere Person und andere Quellen", async () => {
+  await db.exec("truncate health_values");
+  await db.query(`insert into health_values (person_id, metric, day, hour, source, samples, total, minimum, average, maximum, unit, time_zone) values
+    ($1, 'heart_rate', '2026-01-15', 7, 'apple', 1, 55, 55, 55, 55, 'count/min', 'Europe/Berlin'), ($1, 'heart_rate', '2026-01-15', 24, 'apple', 1, 55, 55, 55, 55, 'count/min', 'Europe/Berlin'),
+    ($1, 'heart_rate', '2026-01-14', 24, 'garmin', 1, 50, 50, 50, 50, 'count/min', 'Europe/Berlin'), ($2, 'heart_rate', '2026-01-14', 24, 'apple', 1, 44, 44, 44, 44, 'count/min', 'Europe/Berlin')`, [PERSON_A, PERSON_B]);
+  await send({ person: PERSON_A, health: [heart("2026-01-15"), heart("2026-01-14", [[24, 1, 60, 60, 60]])] });
+  expect(await healthRows()).toEqual([
+    "a heart_rate 2026-01-14 24 apple 1 60 60 60 60 count/min", "a heart_rate 2026-01-14 24 garmin 1 50 50 50 50 count/min",
+    "a heart_rate 2026-01-15 7 apple 1 55 55 55 55 count/min", "a heart_rate 2026-01-15 24 apple 1 55 55 55 55 count/min",
+    "b heart_rate 2026-01-14 24 apple 1 44 44 44 44 count/min",
+  ]);
+});
+
+test("weitere Messwerte: sieht auch hinter 5000 gespeicherten Tagen nach", async () => {
+  await db.exec("truncate health_values");
+  await db.query(`insert into health_values (person_id, metric, day, hour, source, samples, total, minimum, average, maximum, unit, time_zone)
+    select $1, 'heart_rate', date '2010-01-01' + n, 24, 'apple', 1, 55, 55, 55, 55, 'count/min', 'Europe/Berlin' from generate_series(0, 5200) n`, [PERSON_A]);
+  const health = [heart("2010-01-01", [[24, 1, 60, 60, 60]]), heart("2024-03-01", [[24, 1, 60, 60, 60]]), heart("2026-01-15")];
+  expect((await send({ person: PERSON_A, health })).body).toEqual({ saved: 4, refused: 0, present: 2 });
+});
+
+test("weitere Messwerte: falsche Form, fremdes Konto, Unmögliches und Doppeltes", async () => {
+  await db.exec("truncate health_values");
+  for (const health of [[], "x", {}, Array(8_001).fill(heart("2026-01-15")), Array.from({ length: 400 }, (_, index) => heart(new Date(Date.UTC(2020, 0, 1 + index)).toISOString().slice(0, 10), Array.from({ length: 24 }, (_, hour) => [hour, 1, 60, 60, 60])))]) expect((await send({ person: PERSON_A, health })).status).toBe(422);
+  expect((await send({ person: PERSON_B, health: [heart("2026-01-15")] })).status).toBe(409);
+  expect((await send({ person: PERSON_A, health: [null, { ...heart("2026-01-15"), metric: "steps" }, heart("2026-02-01")] })).body).toEqual({ saved: 0, refused: 5, present: 0 });
+  expect(await healthRows()).toEqual([]);
+  expect((await send({ person: PERSON_A, health: [heart("2026-01-15"), heart("2026-01-15", [[9, 1, 70, 70, 70]])] })).body).toEqual({ saved: 2, refused: 1, present: 0 });
+  expect(await healthRows()).toHaveLength(3);
+});

@@ -1,6 +1,7 @@
 /** Liest einen Export aus Apple Health Stück für Stück. Läuft nur im Browser, die Datei verlässt das Gerät nicht. */
 import { BEATS, pulseOf } from "../training/puls";
 import { type Found, attribute, collect, isWatchName, toTime } from "./rechnen";
+import { type HealthDay, collectHours } from "./stunden";
 import { type Pause, type Route, routeOf, withoutDoubles } from "./strecken";
 
 /** Fehler mit selbst geschriebenem Text für die Seite. */
@@ -16,13 +17,13 @@ const EARLY = 1_000_000;
 const LARGEST_ROUTE = 50_000_000;
 
 /** `onProgress` bekommt den gelesenen Anteil von 0 bis 1. */
-export async function readExport(file: Blob, onProgress: (share: number) => void = () => {}): Promise<Found & Routes> {
+export async function readExport(file: Blob, onProgress: (share: number) => void = () => {}): Promise<Found & Routes & Health> {
   if (!file.size) throw new ImportError("Die Datei ist leer.");
   try {
     const zipped = (await view(file, 0, 4)).getUint32(0) === 0x504b0304;
     const source: Source = zipped ? await unzip(file) : { packed: file };
     const { runs, beats, ...found } = await readRecords(source, onProgress);
-    if (!found.values.length) throw new ImportError("In der Datei stehen keine Werte, die die App kennt.");
+    if (!found.values.length && !found.health.length) throw new ImportError("In der Datei stehen keine Werte, die die App kennt.");
     return { ...found, ...(await readRoutes(file, source.routes, runs, beats)) };
   } catch (error) {
     if (error instanceof ImportError) throw error;
@@ -34,6 +35,8 @@ type Entry = { size: number; packedSize: number; offset: number; method: number 
 type Source = { packed: Blob; unpack?: boolean; size?: number; /** GPS-Dateien im Archiv, nach Dateiname. */ routes?: Map<string, Entry> };
 /** `lost` zählt Läufe, zu denen der Export eine Strecke nennt, die sich nicht lesen lässt. */
 export type Routes = { routes: Route[]; lost: number };
+/** Die übrigen Messwerte, etwa Puls und Kalorien. */
+export type Health = { health: HealthDay[] };
 /** Ein Lauf aus dem Export mit den Namen seiner GPS-Dateien. Nach einer Unterbrechung sind es mehrere. */
 type Run = { files: string[]; pauses: Pause[]; timeZone?: string; watch: boolean };
 /** Alle Messungen des Pulses, nach Stunde sortiert abgelegt: Beginn und Wert abwechselnd. So sucht ein Lauf nicht in allen Jahren. */
@@ -54,6 +57,7 @@ async function readRecords({ packed, unpack, size, routes }: Source, onProgress:
   // Ein Element mit seinen Angaben. In Anführungszeichen darf auch „>“ stehen.
   const element = /<(\/?HealthData|Record|ExportDate|\/?Workout|WorkoutEvent|MetadataEntry|FileReference)\b([^">]*(?:"[^"]*"[^">]*)*)>/g;
   const tally = collect();
+  const hours = collectHours();
   // GPS-Dateien gibt es auch zu Spaziergängen und Radfahrten. Gebraucht werden nur Läufe.
   const runs: Run[] = [];
   let run: Run | undefined;
@@ -70,6 +74,7 @@ async function readRecords({ packed, unpack, size, routes }: Source, onProgress:
         end = match.index + all.length;
         if (name === "Record") {
           tally.add(attributes!);
+          hours.add(attributes!);
           if (routes?.size && attributes!.includes('"HKQuantityTypeIdentifierHeartRate"')) {
             const start = toTime(attribute(attributes!, "startDate"));
             const hour = beats.get(hourOf(start));
@@ -107,7 +112,7 @@ async function readRecords({ packed, unpack, size, routes }: Source, onProgress:
   if (size !== undefined && length % 2 ** 32 !== size % 2 ** 32) throw new ImportError(DAMAGED);
   if (!ended) throw new ImportError(INCOMPLETE);
   onProgress(1);
-  return { ...tally.finish(exported), runs, beats };
+  return { ...tally.finish(exported), health: hours.finish(exported), runs, beats };
 }
 
 /** Eine beschädigte Strecke hält die Messwerte nicht auf, sie wird nur gezählt. */

@@ -51,6 +51,10 @@ export const areas: Area[] = [
             points: ["Ruhepuls mit deinem üblichen Bereich", "HRV im Vergleich mit deinem Schnitt", "Verlauf über Woche, Monat und Jahr"],
           },
           {
+            slug: "tag", name: "Dein Tag", short: "24 Stunden Puls und Bewegung", icon: "pulse", color: "#b0307f", stage: 2, source: "Apple Watch", href: "/trends/tag",
+            points: ["Puls und Bewegung rund um die Uhr", "Jede Stunde einzeln", "Alle weiteren Messwerte mit deinem üblichen Bereich"],
+          },
+          {
             slug: "gewicht", name: "Gewicht", short: "Verlauf, Fotos und Messungen", icon: "scale", color: "#a046b8", stage: 2, source: "Von Hand eingetragen", href: "/trends/gewicht", standalone: true,
             points: ["Gewichtsverlauf mit Ziel und Prognose", "Fotos im Vergleich", "Umfänge und geschätztes Körperfett"],
           },

@@ -22,7 +22,7 @@ export type Found = {
   ignored: string[];
 };
 
-type Device = "watch" | "phone";
+export type Device = "watch" | "phone";
 type Origin = { name: string; device?: Device };
 type Sample = { start: number; end: number; value: number; origin: Origin; device?: Device };
 
@@ -34,6 +34,7 @@ const types: Record<string, ImportMetric> = {
 };
 
 export const isWatchName = (hardware: string) => /name:Apple.Watch|model:Watch/.test(hardware);
+export const deviceOf = (hardware: string): Device | undefined => (isWatchName(hardware) ? "watch" : hardware.includes("iPhone") ? "phone" : undefined);
 
 type Phase = SleepSegment["phase"];
 /** So heißen die Phasen im Export. Ältere Uhren kennen nur „Asleep“. „InBed“ fehlt, denn im Bett heißt nicht schlafen. */
@@ -75,8 +76,7 @@ export function collect() {
       const name = attribute(attributes, "sourceName");
       let origin = origins.get(name);
       if (!origin) origins.set(name, (origin = { name: plain(name) }));
-      const hardware = attribute(attributes, "device");
-      const device = isWatchName(hardware) ? "watch" : hardware.includes("iPhone") ? "phone" : undefined;
+      const device = deviceOf(attribute(attributes, "device"));
       // Das Gerät steht nicht bei jeder Messung. Dann gilt, was unter demselben Namen schon einmal stand.
       origin.device ??= device;
       const sample: Sample = { start, end, value, origin, device };

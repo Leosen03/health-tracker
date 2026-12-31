@@ -37,7 +37,8 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 ### Im Hintergrund
 
 - **Automatik:** Beim Öffnen einer App fragt der Kurzbefehl den Server, was fehlt, und holt bis zu sieben Tage nach. Er kennt 166 Messwerte aus Apple Health, jeder hat seinen Platz in der Datenbank. Was er liest, bestimmt der Server, deshalb brauchen neue Funktionen keinen neuen Kurzbefehl.
-- **Archiv:** Der Export aus Apple Health bringt die alten Werte in die App, auch die Schlafphasen früherer Nächte.
+- **Dein Tag:** Puls und Bewegung rund um die Uhr als Ring. Mit dem Finger geht es durch jede Stunde.
+- **Archiv:** Der Export aus Apple Health bringt die alten Werte in die App, auch Puls, Kalorien und die Schlafphasen früherer Nächte.
 - **Deine Daten:** Alles lässt sich herunterladen oder löschen. Eigene Programme lesen mit einem Schlüssel, der nichts ändern kann. Einmal pro Woche entsteht eine verschlüsselte Sicherung.
 - **Home-Bildschirm:** Die Web-App startet wie eine normale App, in Hell und Dunkel.
 

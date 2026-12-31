@@ -37,6 +37,7 @@ const nightShare = (packets: ReturnType<typeof packetsOf>, done: number) => {
   const nights = (list: typeof packets) => sizeOfAll(list.filter((packet) => "segments" in packet));
   return nights(packets.slice(0, done)) / (nights(packets) || 1);
 };
+const lastDay = ({ health }: Found) => health.reduce((last, { day }) => (day > last ? day : last), "");
 const longDate = (day: string) => date.format(new Date(`${day}T00:00:00Z`));
 
 export function Import({ person }: { person: { id: string; email: string } }) {
@@ -128,7 +129,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
           <div className={styles.drop}>
             <Badge icon="archive" color="#6e6e73" large />
             <h2>Alte Daten holen</h2>
-            <p>Die Datei bleibt auf deinem Gerät. In die App kommen nur die Tageswerte, deine Schlafphasen und die Form deiner Läufe. Koordinaten bleiben hier.</p>
+            <p>Die Datei bleibt auf deinem Gerät. In die App kommen nur Tageswerte, vom letzten Jahr auch Werte je Stunde, deine Schlafphasen und die Form deiner Läufe. Koordinaten bleiben hier.</p>
             <input ref={input} className={styles.file} type="file" accept=".zip,.xml" aria-label="Export aus Apple Health" tabIndex={-1} onChange={(event) => read(event.target.files?.[0])} />
             <Button look="primary" onClick={() => input.current?.click()}>Datei wählen</Button>
             <p className={styles.mouse}>Oder zieh sie auf diese Seite.</p>
@@ -170,11 +171,12 @@ export function Import({ person }: { person: { id: string; email: string } }) {
 
     case "check": {
       const { found, done, problem } = state;
-      const days = count(new Set(found.values.map(({ day }) => day)).size, "Tag", "Tage");
+      const all = [...new Set([...found.values, ...found.health].map(({ day }) => day))].sort();
+      const days = count(all.length, "Tag", "Tage");
       const load = (
         <Section title="In die App laden">
           <Card>
-            <p>Die Werte kommen in das Konto {person.email}. Hat ein Tag schon einen Wert von der Apple Watch, wird er ersetzt. Nächte, die schon Phasen haben, bleiben, wie sie sind.{found.routes.length > 0 && " Einen Lauf, den du am selben Tag schon eingetragen hast, erkennt die App an der Dauer und ergänzt nur die Strecke."}</p>
+            <p>Die Werte kommen in das Konto {person.email}. Hat ein Tag schon einen Wert von der Apple Watch, wird er ersetzt. Nächte mit Phasen und weitere Messwerte, die schon da sind, bleiben, wie sie sind.{found.routes.length > 0 && " Einen Lauf, den du am selben Tag schon eingetragen hast, erkennt die App an der Dauer und ergänzt nur die Strecke."}</p>
             {problem && <div className={styles.gap}><Notice tone="bad">{problem}</Notice></div>}
             <Actions>
               <Button look="primary" onClick={() => send(state)}>{done ? "Weiter laden" : "In die App laden"}</Button>
@@ -190,7 +192,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
           <Night found={found} paused={paused} share={paused ? nightShare(packetsOf(found), done) : 1}>
             <div className={styles.hero}>
               <h2>{days} gefunden</h2>
-              <p>{longDate(found.from)} bis {longDate(found.to)}</p>
+              <p>{longDate(all[0]!)} bis {longDate(all.at(-1)!)}</p>
             </div>
           </Night>
           {paused && <div className={styles.paused}>{load}</div>}
@@ -198,19 +200,20 @@ export function Import({ person }: { person: { id: string; email: string } }) {
             {shown.map(({ metric, name }) => (
               <Row key={metric} name={names[name]} badge={{ icon: icons[name], color: colors[name] }} value={found.days[metric] ? count(found.days[metric], "Tag", "Tage") : "Kein Wert"} />
             ))}
+            {found.health.length > 0 && <Row name="Weitere Messwerte" detail="Puls, Kalorien, Blutsauerstoff und was deine Uhr sonst misst" badge={{ icon: "sun", color: "#b25e00" }} value={count(new Set(found.health.map(({ day }) => day)).size, "Tag", "Tage")} />}
             {found.routes.length > 0 && <Row name="Läufe mit Strecke" badge={{ icon: "run", color: colors.pulse }} value={count(found.routes.length, "Lauf", "Läufe")} />}
             {found.lost > 0 && <Row name="Ohne lesbare Strecke" detail="Strecken stehen nur in der ganzen ZIP-Datei" badge={{ icon: "info", color: "#6e6e73" }} value={count(found.lost, "Lauf", "Läufe")} />}
             <Row name="Nächte mit Uhrzeiten" badge={{ icon: "moon", color: colors.sleep }} value={found.nights.length ? count(found.nights.length, "Nacht", "Nächte") : "Kein Wert"} />
           </List>
-          <Section title="Woher die Werte kommen" footnote={`Vom iPhone zählen nur Schritte, während die Uhr nichts gemessen hat. Andere Apps zählen nicht, sonst wäre vieles doppelt.${found.routes.length ? " Läufe zählen auch aus anderen Apps, aber jeder nur einmal." : ""}`}>
+          <Section title="Woher die Werte kommen" footnote={`Schritte, Kalorien und andere Mengen zählt das iPhone nur, während die Uhr nichts gemessen hat. Andere Apps zählen nicht, sonst wäre vieles doppelt.${found.routes.length ? " Läufe zählen auch aus anderen Apps, aber jeder nur einmal." : ""}`}>
             <List>
               <Row name="Zählt" detail={found.counted.join(", ")} />
               {found.ignored.length > 0 && <Row name="Zählt nicht" detail={found.ignored.join(", ")} />}
             </List>
           </Section>
-          <Section title="Zum Vergleichen" footnote="Such diese Tage in Health. Weicht ein Wert deutlich ab, lade noch nichts.">
+          {found.values.length > 0 && <Section title="Zum Vergleichen" footnote="Such diese Tage in Health. Weicht ein Wert deutlich ab, lade noch nichts.">
             <List label="Zum Vergleichen">{compareDays(found.values).map(({ day, text }) => <Row key={day} name={longDate(day)} detail={text} />)}</List>
-          </Section>
+          </Section>}
           {!paused && load}
         </Stage>
       );
@@ -230,6 +233,7 @@ export function Import({ person }: { person: { id: string; email: string } }) {
           </Night>
           <Actions>
             {state.found.nights.length > 0 && <ButtonLink look="primary" href={`/trends/schlaf?ansicht=jahr&tag=${state.found.nights.at(-1)!.day}`}>Nächte ansehen</ButtonLink>}
+            {state.found.health.length > 0 && <ButtonLink href={`/trends/tag?tag=${lastDay(state.found)}`}>Deine Tage ansehen</ButtonLink>}
             {state.found.routes.length > 0 && <ButtonLink href="/eintragen/training/laeufe">Strecken ansehen</ButtonLink>}
             <ButtonLink look={state.found.nights.length ? "secondary" : "primary"} href="/">Zu Heute</ButtonLink>
             <Button onClick={() => setState({ step: "choose" })}>Noch eine Datei</Button>

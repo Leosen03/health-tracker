@@ -1,7 +1,9 @@
 import "server-only";
+import { healthMetrics } from "../empfang/messwerte";
 import { type DailyMetric, type SleepSegment, nightsOf } from "../empfang/pruefen";
 import { StorageError } from "../empfang/speichern";
 import { TIME_ZONE } from "./rechnen";
+import { type HealthDay, wholeDay } from "./stunden";
 
 /**
  * Schreibt Tageswerte mit dem Schlüssel des Servers, denn angemeldete Personen dürfen Messwerte nur lesen.
@@ -42,8 +44,36 @@ export async function saveNights(personId: string, segments: SleepSegment[]) {
   return new Set(nights.filter((night) => saved.has(night))).size;
 }
 
+/**
+ * Ergänzt fehlende Tage der übrigen Messwerte. Hat ein Messwert an einem Tag schon Werte der Uhr, bleiben sie: Das iPhone hat sie geschickt, oder ein früherer Import.
+ * Zurück kommt, wie viele Zeilen das betrifft. Alles steht in einer Anweisung, ein Tag kommt also ganz an oder gar nicht.
+ */
+export async function saveHealthDays(personId: string, list: HealthDay[]) {
+  const days = list.map(({ day }) => day).sort();
+  const metrics = [...new Set(list.map(({ metric }) => metric))];
+  const query = new URLSearchParams([
+    ["select", "metric,day"], ["person_id", `eq.${personId}`], ["source", "eq.apple"], ["hour", "eq.24"], ["metric", `in.(${metrics.join(",")})`],
+    ["day", `gte.${days[0]!}`], ["day", `lte.${days.at(-1)!}`], ["order", "metric,day"], ["limit", String(PAGE)],
+  ]);
+  const saved = new Set<string>();
+  for (let from = 0; ; from += PAGE * PAGES) {
+    const rows = (await Promise.all(Array.from({ length: PAGES }, (_, index) => request<{ metric: string; day: string }>(`health_values?${query}&offset=${from + index * PAGE}`)))).flat();
+    for (const { metric, day } of rows) saved.add(`${metric} ${day}`);
+    if (rows.length < PAGE * PAGES) break;
+  }
+  const updatedAt = new Date().toISOString();
+  const missing = list.filter(({ metric, day }) => !saved.has(`${metric} ${day}`));
+  const rows = missing.flatMap(({ metric, day, hours }) => (hours[0]![0] === 24 ? hours : [...hours, wholeDay(hours)]).map(([hour, samples, total, minimum, maximum]) => ({
+    person_id: personId, metric, source: "apple", day, hour, samples, total, minimum, average: total / samples, maximum,
+    unit: healthMetrics.find((one) => one.metric === metric)!.unit, time_zone: TIME_ZONE, updated_at: updatedAt,
+  })));
+  if (rows.length) await request("health_values?on_conflict=person_id,metric,day,hour,source", "resolution=ignore-duplicates,return=minimal", rows);
+  const sizeOf = (some: HealthDay[]) => some.reduce((sum, { hours }) => sum + hours.length, 0);
+  return sizeOf(list) - sizeOf(missing);
+}
+
 /** Mit `rows` wird geschrieben, ohne wird gelesen. */
-async function request(path: string, prefer?: string, rows?: object[]): Promise<{ start_at: string }[]> {
+async function request<Answer = { start_at: string }>(path: string, prefer?: string, rows?: object[]): Promise<Answer[]> {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new StorageError("SUPABASE_URL oder SUPABASE_SECRET_KEY fehlt");
