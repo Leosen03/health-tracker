@@ -54,7 +54,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 
 - **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, eigenen Plänen und Fortschritt, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
 - **Neuer Aufbau:** Fünf Bereiche mit Tabs, das offene Tagebuch, der neue Kalorientracker, Rezepte mit Foto, Trainingsübersicht und Läufe sind online. Der Test auf dem iPhone fehlt noch.
-- **Freunde und Gruppen:** Benutzername, Profilbild, Freunde, Gruppen und der Vergleich sind online, die Abnahme fehlt noch. Dazu kommen Challenges: gegeneinander oder zusammen auf den Gipfel.
+- **Freunde und Gruppen:** Benutzername, Profilbild, Freunde, Gruppen und der Vergleich sind online, die Abnahme fehlt noch. Dazu kommen Challenges, gegeneinander oder zusammen auf den Gipfel, und Trainingspläne und Rezepte, die man als Kopie teilt.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
 - **Sieben Tage Probebetrieb:** Danach ist das Fundament abgenommen.
 - **Garmin:** Wartet auf die Uhr.
@@ -64,7 +64,6 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 | Stufe | Was dazukommt |
 |---|---|
 | 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, Wochenbelastung, Laufstrecken |
-| 6&nbsp;·&nbsp;Freunde und Gruppen | Pläne und Rezepte teilen |
 | 7&nbsp;·&nbsp;Coach | Vorerst zurückgestellt: Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
 | 8&nbsp;·&nbsp;Zusammenhänge und Akte | Vorerst zurückgestellt: Werte vergleichen, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Vorerst zurückgestellt: Jahresrückblick, Abzeichen, Widgets für das iPhone |

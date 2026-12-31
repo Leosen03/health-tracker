@@ -18,7 +18,7 @@ const count = async (table: string, where = "true") => (await db.query<{ n: numb
 beforeAll(async () => void (db = await createDatabase()));
 afterAll(() => db.close());
 beforeEach(async () => {
-  await db.exec("truncate public.invite_codes, public.weight_photos, public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people; update auth.users set raw_app_meta_data = null");
+  await db.exec("truncate public.invite_codes, public.weight_photos, public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items; update auth.users set raw_app_meta_data = null");
   for (const who of [A, B, C]) await db.query("insert into public.profiles (person_id, id, username) values ($1, $2, $3)", [who, idOf(who), who.at(-1)!.repeat(3)]);
   await db.query("insert into public.friendships (person_a, person_b, requested_by, accepted_at) values ($1, $2, $1, now()), ($1, $3, $1, now())", [A, B, C]);
 });

@@ -183,6 +183,7 @@ const CLOSED: Record<string, { row: (person: string) => Row; change: string }> =
 const ALL_TABLES = { ...TABLES, ...CLOSED };
 const GROUP = "00000000-0000-4000-8000-0000000000aa";
 const CHALLENGE = "00000000-0000-4000-8000-0000000000c1";
+const ITEM = "00000000-0000-4000-8000-0000000000c2";
 /** Auch verschlossen. Hier geht es immer um mehrere Personen, deshalb legt jeder Test seine Zeilen selbst an. */
 const SHARED: Record<string, { row: (person: string) => Row; change: string; order: string }> = {
   friendships: { row: (person_a) => ({ person_a, person_b: PERSON_B, requested_by: person_a }), change: "accepted_at = now()", order: "person_a, person_b" },
@@ -190,9 +191,10 @@ const SHARED: Record<string, { row: (person: string) => Row; change: string; ord
   group_members: { row: (person_id) => ({ group_id: GROUP, person_id, slot: 1 }), change: "joined_at = now()", order: "group_id, slot" },
   challenges: { row: (id) => ({ id, group_id: GROUP, kind: "race", metric: "steps", start_day: "2026-01-12", days: 7, goal: 70000 }), change: "goal = 1", order: "id" },
   challenge_people: { row: (person_id) => ({ challenge_id: CHALLENGE, group_id: GROUP, person_id }), change: "joined_at = now()", order: "challenge_id, person_id" },
+  shared_items: { row: (person_id) => ({ id: ITEM, group_id: GROUP, person_id, kind: "plan", source: ITEM, name: "Push", content: { days: [] } }), change: "name = 'x'", order: "id" },
 };
-/** So heißen die Bereiche beim Herunterladen. Die Mitglieder stehen in ihrer Gruppe, die eigene Teilnahme in ihrer Challenge. */
-const EXPORTED = [...Object.keys(ALL_TABLES), "friendships", "groups", "challenges"];
+/** So heißen die Bereiche beim Herunterladen. Die Mitglieder stehen in ihrer Gruppe, die eigene Teilnahme in ihrer Challenge. „shared_items“ nennt nur selbst Geteiltes. */
+const EXPORTED = [...Object.keys(ALL_TABLES), "friendships", "groups", "challenges", "shared_items"];
 
 let db: PGlite;
 
@@ -231,7 +233,7 @@ test("jede Zeile hängt am Konto ihrer Person: Ohne Konto entsteht sie nicht, un
     from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'person_id'
     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') order by c.relname`);
   // Mitglieder hängen am Profil und das Profil am Konto.
-  const members = ["group_members", "challenge_people"];
+  const members = ["group_members", "challenge_people", "shared_items"];
   expect(rows).toEqual([...Object.keys(ALL_TABLES), ...members].sort().map((name) => ({ name, target: members.includes(name) ? "profiles cascade" : "auth.users cascade" })));
 });
 
@@ -318,6 +320,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "my_challenges", ...person },
     { name: "my_circle", ...person },
     { name: "my_habits", ...person },
+    { name: "my_shared_items", ...person },
     { name: "picture_of", ...person },
     { name: "read_values", ...server },
     { name: "redeem_invite_code", ...server },
@@ -334,7 +337,10 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "search_people", ...person },
     { name: "set_picture", ...person },
     { name: "set_username", ...person },
+    { name: "share_item", ...person },
     { name: "take_due_reminders", ...server },
+    { name: "take_shared_item", ...person },
+    { name: "withdraw_shared_item", ...person },
   ]);
 });
 
@@ -429,6 +435,14 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
     await db.query("insert into public.challenges (id, group_id, kind, metric, start_day, days, goal, created_by) values ($1, $2, 'race', 'steps', current_date, 7, 70000, $3)", [CHALLENGE, GROUP, PERSON_B]);
     await db.query("insert into public.challenge_people (challenge_id, group_id, person_id) values ($1, $2, $3)", [CHALLENGE, GROUP, PERSON_B]);
     return challenges();
+  };
+  const SOURCE = "00000000-0000-4000-8000-0000000000c3";
+  /** In dieser Gruppe teilt B einen eigenen Plan. */
+  const shareOthers = async () => {
+    await groupOthers();
+    await db.query("insert into public.training_plans (id, person_id, name, days) values ($1, $2, 'Push', '[{}]')", [SOURCE, PERSON_B]);
+    await db.query(...insertSql("shared_items", { ...SHARED.shared_items!.row(PERSON_B), source: SOURCE }));
+    return everything("shared_items");
   };
   /** A kommt dazu, eingeladen oder schon beigetreten. */
   const addA = (joined: boolean) => db.query("insert into public.group_members (group_id, person_id, slot, invited_by, joined_at) values ($1, $2, 3, $3, case when $4 then now() end)", [GROUP, PERSON_A, PERSON_B, joined]);
@@ -680,6 +694,43 @@ describe("Funktionen mit den Rechten ihres Besitzers", () => {
       await addA(false);
       await refused(PERSON_A);
       expect(await challenges()).toEqual(before);
+    },
+    my_shared_items: async () => {
+      const seen = (person: string | null) => answerOf(person, "public.my_shared_items()", []);
+      await shareOthers();
+      expect(await seen(PERSON_B)).toMatchObject([{ id: ITEM, by: { id: idOf(PERSON_B) } }]); // Es gäbe also etwas zu sehen.
+      for (const person of [PERSON_A, PERSON_C, null]) expect(await seen(person)).toEqual([]);
+      await addA(false);
+      expect(await seen(PERSON_A)).toEqual([]);
+    },
+    share_item: async () => {
+      const share = (person: string | null, id: string, source = SOURCE) => answerOf(person, "public.share_item($1, $2, 'plan', $3)", [id, GROUP, source]);
+      const before = await shareOthers();
+      for (const person of [PERSON_A, PERSON_C, null]) for (const id of [ITEM, NEW_GROUP]) expect(await share(person, id)).toBe("gone");
+      await addA(false);
+      expect(await share(PERSON_A, NEW_GROUP)).toBe("gone");
+      await db.query("update public.group_members set joined_at = now() where person_id = $1", [PERSON_A]);
+      expect(await share(PERSON_A, NEW_GROUP)).toBe("missing"); // Der Plan gehört B.
+      const own = ((await db.query("select id from public.training_plans where person_id = $1", [PERSON_A])).rows[0] as { id: string }).id;
+      await expect(share(PERSON_A, ITEM, own)).rejects.toThrow("Kennung vergeben"); // Fremdes ersetzen geht nicht.
+      expect(await everything("shared_items")).toEqual(before);
+    },
+    take_shared_item: async () => {
+      const take = (person: string | null) => answerOf(person, "public.take_shared_item($1)", [ITEM]);
+      await shareOthers();
+      const plans = await everything("training_plans");
+      for (const person of [PERSON_A, PERSON_C, null]) expect(await take(person)).toBe("gone");
+      await addA(false);
+      expect(await take(PERSON_A)).toBe("gone");
+      expect(await everything("training_plans")).toEqual(plans);
+    },
+    withdraw_shared_item: async () => {
+      const withdraw = (person: string | null, id: string | null = ITEM) => answerOf(person, "public.withdraw_shared_item($1)", [id]);
+      const before = await shareOthers();
+      for (const person of [PERSON_A, PERSON_C, null]) for (const id of [ITEM, NEW_GROUP, null]) expect(await withdraw(person, id)).toBe(false);
+      await addA(true); // Mitglied, aber weder Leitung noch von A geteilt.
+      expect(await withdraw(PERSON_A)).toBe(false);
+      expect(await everything("shared_items")).toEqual(before);
     },
     delete_challenge: async () => {
       const remove = (person: string | null, id: string | null = CHALLENGE) => answerOf(person, "public.delete_challenge($1)", [id]);
@@ -953,7 +1004,7 @@ describe("Benutzername", () => {
   const names = async () => (await db.query("select person_id, username from public.profiles order by person_id")).rows;
 
   test("wählen legt das Profil an, ändern behält die Kennung", async () => {
-    await db.exec("truncate profiles, friendships, groups, group_members, challenges, challenge_people");
+    await db.exec("truncate profiles, friendships, groups, group_members, challenges, challenge_people, shared_items");
     await as(PERSON_A, "lea_1");
     const [first] = (await everything("profiles")) as Row[];
     expect(first).toMatchObject({ person_id: PERSON_A, username: "lea_1" });
@@ -1711,6 +1762,8 @@ describe("Konto löschen", () => {
     // B hat sie gestartet, beide machen mit.
     await db.query("insert into public.challenges (id, group_id, kind, metric, start_day, days, goal, created_by) values ($1, $2, 'race', 'steps', current_date, 7, 70000, $3)", [CHALLENGE, GROUP, PERSON_B]);
     await db.query("insert into public.challenge_people (challenge_id, group_id, person_id) values ($1, $2, $3), ($1, $2, $4)", [CHALLENGE, GROUP, PERSON_A, PERSON_B]);
+    // Beide teilen etwas.
+    for (const [person, id] of [[PERSON_A, ITEM], [PERSON_B, CHALLENGE]] as const) await db.query(...insertSql("shared_items", { ...SHARED.shared_items!.row(person), id }));
   });
 
   test("danach ist die Person in keiner Tabelle mehr zu finden, und bei den anderen fehlt nichts", async () => {
@@ -1866,6 +1919,7 @@ describe("Konto löschen", () => {
       my_challenges: ["", []],
       my_circle: ["", { profile: null, friends: [], incoming: [], outgoing: [], groups: [], invitations: [] }],
       my_habits: ["", []],
+      my_shared_items: ["", []],
       picture_of: [`'${picture}'`, null],
       remove_friend: [`'${id}'`, null],
       remove_member: [`'${GROUP}', '${id}'`, false],
@@ -1877,6 +1931,9 @@ describe("Konto löschen", () => {
       search_people: ["'per'", []],
       set_picture: [`'${ALONE}', 'neu'`, false],
       set_username: ["'neu'", "23502"], // abgelehnt, weil die Person fehlt
+      share_item: [`'${ALONE}', '${GROUP}', 'plan', '${ITEM}'`, "gone"],
+      take_shared_item: [`'${ITEM}'`, "gone"],
+      withdraw_shared_item: [`'${ITEM}'`, false],
     };
 
     test("jede Funktion für Angemeldete steht in der Liste", async () => {
