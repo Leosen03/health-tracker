@@ -3,19 +3,21 @@ import { cache } from "react";
 import { type Period, localDay } from "../diagramme/zeitraum";
 import { getGoals } from "../ernaehrung/protokoll-daten";
 import { type DayValue, shiftDay } from "../heute/rechnen";
-import { getValues } from "../heute/werte";
+import { getValues, getValuesSince } from "../heute/werte";
+import type { RoutePoint } from "../import/strecken";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
 import { type Own, readOwn } from "./eigene";
 import type { Workout } from "./eingabe";
-import { getValuesSince } from "../heute/werte";
 import { type LoadWeek, firstDay, firstValue, loadWeeks } from "./belastung";
 import { type Progress, cutOff, progressOf, shift, since } from "./fortschritt";
 import type { Body } from "./kalorien";
+import { lineOf } from "./linie";
 import { type Plan, type PlanDay, NAME, parseItem } from "./plaene";
 import { type PlanItem, RUN } from "./programme";
 import { type RecordOf, recordsOf } from "./rekorde";
+import type { Drawn } from "./strecke";
 import { type Kind, type Stored, rangeOf, totalsOf } from "./summen";
 import type { TrainingGoals } from "./tagesziele";
 
@@ -65,6 +67,37 @@ export const getWorkouts = cache(async (kind?: Kind): Promise<Workout[] | null> 
     return null;
   }
 });
+
+/** So viele Strecken zeigt die Übersicht: eine groß, der Rest darunter. */
+const SHOWN = 5;
+/** Die neuesten Strecken, schon als Linie. Aufs Handy gehen so keine einzelnen Punkte. Bei einer Störung fehlen nur sie. */
+export const getRoutes = async (runs: Workout[] | null): Promise<Drawn[]> => (runs?.length && await orNull("Laufstrecken", async (): Promise<Drawn[]> => {
+  const supabase = await getAuthClient();
+  const have = await answerInTime(Promise.resolve(supabase.from("workout_routes").select("workout_id").in("workout_id", runs.map(({ id }) => id))));
+  if (have.error) throw have.error;
+  const known = new Set(have.data.map(({ workout_id }) => workout_id));
+  const newest = runs.filter(({ id }) => known.has(id)).slice(0, SHOWN);
+  if (!newest.length) return [];
+  const { data, error } = await answerInTime(Promise.resolve(supabase.from("workout_routes").select("workout_id, points").in("workout_id", newest.map(({ id }) => id))));
+  if (error) throw error;
+  return newest.flatMap(({ id, startedAt, timeZone }, index) => {
+    const points = data.find(({ workout_id }) => workout_id === id)?.points as RoutePoint[] | undefined;
+    if (!points) return [];
+    const [, , meters, seconds] = points.at(-1)!;
+    return [{ id, startedAt, timeZone, meters, seconds, line: index ? lineOf(points, 165, 128, 22) : lineOf(points, 313, 200, 20) }];
+  });
+})) || [];
+
+/** Die Strecke eines Laufs. `undefined` heißt: Er hat keine, oder sie lässt sich gerade nicht laden. */
+export async function getRoute(id: string): Promise<{ climb: number | null; points: RoutePoint[] } | undefined> {
+  const found = await orNull("Laufstrecke", async () => {
+    const supabase = await getAuthClient();
+    const { data, error } = await answerInTime(Promise.resolve(supabase.from("workout_routes").select("climb, points").eq("workout_id", id)));
+    if (error) throw error;
+    return data as { climb: number | null; points: RoutePoint[] }[];
+  });
+  return found?.[0];
+}
 
 /** Ein einzelnes Training, egal wie alt. Eine leere Liste heißt: Das gibt es nicht, oder es gehört jemand anderem. */
 export const getWorkout = (id: string) => orNull("Training", async (): Promise<Workout[]> => {

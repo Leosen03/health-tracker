@@ -81,7 +81,7 @@ export function History({ kind, outbox, workouts, children }: { kind: Kind; outb
 }
 
 /** Ein gespeichertes Training mit jedem Satz. */
-export function WorkoutView({ workout }: { workout: Workout }) {
+export function WorkoutView({ workout, children }: { workout: Workout; /** Ein Lauf mit Strecke zeigt sie statt der Zusammenfassung. */ children?: ReactNode }) {
   const nameOf = useNames();
   const router = useRouter();
   const [problem, setProblem] = useState<string>();
@@ -98,7 +98,7 @@ export function WorkoutView({ workout }: { workout: Workout }) {
   const groups = [...Map.groupBy(workout.sets, ({ exercise }) => exercise)];
   return (
     <>
-      <Section title={dayText(workout)} footnote={[workout.kcal !== null && "Kalorien geschätzt.", run && "Falsch eingetragen? Lösch den Lauf und trag ihn neu ein."].filter(Boolean).join(" ")}><Card><p>{facts(workout)}</p></Card></Section>
+      {children ?? <Section title={dayText(workout)} footnote={[workout.kcal !== null && "Kalorien geschätzt.", run && "Falsch eingetragen? Lösch den Lauf und trag ihn neu ein."].filter(Boolean).join(" ")}><Card><p>{facts(workout)}</p></Card></Section>}
       {!run && <Section title="Sätze">
         <List label="Sätze">
           {groups.map(([key, sets]) => <Row key={key} name={nameOf(key)} detail={sets.map((set) => `${setText(set)}${set.side ? ` ${set.side}` : ""}`).join("\n")} />)}
