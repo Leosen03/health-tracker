@@ -41,7 +41,7 @@ test("mit Garmin spricht die App nicht mehr vom Kurzbefehl, beim anderen Konto s
 
   await gotoAfterMove(page, "/trends/schlaf");
   await expect(page.getByRole("heading", { name: "Noch keine Nacht" })).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("sobald Garmin verbunden ist");
+  await expect(page.getByRole("main")).toContainText("sobald Garmin ihn liefert");
   await expect(page.getByRole("main")).not.toContainText("Kurzbefehl");
 
   await page.goto("/trends/herz");

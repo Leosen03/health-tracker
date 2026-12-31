@@ -15,11 +15,11 @@ export const setBroken = (request: APIRequestContext, email: string, broken: boo
  * WebKit meldet Playwright jeden solchen Wechsel doppelt. Kommt die zweite Meldung spät, bricht Playwright den Aufruf ab, obwohl die App nichts mehr tut.
  * Noch einmal geht es nur, wenn die Störung die schon offene Adresse nennt. Leitet die App wirklich woandershin, bleibt es ein Fehler.
  */
-export async function gotoAfterMove(page: Page, path: string) {
+export async function gotoAfterMove(page: Page, path: string, options?: Parameters<Page["goto"]>[1]) {
   const shown = page.url();
-  return page.goto(path).catch((error: Error) => {
+  return page.goto(path, options).catch((error: Error) => {
     if (!error.message.includes(`is interrupted by another navigation to "${shown}"`)) throw error;
-    return page.goto(path);
+    return page.goto(path, options);
   });
 }
 
