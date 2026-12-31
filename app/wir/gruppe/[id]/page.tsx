@@ -13,6 +13,8 @@ import { RefreshOnReturn } from "../../../../heute/aktualisieren";
 import { TIME_ZONE } from "../../../../herz/uebersicht";
 import { requirePerson } from "../../../../konto/sitzung";
 import { isId } from "../../../../tagebuch/eintrag";
+import { SharedPreview } from "../../../../teilen/ansicht";
+import { getShared } from "../../../../teilen/daten";
 import { ButtonLink, Empty, Page, Section } from "../../../../ui/bausteine";
 
 export const metadata: Metadata = { title: "Gruppe – Health Tracker" };
@@ -22,7 +24,7 @@ const back = { href: "/wir", name: "Wir" };
 export default async function GroupPage({ params }: PageProps<"/wir/gruppe/[id]">) {
   await requirePerson();
   const { id } = await params;
-  const [{ profile, friends, groups }, values, challenges] = await Promise.all([getCircle(), isId(id) ? getGroupValues(id) : null, getChallenges()]);
+  const [{ profile, friends, groups }, values, challenges, shared] = await Promise.all([getCircle(), isId(id) ? getGroupValues(id) : null, getChallenges(), getShared()]);
   const today = localDay(new Date(), TIME_ZONE);
   const group = groups.find((one) => one.id === id);
   // Für beide Fälle dieselbe Seite: Ob es die Gruppe gibt, geht Außenstehende nichts an.
@@ -43,6 +45,7 @@ export default async function GroupPage({ params }: PageProps<"/wir/gruppe/[id]"
         <Section title="Vergleich"><Empty icon="swap" title="Noch niemand zum Vergleichen">Sobald jemand deine Einladung annimmt, stehen eure Werte hier nebeneinander.</Empty></Section>
       )}
       <Section title="Challenges"><ChallengeRows challenges={challenges === "unreachable" ? challenges : challenges.filter((one) => one.group === id)} today={today} group={id} /></Section>
+      <Section title="Pläne und Rezepte"><SharedPreview shared={shared} group={id} /></Section>
       <GroupPeople group={group} friends={friends} me={profile.id}>
         <Section title="Das teilt ihr" footnote="Jedes Mitglied teilt genau diese Werte, auch später Dazugekommene sehen sie. Für andere Messwerte erstellst du eine neue Gruppe.">
           <MetricList label="Geteilte Messwerte" metrics={group.metrics} />

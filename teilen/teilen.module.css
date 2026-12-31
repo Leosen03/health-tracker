@@ -1,0 +1,619 @@
+/* Bilder: dieselben dunklen Bühnen wie bei Training und Ernährung, in Hell und Dunkel gleich. */
+.art {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: radial-gradient(90% 60% at 50% 42%, #2b2140, transparent), linear-gradient(#0f0c18, #15111f);
+}
+
+.art > * {
+  position: absolute;
+  inset: 8px 0;
+  width: 100%;
+  height: calc(100% - 16px);
+}
+
+.art[data-kind="recipe"] {
+  --protein: #ff5c78;
+  --fat: #ffd433;
+  --carbs: #ff8a1a;
+
+  background: linear-gradient(#10414f, #0a2a36 58%, #071f29);
+}
+
+.art[data-kind="recipe"] > div {
+  inset: 0;
+  height: 100%;
+  margin: 0;
+}
+
+.art[data-kind="recipe"] > span {
+  inset: 0;
+  width: auto;
+  height: 81%;
+  margin: auto;
+  aspect-ratio: 1;
+}
+
+/* Übersicht */
+.gallery,
+.preview,
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.gallery {
+  margin-top: 18px;
+}
+
+.covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.75rem, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cover {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.cover .art {
+  height: 142px;
+}
+
+.cover:active {
+  background: var(--fill);
+}
+
+.cover:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.text {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+}
+
+.text strong {
+  font-weight: 600;
+}
+
+.text > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.detail,
+.by {
+  color: var(--label-2);
+  font-size: 0.875rem;
+}
+
+.by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.by > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.by > span:first-child,
+.hero p > span:first-child {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.6875rem;
+}
+
+.by em {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.filter {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filter legend,
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.filter > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--line);
+}
+
+.filter label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 11px;
+  font-size: 0.9375rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.filter input,
+.what input,
+.whom input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  color: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.filter label:has(:checked) {
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .filter label:has(:checked) {
+    background: #5a5a60;
+  }
+}
+
+.filter label:has(:focus-visible),
+.what label:has(:focus-visible),
+.whom label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Eine geteilte Kopie. Ihr Name steht im Bild, die Überschrift der Seite bleibt für Screenreader. */
+main:has(> .hero) > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 30px;
+  color: #ffffff;
+}
+
+.hero .art {
+  padding-bottom: 0;
+  height: 330px;
+}
+
+.hero .art > * {
+  inset: 14px 0 auto;
+  height: 236px;
+}
+
+.hero .art[data-kind="recipe"] > * {
+  inset: 0 0 auto;
+  height: 268px;
+}
+
+.hero > div {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 28px 20px 16px;
+  background: linear-gradient(transparent, rgba(8, 10, 18, 0.72) 45%);
+}
+
+.hero > div > strong {
+  display: block;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.hero p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.facts dt {
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.facts i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #ff5c78;
+}
+
+.facts i[data-part="fat"] {
+  background: #ffd433;
+}
+
+.facts i[data-part="carbohydrates"] {
+  background: #ff8a1a;
+}
+
+.take {
+  display: grid;
+  gap: 10px;
+}
+
+.take > div[role="status"] {
+  margin-top: 16px;
+}
+
+.take a,
+.take button,
+.gallery > div:last-child > a,
+.form button[type="submit"] {
+  flex: 1;
+  min-height: 52px;
+}
+
+.foot {
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.take .foot,
+.facts + .foot,
+.form .foot {
+  padding: 8px 6px 0;
+}
+
+.take .foot {
+  padding-top: 0;
+}
+
+.days {
+  margin: 0;
+  padding: 4px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  list-style: none;
+}
+
+.days > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.days summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.days summary::-webkit-details-marker {
+  display: none;
+}
+
+.days summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.days summary > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.days summary strong {
+  display: block;
+  font-weight: 600;
+}
+
+.days summary strong + span {
+  display: block;
+  overflow: hidden;
+  color: var(--label-2);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Aufgeklappt stehen die Übungen darunter. */
+.days details[open] summary strong + span {
+  display: none;
+}
+
+.days svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--label-2);
+  transition: transform 0.2s var(--ease);
+}
+
+.days details[open] svg {
+  transform: rotate(90deg);
+}
+
+.count {
+  flex: none;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.days details ul {
+  margin: 0;
+  padding: 0 0 10px;
+  list-style: none;
+}
+
+.days details li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 7px 0;
+  font-size: 0.9375rem;
+}
+
+.days details li > span + span {
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Etwas teilen */
+.form {
+  margin-top: 22px;
+}
+
+.form > fieldset {
+  display: grid;
+  gap: 24px;
+}
+
+.what,
+.whom {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.what legend,
+.whom legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+
+/* Die Reihe läuft bis zum Bildschirmrand. Oben und unten braucht der Rahmen der Auswahl Platz. */
+.what > div {
+  display: flex;
+  gap: 12px;
+  margin: -6px calc(-1 * var(--gutter));
+  padding: 6px var(--gutter);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: var(--gutter);
+  scrollbar-width: none;
+}
+
+.what label {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 9.125rem;
+  overflow: hidden;
+  padding-bottom: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+
+.what .art {
+  height: 128px;
+  margin-bottom: 8px;
+}
+
+.what strong,
+.what small {
+  padding: 0 12px;
+}
+
+.what strong,
+.whom strong {
+  font-weight: 600;
+}
+
+.what small,
+.whom small {
+  display: block;
+  color: var(--label-2);
+  font-size: 0.875rem;
+}
+
+.what label:has(:checked) {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.whom > div {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.whom label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.whom label + label::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.whom label:has(:focus-visible) {
+  outline-offset: -3px;
+}
+
+.whom label > span:nth-child(3) {
+  flex: 1;
+  min-width: 0;
+}
+
+.whom strong {
+  display: block;
+}
+
+.faces {
+  display: flex;
+  flex: none;
+  min-width: 44px;
+}
+
+.faces > span {
+  width: 32px;
+  height: 32px;
+  box-shadow: 0 0 0 2px var(--surface);
+  font-size: 0.75rem;
+}
+
+.faces > span + span {
+  margin-left: -9px;
+}
+
+.faces > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--label-2);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--control-border);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.mark svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.whom label:has(:checked) .mark {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.note {
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.9375rem;
+}
+
+@media (forced-colors: active) {
+  .filter label:has(:checked),
+  .what label:has(:checked),
+  .whom label:has(:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .days svg {
+    transition: none;
+  }
+}

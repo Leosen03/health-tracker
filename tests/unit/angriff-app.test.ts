@@ -9,10 +9,11 @@ import { createDatabase, restAs } from "../support/supabase";
 const [A, B, C, D, E] = ["a", "b", "c", "d", "e"].map((end) => `00000000-0000-4000-8000-00000000000${end}`) as [string, string, string, string, string];
 const id = (number: number) => `10000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const profile = (person: string) => `20000000-0000-4000-8000-${person.slice(-12)}`;
-const [ENTRY, FIELD, HABIT, FOOD, LOG, WORKOUT, PLAN, RECIPE, ITEM, SHOPPING, PHOTO, PICTURE, GROUP, RECIPE_LOG, NEW, CHALLENGE] = [id(1), id(2), id(3), id(4), id(5), id(6), id(7), id(8), id(9), id(10), id(11), id(12), id(13), id(14), id(15), id(16)] as const;
+const [ENTRY, FIELD, HABIT, FOOD, LOG, WORKOUT, PLAN, RECIPE, ITEM, SHOPPING, PHOTO, PICTURE, GROUP, RECIPE_LOG, NEW, CHALLENGE, ITEM_SHARED] = [id(1), id(2), id(3), id(4), id(5), id(6), id(7), id(8), id(9), id(10), id(11), id(12), id(13), id(14), id(15), id(16), id(17)] as const;
 const EXERCISE = `eigen-${id(20)}-dr-lm-n`;
 const SECRET = "Geheimnis von A";
 const GROUP_NAME = "Geheime Gruppe";
+const SHARED_NAME = "Geteilter Plan von A";
 const CODE = "2001234567893";
 const DEVICE = "https://web.push.apple.com/geraet-von-a";
 const [SEND_HASH, READ_HASH, INVITE_HASH] = ["a", "b", "c"].map((sign) => sign.repeat(64)) as [string, string, string];
@@ -51,6 +52,7 @@ const TABLES: Record<string, object | object[]> = {
   // Nur A macht mit.
   challenges: { id: CHALLENGE, group_id: GROUP, kind: "race", metric: "steps", start_day: TODAY, days: 7, goal: 70_000, created_by: A },
   challenge_people: { challenge_id: CHALLENGE, group_id: GROUP, person_id: A },
+  shared_items: { id: ITEM_SHARED, group_id: GROUP, person_id: A, kind: "plan", source: PLAN, name: SHARED_NAME, content: { days: [{ name: "Tag 1", items: [{ exercise: "bankdruecken", sets: 3, from: 8, to: 12, rest: 90 }] }], names: {} } },
   daily_metrics: { person_id: A, day: TODAY, metric: "resting_hr", source: "apple", value: 47.125, time_zone: ZONE },
   sleep_segments: { person_id: A, start_at: `${TODAY}T00:00:00Z`, end_at: `${TODAY}T02:00:00Z`, phase: "deep", source: "apple", time_zone: ZONE },
   sync_runs: { person_id: A, accepted_count: 4, rejected_count: 0 },
@@ -144,6 +146,11 @@ const ATTACKS: Record<string, Record<string, Attack | string>> = {
     startChallenge: { args: [CHALLENGE, { group: GROUP, kind: "race", metric: "steps", days: 7, goal: 1 }], harmless: true },
     joinChallenge: { args: [CHALLENGE, false, "steps"] },
     deleteChallenge: { args: [CHALLENGE] },
+  },
+  "teilen/aktionen.ts": {
+    shareItem: { args: [NEW, GROUP, "plan", PLAN] },
+    takeItem: { args: [ITEM_SHARED] },
+    withdrawItem: { args: [ITEM_SHARED] },
   },
   "ernaehrung/aktionen.ts": {
     lookUp: { args: [CODE] },
@@ -388,6 +395,25 @@ test("das Profilbild sehen Freunde, Fremde und Abgemeldete nicht", async () => {
   };
   for (const person of [A, B, C, E]) expect(await seenBy(person), person).toContain(SECRET);
   for (const person of [D, ""]) expect(await seenBy(person), person || "abgemeldet").not.toContain(SECRET);
+});
+
+test("Geteiltes sehen und übernehmen nur Beigetretene, und nach dem Austritt ist Schluss", async () => {
+  const { getShared } = await load("teilen/daten.ts");
+  const { takeItem } = await load("teilen/aktionen.ts");
+  const copies = async (person: string) => (await state.db.query("select from public.training_plans where person_id = $1", [person])).rows.length;
+  for (const person of [C, D, E, ""]) {
+    state.person = person;
+    expect(await answerOf(getShared!), person).not.toContain(SHARED_NAME);
+    await answerOf(() => takeItem!(ITEM_SHARED));
+    if (person) expect(await copies(person), person).toBe(0);
+  }
+  state.person = B;
+  expect(await answerOf(getShared!)).toContain(SHARED_NAME);
+  expect(await takeItem!(ITEM_SHARED)).toHaveProperty("said");
+  expect(await copies(B)).toBe(1);
+  await answerOf(async () => (await load("freunde/gruppen-aktionen.ts")).leaveGroup!(GROUP));
+  expect(await answerOf(getShared!)).not.toContain(SHARED_NAME);
+  expect(await copies(B)).toBe(1); // Die eigene Kopie bleibt.
 });
 
 test("Werte der Gruppe sehen nur Beigetretene, und nur vereinbarte", async () => {

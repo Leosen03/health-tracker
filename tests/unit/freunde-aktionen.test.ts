@@ -59,7 +59,7 @@ afterAll(() => {
   return state.db.close();
 });
 beforeEach(async () => {
-  await state.db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people");
+  await state.db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items");
   state.person = PERSON_A;
   state.broken = false;
   logged.length = 0;

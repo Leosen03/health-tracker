@@ -40,10 +40,10 @@ export const TABLES = [
 ];
 /**
  * Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet.
- * Auch Freundschaften schließt und Gruppen gründet jeder neu, sonst machte das Zurückspielen ein Entfernen oder einen Austritt rückgängig. Challenges gehören zu ihrer Gruppe.
+ * Auch Freundschaften schließt und Gruppen gründet jeder neu, sonst machte das Zurückspielen ein Entfernen oder einen Austritt rückgängig. Challenges und geteilte Kopien gehören zu ihrer Gruppe.
  * Einladungscodes erstellt ebenfalls jeder neu, sonst gälte ein inzwischen benutzter oder zurückgezogener danach wieder.
  */
-export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members", "challenges", "challenge_people", "invite_codes"];
+export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members", "challenges", "challenge_people", "shared_items", "invite_codes"];
 
 /**
  * Nach so vielen Tagen löscht die nächste gelungene Sicherung eine alte. Gelöschte Konten sollen nach spätestens 30 Tagen auch hier weg sein,

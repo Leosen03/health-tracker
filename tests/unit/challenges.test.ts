@@ -36,7 +36,7 @@ afterAll(async () => {
   vi.useRealTimers();
 });
 beforeEach(async () => {
-  await db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.daily_metrics, public.workouts");
+  await db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items, public.daily_metrics, public.workouts");
   for (const who of [A, B, C, D]) await db.query("insert into public.profiles (person_id, id, username) values ($1, $2, $3)", [who, who.replace("4000", "4001"), who.at(-1)!.repeat(3)]);
   await db.query("insert into public.groups (id, name, metrics) values ($1, 'Lauftreff', '{steps,sleep_minutes,gym}')", [GROUP]);
   // A leitet, B ist dabei, C nur eingeladen, D steht draußen.

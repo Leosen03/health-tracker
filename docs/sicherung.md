@@ -41,7 +41,7 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
 
 1. `health-test` leeren. **Vorher oben links prüfen, dass wirklich `health-test` ausgewählt ist:**
 
-   `truncate public.daily_metrics, public.sync_runs, public.sleep_segments, public.entries, public.entry_fields, public.weight_profile, public.weight_entries, public.weight_photos, public.settings, public.habits, public.habit_checks, public.foods, public.food_log, public.workouts, public.training_plans, public.training_goals, public.training_exercises, public.nutrition_goals, public.recipes, public.recipe_items, public.shopping_items, public.health_values, public.health_requests, public.reminders, public.push_devices, public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.consents, public.invite_codes;`
+   `truncate public.daily_metrics, public.sync_runs, public.sleep_segments, public.entries, public.entry_fields, public.weight_profile, public.weight_entries, public.weight_photos, public.settings, public.habits, public.habit_checks, public.foods, public.food_log, public.workouts, public.training_plans, public.training_goals, public.training_exercises, public.nutrition_goals, public.recipes, public.recipe_items, public.shopping_items, public.health_values, public.health_requests, public.reminders, public.push_devices, public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items, public.consents, public.invite_codes;`
 2. Zurückspielen, mit Adresse und Secret Key von `health-test`:
 
    ```powershell
@@ -54,7 +54,7 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
 
 ## Im Ernstfall
 
-- **Einzelne Werte in `health-echt` fehlen:** wie oben zurückspielen, mit `-Ergaenzen` und den Angaben von `health-echt`. Vorhandene Werte bleiben unverändert. Achtung: Absichtlich gelöschte Werte kommen dabei zurück. Freundschaften, Gruppen und Challenges stehen nicht in der Sicherung, die stellt jeder selbst wieder her. Endet es mit `profiles: … nicht zurückgespielt`, hat inzwischen jemand anderes einen der Benutzernamen gewählt. Alles Übrige ist dann schon zurück, auch die anderen Profile, und die Person wählt in der App einen neuen Namen und ein neues Bild.
+- **Einzelne Werte in `health-echt` fehlen:** wie oben zurückspielen, mit `-Ergaenzen` und den Angaben von `health-echt`. Vorhandene Werte bleiben unverändert. Achtung: Absichtlich gelöschte Werte kommen dabei zurück. Freundschaften, Gruppen, Challenges und geteilte Kopien stehen nicht in der Sicherung, die stellt jeder selbst wieder her. Endet es mit `profiles: … nicht zurückgespielt`, hat inzwischen jemand anderes einen der Benutzernamen gewählt. Alles Übrige ist dann schon zurück, auch die anderen Profile, und die Person wählt in der App einen neuen Namen und ein neues Bild.
 - **Das ganze Projekt ist weg.** Die Reihenfolge ist wichtig, sonst mischen sich alte und neue Werte:
   1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6 bis 22, danach 23 bis 31 der Reihe nach. 26 bis 28 nur, wenn Freunde und Gruppen online sind, nach Schritt 11 zusätzlich `supabase/migrations/20261229000000_gewicht.sql`), aber den Server noch nicht verbinden.
   2. Konten anlegen ([anmeldung-einrichten.md](anmeldung-einrichten.md), Schritte 1 und 2).

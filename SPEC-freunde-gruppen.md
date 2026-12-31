@@ -125,7 +125,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 - **Mitteilungen für Anfragen:** vorerst reicht der Punkt am Symbol.
 - **Gewichte und Bestleistungen im Gym vergleichen:** erst einmal nur die Besuche.
 - **Garmin für andere Nutzer:** der geplante Zugang ist nur für die eigenen Daten gedacht ([Garmin, gelesen am 27.12.2026](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)). Andere tragen von Hand ein oder nutzen Apple Health.
-- **Challenges, geteilte Pläne und Rezepte:** bleiben die Aufgaben 6.4 und 6.5, künftig in Gruppen.
+- **Challenges, geteilte Pläne und Rezepte:** gebaut in 6.4 und 6.5, beides in Gruppen. Geteilt wird eine Kopie. Wer sie übernimmt, behält sie auch nach dem Zurückziehen.
 
 ## Offen
 
