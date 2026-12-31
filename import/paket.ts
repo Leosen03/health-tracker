@@ -3,13 +3,14 @@ import type { Found, ImportValue } from "./rechnen";
 import type { Route } from "./strecken";
 import type { HealthDay } from "./stunden";
 
-/** Werte je Anfrage. Die Firewall erlaubt 30 Anfragen in 10 Minuten, zehn Jahre brauchen so etwa acht. */
-export const PACKET = 2_000;
+/** Werte je Anfrage. Die Firewall erlaubt 30 Anfragen in 10 Minuten, zehn Jahre brauchen so drei. */
+export const PACKET = 5_000;
 /** Phasen je Anfrage. Der Vertrag erlaubt 5.000, eine Nacht hat 30 bis 60. */
 export const NIGHT_PACKET = 4_500;
 
-/** Zeilen je Anfrage bei den übrigen Messwerten. Eine Zeile ist eine Stunde oder ein ganzer Tag, das Paket bleibt so unter einem Megabyte. */
-export const HEALTH_PACKET = 8_000;
+/** Zeilen je Anfrage bei den übrigen Messwerten, eine Zeile ist eine Stunde oder ein ganzer Tag. Dazu höchstens so viele Zeichen, denn die Adresse nimmt eine Million. */
+export const HEALTH_PACKET = 20_000;
+const HEALTH_LENGTH = 900_000;
 
 export type Packet = { values: ImportValue[] } | { health: HealthDay[] } | { segments: SleepSegment[] } | { routes: Route[] };
 const rowsOf = (days: HealthDay[]) => days.reduce((sum, { hours }) => sum + hours.length, 0);
@@ -31,14 +32,16 @@ export function packetsOf({ values, nights, routes, health }: Pick<Found, "value
     segments = [...segments, ...night.segments];
   }
   if (segments.length) packets.push({ segments });
-  let [days, rows]: [HealthDay[], number] = [[], 0];
+  let [days, rows, length]: [HealthDay[], number, number] = [[], 0, 0];
   for (const day of health) {
-    if (rows + day.hours.length > HEALTH_PACKET) {
+    const size = JSON.stringify(day).length + 1;
+    if (rows + day.hours.length > HEALTH_PACKET || length + size > HEALTH_LENGTH) {
       packets.push({ health: days });
-      [days, rows] = [[], 0];
+      [days, rows, length] = [[], 0, 0];
     }
     days.push(day);
     rows += day.hours.length;
+    length += size;
   }
   if (days.length) packets.push({ health: days });
   // Läufe eines Tages bleiben zusammen, sonst bekäme ein eingetragener Lauf die Strecke eines anderen vom selben Tag.

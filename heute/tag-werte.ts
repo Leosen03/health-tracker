@@ -19,12 +19,16 @@ export async function getSpan(): Promise<{ first: string; last: string } | null>
   return first && last ? { first, last } : null;
 }
 
-/** Die Stunden eines Tages für den Ring und die Tageswerte der Wochen davor. */
-export async function getDay(day: string): Promise<{ hours: StoredHour[]; days: StoredHour[] }> {
+/** Der Puls je Stunde der letzten Wochen: 696 Zeilen je Quelle, Supabase gibt höchstens 1000 auf einmal heraus. */
+const PULSE_PAGES = [0, 1000, 2000];
+
+/** Die Stunden eines Tages für den Ring, dazu die Tageswerte und der Puls der Wochen davor. */
+export async function getDay(day: string): Promise<{ hours: StoredHour[]; days: StoredHour[]; pulse: StoredHour[] }> {
   const supabase = await getAuthClient();
-  const [hours, days] = await Promise.all([
+  const [hours, days, ...pulse] = await Promise.all([
     answerInTime(Promise.resolve(supabase.from("health_values").select(COLUMNS).eq("day", day).lte("hour", 23).in("metric", ["heart_rate", "active_kcal", "distance_km"]))),
     answerInTime(Promise.resolve(supabase.from("health_values").select(COLUMNS).eq("hour", 24).gte("day", shiftDay(day, -HISTORY)).lte("day", day).order("day", { ascending: false }).limit(1000))),
+    ...PULSE_PAGES.map((from) => answerInTime(Promise.resolve(supabase.from("health_values").select(COLUMNS).eq("metric", "heart_rate").lte("hour", 23).gte("day", shiftDay(day, -HISTORY)).lte("day", day).order("day").order("hour").order("source").range(from, from + 999)))),
   ]);
-  return { hours: onePerDay(check(hours) as StoredHour[]), days: onePerDay(check(days) as StoredHour[]) };
+  return { hours: onePerDay(check(hours) as StoredHour[]), days: onePerDay(check(days) as StoredHour[]), pulse: onePerDay(pulse.flatMap((page) => check(page) as StoredHour[])) };
 }

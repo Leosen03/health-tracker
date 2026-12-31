@@ -11,11 +11,11 @@ const value: ImportValue = { day: "2026-01-15", metric: "steps", value: 1 };
 
 test("erst die Tageswerte, dann die Nächte, und keine Nacht wird geteilt", () => {
   const nights = Array.from({ length: 300 }, (_, index) => night(index, 37));
-  const packets = packetsOf({ values: Array(2_001).fill(value), nights, routes: [], health: [] });
-  expect(packets.map(sizeOf)).toEqual([2_000, 1, 4_477, 4_477, 2_146]);
+  const packets = packetsOf({ values: Array(5_001).fill(value), nights, routes: [], health: [] });
+  expect(packets.map(sizeOf)).toEqual([5_000, 1, 4_477, 4_477, 2_146]);
   const starts = packets.flatMap((packet) => ("segments" in packet ? [new Set(packet.segments.map(({ start }) => start))] : []));
   expect(starts.reduce((sum, { size }) => sum + size, 0)).toBe(300);
-  expect(Math.max(...packets.map(sizeOf))).toBeLessThanOrEqual(NIGHT_PACKET);
+  expect(Math.max(...packets.slice(2).map(sizeOf))).toBeLessThanOrEqual(NIGHT_PACKET);
 });
 
 test("ohne Nächte oder ohne Werte entsteht kein leeres Paket", () => {
@@ -35,8 +35,8 @@ test("die weiteren Messwerte: kein Tag wird geteilt, und auch das größte Paket
   const long: Hour = [23, 86_400, 12_345_678.123, 123.456, 1234.567];
   const single = Array.from({ length: HEALTH_PACKET + 1 }, (): HealthDay => ({ metric: "walking_heart_rate", day: "2020-01-01", hours: [long] }));
   const packets = packetsOf({ values: [], nights: [], routes: [], health: single });
-  expect(packets.map(sizeOf)).toEqual([HEALTH_PACKET, 1]);
-  expect(JSON.stringify({ person: crypto.randomUUID(), ...packets[0] }).length).toBeLessThan(1_000_000);
-  const hourly = Array.from({ length: 700 }, (): HealthDay => ({ metric: "heart_rate", day: "2026-01-01", hours: Array(24).fill(long) }));
-  expect(packetsOf({ values: [], nights: [], routes: [], health: hourly }).map(sizeOf)).toEqual([333 * 24, 333 * 24, 34 * 24]);
+  expect(packets.reduce((sum, packet) => sum + sizeOf(packet), 0)).toBe(HEALTH_PACKET + 1);
+  for (const packet of packets) expect(JSON.stringify({ person: crypto.randomUUID(), ...packet }).length).toBeLessThan(1_000_000);
+  const hourly = Array.from({ length: 1_000 }, (): HealthDay => ({ metric: "heart_rate", day: "2026-01-01", hours: Array(24).fill([23, 1, 60, 60, 60]) }));
+  expect(packetsOf({ values: [], nights: [], routes: [], health: hourly }).map(sizeOf)).toEqual([833 * 24, 167 * 24]);
 });

@@ -99,12 +99,10 @@ test("blättern, springen und ein Tag ohne Stunden", async ({ page, request }) =
   await load(page, request, await signIn(page), values(3));
   await page.goto("/trends/tag");
   await page.getByRole("link", { name: "Voriger Tag" }).click();
-  await expect(day(page, title(shift(DAY, -1)))).toContainText("nur Werte für den ganzen Tag");
+  await expect(day(page, title(shift(DAY, -1)))).toContainText("je Stunde fehlen");
   await expect(slider(page)).toHaveCount(0);
   await page.getByRole("link", { name: "Nächster Tag" }).click();
   await expect(day(page)).toBeVisible();
-  await page.getByRole("link", { name: "Nächster Tag" }).click();
-  await expect(day(page, title(TODAY))).toContainText("nichts geschickt");
   await expect(page.getByRole("link", { name: "Nächster Tag" })).toHaveAttribute("aria-disabled", "true");
   await page.getByLabel("Datum").fill(shift(DAY, -3));
   await page.getByRole("button", { name: "Anzeigen" }).click();
@@ -155,7 +153,10 @@ test("vom Export bis zum Ring: Der Import bringt den Tag mit, zweimal laden änd
   await expect(day(page)).toBeVisible();
   await expect(slider(page)).toHaveAttribute("aria-valuetext", "Ganzer Tag: Puls im Schnitt 68, von 60 bis 80, 40 Kilokalorien");
   await page.goto(`/trends/tag?tag=${shift(DAY, -500)}`);
-  await expect(tile(page, "Puls im Schnitt")).toContainText("77");
+  await expect(day(page, title(shift(DAY, -500)))).toContainText("je Stunde fehlen");
+  await expect(day(page, title(shift(DAY, -500))).locator("dl div").filter({ hasText: "Höchster" })).toContainText("77");
+  await page.goto(`/trends/tag?tag=${shift(DAY, -400)}`);
+  await expect(day(page, title(shift(DAY, -400)))).toContainText("nichts geschickt");
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

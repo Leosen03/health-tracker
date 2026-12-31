@@ -90,7 +90,7 @@ test("speichert unmögliche Werte nicht, zählt sie aber", async () => {
 });
 
 test("lehnt Falsches ganz ab", async () => {
-  const wrong = [[], "text", null, [steps(8000), { day: "2026-02-31", metric: "steps", value: 5 }], [{ day: "2026-01-15", metric: "puls", value: 5 }], [{ ...steps(5), person_id: PERSON_B }], Array(2001).fill(steps(1))];
+  const wrong = [[], "text", null, [steps(8000), { day: "2026-02-31", metric: "steps", value: 5 }], [{ day: "2026-01-15", metric: "puls", value: 5 }], [{ ...steps(5), person_id: PERSON_B }], Array(5001).fill(steps(1))];
   for (const values of wrong) expect((await send({ person: PERSON_A, values })).status, JSON.stringify(values)?.slice(0, 60)).toBe(422);
   for (const body of ["kein json", "null", "[]"]) expect((await send(body)).status, body).toBeGreaterThanOrEqual(400);
   expect((await send({ person: PERSON_A, values: [steps(1)], rest: "x".repeat(1_000_000) })).status).toBe(413);
@@ -188,7 +188,7 @@ test("weitere Messwerte: sieht auch hinter 5000 gespeicherten Tagen nach", async
 
 test("weitere Messwerte: falsche Form, fremdes Konto, Unmögliches und Doppeltes", async () => {
   await db.exec("truncate health_values");
-  for (const health of [[], "x", {}, Array(8_001).fill(heart("2026-01-15")), Array.from({ length: 400 }, (_, index) => heart(new Date(Date.UTC(2020, 0, 1 + index)).toISOString().slice(0, 10), Array.from({ length: 24 }, (_, hour) => [hour, 1, 60, 60, 60])))]) expect((await send({ person: PERSON_A, health })).status).toBe(422);
+  for (const health of [[], "x", {}, Array(20_001).fill(0), Array.from({ length: 834 }, (_, index) => heart(new Date(Date.UTC(2020, 0, 1 + index)).toISOString().slice(0, 10), Array.from({ length: 24 }, (_, hour) => [hour, 1, 60, 60, 60])))]) expect((await send({ person: PERSON_A, health })).status).toBe(422);
   expect((await send({ person: PERSON_B, health: [heart("2026-01-15")] })).status).toBe(409);
   expect((await send({ person: PERSON_A, health: [null, { ...heart("2026-01-15"), metric: "steps" }, heart("2026-02-01")] })).body).toEqual({ saved: 0, refused: 5, present: 0 });
   expect(await healthRows()).toEqual([]);

@@ -40,10 +40,11 @@ export function DayDial({ hours, day }: { hours: DialHour[]; day: Whole }) {
     setChosen(hourAt(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2));
   };
   const said = [
-    now.pulse && `Puls im Schnitt ${whole(now.pulse.average)}, von ${whole(now.pulse.low)} bis ${whole(now.pulse.high)}`,
+    now.pulse && `Puls ${now.pulse.average === null ? "" : `im Schnitt ${whole(now.pulse.average)}, `}von ${whole(now.pulse.low)} bis ${whole(now.pulse.high)}`,
     now.kcal !== null && `${whole(now.kcal)} Kilokalorien`,
     now.km !== null && `${distance(now.km)} Kilometer`,
   ].filter(Boolean).join(", ") || "kein Wert";
+  const range = now.pulse?.average === null;
   const facts = [
     ["Tiefster", now.pulse && whole(now.pulse.low)], ["Höchster", now.pulse && whole(now.pulse.high)],
     ["kcal aktiv", now.kcal !== null && whole(now.kcal)], ["km", now.km !== null && distance(now.km)],
@@ -81,8 +82,8 @@ export function DayDial({ hours, day }: { hours: DialHour[]; day: Whole }) {
             return <text key={hour} x={x} y={Number(y) + 4}>{hour}</text>;
           })}
           <text className={styles.when} x={MIDDLE} y="136">{title}</text>
-          <text className={styles.big} x={MIDDLE} y="187">{now.pulse ? whole(now.pulse.average) : "–"}</text>
-          <text className={styles.when} x={MIDDLE} y="208">Puls im Schnitt</text>
+          <text className={styles.big} data-range={range || undefined} x={MIDDLE} y="187">{!now.pulse ? "–" : range ? `${whole(now.pulse.low)}–${whole(now.pulse.high)}` : whole(now.pulse.average!)}</text>
+          <text className={styles.when} x={MIDDLE} y="208">{range ? "Puls" : "Puls im Schnitt"}</text>
         </svg>
         {measured && (
           <>
@@ -93,10 +94,12 @@ export function DayDial({ hours, day }: { hours: DialHour[]; day: Whole }) {
               onPointerCancel={() => { dragging.current = false; }} />
             <input type="range" aria-label="Stunde" min={0} max={24} value={chosen === null ? 0 : chosen + 1} aria-valuetext={`${title}: ${said}`} onChange={({ target }) => setChosen(target.value === "0" ? null : Number(target.value) - 1)} />
             {/* Über dem Ring, damit die Mitte zum Ganzen zurückführt und beim Wischen die Seite rollt. */}
-            <button type="button" className={styles.center} disabled={chosen === null} onClick={() => setChosen(null)} aria-label="Ganzen Tag zeigen" />
+            <button type="button" className={styles.center} aria-disabled={chosen === null || undefined} onClick={() => setChosen(null)} aria-label="Ganzen Tag zeigen" />
           </>
         )}
       </div>
+      {/* Dasselbe wie in der Mitte, aber in Schrift, die mit der Einstellung des Geräts wächst. */}
+      <p className={styles.readout}>{title}{now.pulse && now.pulse.average !== null && `, Puls im Schnitt ${whole(now.pulse.average)}`}</p>
       <dl className={styles.facts}>
         {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || <><span aria-hidden="true">–</span><span className={styles.hidden}>kein Wert</span></>}</dd></div>)}
       </dl>

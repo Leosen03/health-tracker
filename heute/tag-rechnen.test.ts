@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { shiftDay } from "./rechnen";
-import { HISTORY, type StoredHour, dialOf, hourAt, onePerDay, scaleOf, tilesOf } from "./tag-rechnen";
+import { HISTORY, type StoredHour, dialOf, hourAt, onePerDay, pulseByDay, scaleOf, tilesOf } from "./tag-rechnen";
 
 const DAY = "2026-01-31";
 const row = (metric: string, hour: number, total: number, more: Partial<StoredHour> = {}): StoredHour => ({ metric, day: DAY, hour, source: "apple", total, minimum: total, average: total, maximum: total, ...more });
@@ -36,16 +36,23 @@ test("findet die Stunde unter dem Finger, Mitternacht oben und im Uhrzeigersinn"
 const past = (metric: string, count: number, value: (ago: number) => number) => Array.from({ length: count }, (_, index) => row(metric, 24, value(index + 1), { day: shiftDay(DAY, -index - 1) }));
 
 test("Kacheln: üblicher Bereich erst ab 14 Tagen, und der Tag selbst zählt nicht mit", () => {
-  const [thirteen] = tilesOf([row("active_kcal", 24, 9000), ...past("active_kcal", 13, () => 400)], DAY);
+  const [thirteen] = tilesOf([row("active_kcal", 24, 9000), ...past("active_kcal", 13, () => 400)], new Map(), DAY);
   expect(thirteen).toMatchObject({ value: 9000, usual: null, missing: 1, last: null, sum: true });
-  const [enough] = tilesOf([row("active_kcal", 24, 9000), ...past("active_kcal", 20, (ago) => (ago % 2 ? 400 : 500))], DAY);
+  const [enough] = tilesOf([row("active_kcal", 24, 9000), ...past("active_kcal", 20, (ago) => (ago % 2 ? 400 : 500))], new Map(), DAY);
   expect(enough).toMatchObject({ value: 9000, usual: [400, 500], missing: 0 });
   expect(enough!.history).toHaveLength(HISTORY + 1);
   expect(enough!.history.slice(0, 8)).toEqual(Array(8).fill(null));
 });
 
 test("Kacheln: ohne Wert steht der letzte da, und ein Messwert ohne alles fehlt", () => {
-  const tiles = tilesOf([row("vo2max", 24, 88, { day: shiftDay(DAY, -3), average: 44 }), row("vo2max", 24, 40, { day: shiftDay(DAY, -9) }), row("heart_rate", 8, 70)], DAY);
+  const tiles = tilesOf([row("vo2max", 24, 88, { day: shiftDay(DAY, -3), average: 44 }), row("vo2max", 24, 40, { day: shiftDay(DAY, -9) }), row("heart_rate", 24, 126)], new Map(), DAY);
   expect(tiles).toHaveLength(1);
   expect(tiles[0]).toMatchObject({ metric: "vo2max", value: null, last: { day: "2026-01-28", value: 44 } });
+});
+
+test("Puls im Schnitt: Jede Stunde zählt gleich, auch wenn die Uhr beim Training viel öfter misst", () => {
+  const hours = Array.from({ length: 24 }, (_, hour) => (hour === 18 ? row("heart_rate", hour, 150 * 720, { average: 150 }) : row("heart_rate", hour, 65 * 12, { average: 65 })));
+  const pulse = pulseByDay([...hours, row("heart_rate", 24, 9999, { average: 126 })]);
+  expect(pulse.get(DAY)).toBeCloseTo(68.54, 2);
+  expect(tilesOf([row("heart_rate", 24, 9999, { average: 126 })], pulse, DAY)[0]!.value).toBeCloseTo(68.54, 2);
 });

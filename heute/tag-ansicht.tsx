@@ -5,7 +5,7 @@ import { getWatch } from "../konto/uhr";
 import { Badge, Button, ButtonLink, Card, Empty, Field, Section } from "../ui/bausteine";
 import type { IconName } from "../ui/symbole";
 import { shiftDay } from "./rechnen";
-import { type StoredHour, type Tile, dialOf, tilesOf } from "./tag-rechnen";
+import { type StoredHour, type Tile, dialOf, pulseByDay, tilesOf } from "./tag-rechnen";
 import { getDay, getSpan } from "./tag-werte";
 import styles from "./tag.module.css";
 import { DayDial } from "./tagesring";
@@ -35,12 +35,15 @@ export async function DayView({ wanted, today }: { wanted: string | string[] | u
   ) : (
     <Empty icon="pulse" title="Noch keine Stundenwerte" action={<ButtonLink look="primary" href="/trends/archiv">Alte Daten holen</ButtonLink>}>Sobald dein iPhone Werte schickt, siehst du hier jeden Tag rund um die Uhr. Alte Tage holst du mit dem Export aus Apple Health.</Empty>
   );
+  // Uhr und Kurzbefehl liefern einen Tag erst, wenn er vorbei ist.
+  const end = [span.last, shiftDay(today, -1)].sort()[1]!;
   // Ohne Tag in der Adresse, oder mit einem unmöglichen, zählt der letzte mit Werten.
-  const { day } = parsePeriod({ ansicht: "tag", tag: wanted }, today);
+  const { day } = parsePeriod({ ansicht: "tag", tag: wanted }, end);
   const chosen = day === wanted ? day : span.last;
-  const { hours, days } = await getDay(chosen);
+  const { hours, days, pulse } = await getDay(chosen);
   const whole = days.filter((row) => row.day === chosen);
-  const tiles = tilesOf(days, chosen);
+  const averages = pulseByDay(pulse);
+  const tiles = tilesOf(days, averages, chosen);
   // Bricht die Zeile um, dann hinter dem Wochentag.
   const [weekday, date] = periodTitle({ view: "tag", day: chosen }).split(", ");
   return (
@@ -49,12 +52,12 @@ export async function DayView({ wanted, today }: { wanted: string | string[] | u
         <div className={styles.days}>
           <Step day={chosen > span.first ? shiftDay(chosen, -1) : null} from={chosen} name="Voriger Tag" path="M15 5l-7 7 7 7" />
           <h2 id="tag">{weekday}, <span>{date}</span></h2>
-          <Step day={chosen < today ? shiftDay(chosen, 1) : null} from={chosen} name="Nächster Tag" path="M9 5l7 7-7 7" />
+          <Step day={chosen < end ? shiftDay(chosen, 1) : null} from={chosen} name="Nächster Tag" path="M9 5l7 7-7 7" />
         </div>
-        <DayDial key={chosen} hours={dialOf(hours)} day={wholeOf(whole)} />
-        {!hours.length && <p className={styles.hint}>{whole.length ? "Zu diesem Tag gibt es nur Werte für den ganzen Tag, nicht je Stunde." : "An diesem Tag hat deine Uhr nichts geschickt."}</p>}
+        <DayDial key={chosen} hours={dialOf(hours)} day={wholeOf(whole, averages.get(chosen) ?? null)} />
+        {!hours.length && <p className={styles.hint}>{whole.length ? "Puls und Bewegung je Stunde fehlen für diesen Tag. Was es für den ganzen Tag gibt, steht hier." : "An diesem Tag hat deine Uhr nichts geschickt."}</p>}
       </section>
-      {hours.length > 0 && <p className={styles.foot}>Außen dein Puls vom tiefsten bis zum höchsten Schlag, innen deine Bewegung. Zieh über den Ring, um jede Stunde zu sehen.{chosen === today && " Der Tag läuft noch."}</p>}
+      {hours.length > 0 && <p className={styles.foot}>Außen dein Puls vom tiefsten bis zum höchsten Schlag, innen deine Bewegung. Zieh über den Ring, um jede Stunde zu sehen.</p>}
       {tiles.length > 0 && (
         <Section title="Alle Messwerte" footnote="Der graue Streifen zeigt, wo die mittlere Hälfte deiner Tage davor lag. Er vergleicht nur mit dir selbst und sagt nichts über deine Gesundheit.">
           <ul role="list" className={styles.tiles}>{tiles.map((tile) => <MetricTile key={tile.metric} tile={tile} />)}</ul>
@@ -63,7 +66,7 @@ export async function DayView({ wanted, today }: { wanted: string | string[] | u
       <Section title="Anderer Tag" footnote={`Deine Werte beginnen am ${shortDay.format(new Date(span.first))} ${span.first.slice(0, 4)}.`}>
         <Card>
           <Form action="/trends/tag" className={styles.jump}>
-            <Field key={chosen} label="Datum" type="date" name="tag" min={span.first} max={today} defaultValue={chosen} required />
+            <Field key={chosen} label="Datum" type="date" name="tag" min={span.first} max={end} defaultValue={chosen} required />
             <Button type="submit">Anzeigen</Button>
           </Form>
         </Card>
@@ -72,10 +75,10 @@ export async function DayView({ wanted, today }: { wanted: string | string[] | u
   );
 }
 
-function wholeOf(rows: StoredHour[]) {
+function wholeOf(rows: StoredHour[], average: number | null) {
   const of = (metric: string) => rows.find((row) => row.metric === metric);
   const pulse = of("heart_rate");
-  return { pulse: pulse ? { low: pulse.minimum, high: pulse.maximum, average: pulse.average } : null, kcal: of("active_kcal")?.total ?? null, km: of("distance_km")?.total ?? null };
+  return { pulse: pulse ? { low: pulse.minimum, high: pulse.maximum, average } : null, kcal: of("active_kcal")?.total ?? null, km: of("distance_km")?.total ?? null };
 }
 
 /** Am Ende bleibt der Link stehen und führt zum selben Tag. Verschwände er, ginge der Tastatur die Stelle verloren. */

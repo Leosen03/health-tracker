@@ -19,7 +19,7 @@ export function onePerDay(rows: StoredHour[]): StoredHour[] {
   });
 }
 
-export type DialHour = { hour: number; pulse: { low: number; high: number; average: number } | null; kcal: number | null; km: number | null };
+export type DialHour = { hour: number; pulse: { low: number; high: number; /** Fehlt, wenn es nur den ganzen Tag gibt. */ average: number | null } | null; kcal: number | null; km: number | null };
 
 /** Alle 24 Stunden, auch die ohne Wert. */
 export function dialOf(rows: StoredHour[]): DialHour[] {
@@ -54,10 +54,19 @@ export type Tile = {
   sum: boolean;
 };
 
-/** Eine Kachel je Messwert, zu dem es in dieser Zeit etwas gibt. */
-export function tilesOf(rows: StoredHour[], day: string): Tile[] {
+/**
+ * Der Schnitt des Pulses je Tag, jede gemessene Stunde zählt gleich viel. Beim Training misst die Uhr viel öfter:
+ * Der Schnitt aller Messungen läge nach einer Stunde Sport leicht bei 126 statt bei 68.
+ */
+export function pulseByDay(hours: StoredHour[]): Map<string, number> {
+  const beats = hours.filter(({ metric, hour }) => metric === "heart_rate" && hour < 24);
+  return new Map([...Map.groupBy(beats, ({ day }) => day)].map(([day, list]) => [day, list.reduce((sum, { average }) => sum + average, 0) / list.length]));
+}
+
+/** Eine Kachel je Messwert, zu dem es in dieser Zeit etwas gibt. `pulse` kommt aus pulseByDay(). */
+export function tilesOf(rows: StoredHour[], pulse: Map<string, number>, day: string): Tile[] {
   return healthMetrics.flatMap(({ metric, sum }) => {
-    const values = new Map(rows.filter((row) => row.metric === metric && row.hour === 24).map((row) => [row.day, sum ? row.total : row.average]));
+    const values = metric === "heart_rate" ? pulse : new Map(rows.filter((row) => row.metric === metric && row.hour === 24).map((row) => [row.day, sum ? row.total : row.average]));
     if (!values.size) return [];
     const history = Array.from({ length: HISTORY + 1 }, (_, index) => values.get(shiftDay(day, index - HISTORY)) ?? null);
     const value = history.at(-1)!;

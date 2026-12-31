@@ -118,6 +118,10 @@
   letter-spacing: -0.03em;
 }
 
+.dial .big[data-range] {
+  font-size: 34px;
+}
+
 .touch,
 .center {
   position: absolute;
@@ -140,7 +144,7 @@
   cursor: pointer;
 }
 
-.center:disabled {
+.center[aria-disabled] {
   cursor: default;
 }
 
@@ -166,12 +170,19 @@
   outline-offset: 2px;
 }
 
+.stage .readout {
+  padding-top: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-around;
   gap: 10px 14px;
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   text-align: center;
 }
 
