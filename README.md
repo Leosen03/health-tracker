@@ -57,7 +57,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 ### Daran arbeiten wir
 
 - **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, eigenen Plänen und Fortschritt, Belastung und Laufstrecken, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
-- **Ganz neu:** Der Puls beim Training. Dafür fehlt noch die Tabelle in der Datenbank.
+- **Ganz neu:** Der Puls beim Training. Der Test auf dem iPhone fehlt noch.
 - **Neuer Aufbau:** Fünf Bereiche mit Tabs, das offene Tagebuch, der neue Kalorientracker, Rezepte mit Foto, Trainingsübersicht und Läufe sind online. Der Test auf dem iPhone fehlt noch.
 - **Freunde und Gruppen:** Benutzername, Profilbild, Freunde, Gruppen und der Vergleich sind online, die Abnahme fehlt noch. Dazu kommen Challenges, gegeneinander oder zusammen auf den Gipfel, und Trainingspläne und Rezepte, die man als Kopie teilt.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
