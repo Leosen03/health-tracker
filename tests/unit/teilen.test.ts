@@ -109,6 +109,15 @@ describe("übernehmen", () => {
     expect(await rows("training_exercises", A)).toMatchObject([{ name: "Mein Name" }]);
   });
 
+  test("mehr als 200 eigene Übungen entstehen auch so nicht", async () => {
+    await share(B);
+    await db.query("insert into public.training_exercises (person_id, key, name) select $1, 'eigen-' || gen_random_uuid() || '-br-a-h', 'x' from generate_series(1, 200)", [A]);
+    expect(await take(A)).toBe("exercises");
+    expect(await rows("training_plans", A)).toEqual([]);
+    await db.query("update public.training_exercises set key = $2 where ctid = (select ctid from public.training_exercises where person_id = $1 limit 1)", [A, MINE]);
+    expect(await take(A)).toBe("taken"); // Die Übung ist schon da, es bleiben 200.
+  });
+
   test("ein Rezept kommt mit allen Zutaten in derselben Reihenfolge an", async () => {
     await share(B, "recipe");
     expect(await take(A)).toBe("taken");

@@ -8,7 +8,7 @@ import { Picture } from "./bild";
 import type { Cover, Kind } from "./geteilt";
 import styles from "./teilen.module.css";
 
-function Card({ cover: { id, name, detail, art, by, fresh } }: { cover: Cover }) {
+function Card({ cover: { id, name, detail, art, by, fresh, group } }: { cover: Cover }) {
   const own = useId();
   return (
     <li>
@@ -17,7 +17,7 @@ function Card({ cover: { id, name, detail, art, by, fresh } }: { cover: Cover })
         <span className={styles.text}>
           <strong id={`${own}n`}>{name}</strong>
           <span id={`${own}d`}>
-            <span className={styles.detail}>{detail}</span>
+            <span className={styles.detail}>{detail}{group !== null && <><br />{group}</>}</span>
             <span className={styles.by}><Avatar person={by} /><span>{by.me ? "Von dir" : by.username}</span>{fresh && <em>Neu</em>}</span>
           </span>
         </span>

@@ -2,6 +2,7 @@
 
 import { GONE, UNCLEAR, change } from "../challenges/aendern";
 import type { Told } from "../freunde/aktionen";
+import { MAX_OWN } from "../training/eigene";
 import type { Kind } from "./geteilt";
 
 const AREA = "Pläne und Rezepte", HOME = "/wir/plaene";
@@ -18,7 +19,9 @@ export async function shareItem(id: string, group: string, kind: Kind, source: s
 
 /** Legt eine eigene Kopie an. Zweimal gesendet entsteht nur eine. */
 export const takeItem = async (id: string): Promise<Told> => change(AREA, "take_shared_item", { p_id: id }, {}, (answer) =>
-  answer === "taken" ? { said: "Übernommen. Deine Kopie gehört nur dir." } : answer === "full" ? { error: "Mehr als 20 Pläne gehen nicht. Lösch zuerst einen alten." } : GONE,
+  answer === "taken" ? { said: "Übernommen. Deine Kopie gehört nur dir." }
+    : answer === "full" ? { error: "Mehr als 20 Pläne gehen nicht. Lösch zuerst einen alten." }
+    : answer === "exercises" ? { error: `Mit diesem Plan hättest du mehr als ${MAX_OWN} eigene Übungen. So viele gehen nicht.` } : GONE,
   { error: "Das hat nicht geklappt. Versuch es noch einmal. Doppelt entsteht die Kopie dabei nicht." });
 
 export const withdrawItem = async (id: string): Promise<Told> => change(AREA, "withdraw_shared_item", { p_id: id }, {}, (done) => (done ? { next: HOME } : GONE));

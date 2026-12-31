@@ -7,7 +7,7 @@ import { exerciseOf } from "../training/uebungen";
 import { List, Row, Section } from "../ui/bausteine";
 import { Icon } from "../ui/symbole";
 import { Picture } from "./bild";
-import { type Shared, lookOf, nameIn, recipeOf, toCover, trainings } from "./geteilt";
+import { type Shared, coversOf, lookOf, nameIn, recipeOf, trainings } from "./geteilt";
 import { Covers } from "./karten";
 import styles from "./teilen.module.css";
 
@@ -21,9 +21,9 @@ export function SharedPreview({ shared, group }: { shared: Shared[] | "unreachab
   const now = new Date();
   return (
     <div className={styles.preview}>
-      {here.length > 0 && <Covers covers={here.slice(0, 2).map((one) => toCover(one, now))} />}
+      {here.length > 0 && <Covers covers={coversOf(here, now).slice(0, 2)} />}
       <List label="Pläne und Rezepte">
-        {here.length > 0 && <Row name="Alle ansehen" detail={here.length === 1 ? "1 geteilte Kopie" : `${here.length} geteilte Kopien`} badge={badge} href={HOME} />}
+        {here.length > 0 && <Row name="Alle ansehen" detail={here.length === 1 ? "1 geteilte Kopie" : `${here.length} geteilte Kopien`} badge={badge} href={group ? `${HOME}?gruppe=${group}` : HOME} />}
         <Row name="Etwas teilen" detail="Einen Trainingsplan oder ein Rezept als Kopie" badge={{ icon: "more", color: "#5856d6" }} href={group ? `${HOME}/neu?gruppe=${group}` : `${HOME}/neu`} />
       </List>
     </div>

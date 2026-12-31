@@ -16,9 +16,11 @@ import styles from "./teilen.module.css";
 export type Audience = { id: string; name: string; others: Pick<Member, "id" | "username" | "picture">[] };
 
 export function ShareForm({ choices, groups, chosen }: { choices: Choice[]; groups: Audience[]; chosen: string }) {
-  const [what, setWhat] = useState(choices[0]!.id);
-  const [group, setGroup] = useState(chosen);
-  const { kind } = choices.find(({ id }) => id === what)!;
+  const [picked, setWhat] = useState(choices[0]!.id);
+  const [aim, setGroup] = useState(chosen);
+  // Das Gewählte kann inzwischen auf einem anderen Gerät gelöscht sein. Dann gilt das erste, das noch da ist.
+  const { id: what, kind } = choices.find(({ id }) => id === picked) ?? choices[0]!;
+  const { id: group } = groups.find(({ id }) => id === aim) ?? groups[0]!;
 
   // Dieselbe Kennung, solange sich nichts ändert: Noch einmal gesendet wird nichts doppelt geteilt.
   const [sent, setSent] = useState({ id: "", wish: "" });

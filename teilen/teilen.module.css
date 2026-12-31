@@ -219,9 +219,10 @@ main:has(> .hero) > h1 {
   color: #ffffff;
 }
 
+/* Das Bild liegt hinter dem Text. Die Karte wächst mit langen Namen und großer Schrift. */
 .hero .art {
-  padding-bottom: 0;
-  height: 330px;
+  position: absolute;
+  inset: 0;
 }
 
 .hero .art > * {
@@ -235,10 +236,10 @@ main:has(> .hero) > h1 {
 }
 
 .hero > div {
-  position: absolute;
-  inset: auto 0 0;
+  position: relative;
+  margin-top: 225px;
   padding: 28px 20px 16px;
-  background: linear-gradient(transparent, rgba(8, 10, 18, 0.72) 45%);
+  background: linear-gradient(transparent, rgba(8, 10, 18, 0.72) 48px);
 }
 
 .hero > div > strong {
@@ -247,6 +248,7 @@ main:has(> .hero) > h1 {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 
 .hero p {
@@ -509,6 +511,15 @@ main:has(> .hero) > h1 {
   scrollbar-width: none;
 }
 
+/* Mit der Maus braucht es eine Leiste zum Ziehen. */
+@media (hover: hover) and (pointer: fine) {
+  .what > div {
+    padding-bottom: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--control-border) transparent;
+  }
+}
+
 .what label {
   position: relative;
   display: flex;
@@ -536,6 +547,13 @@ main:has(> .hero) > h1 {
 .what strong,
 .whom strong {
   font-weight: 600;
+}
+
+.what strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .what small,

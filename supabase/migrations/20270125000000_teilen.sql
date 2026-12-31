@@ -105,6 +105,8 @@ begin
 
   if v_item ->> 'kind' = 'plan' then
     if (select count(*) from public.training_plans where person_id = v_me) >= 20 then return 'full'; end if;
+    -- Dieselbe Grenze wie beim Anlegen (MAX_OWN in training/eigene.ts). Schon vorhandene Übungen zählen nicht doppelt.
+    if (select count(*) from (select key from public.training_exercises where person_id = v_me union select jsonb_object_keys(v_item #> '{content,names}')) e) > 200 then return 'exercises'; end if;
     insert into public.training_plans (id, person_id, name, days) values (v_copy, v_me, v_item ->> 'name', v_item #> '{content,days}') on conflict (id) do nothing;
     insert into public.training_exercises (person_id, key, name) select v_me, e.key, e.value from jsonb_each_text(v_item #> '{content,names}') e on conflict do nothing;
   else

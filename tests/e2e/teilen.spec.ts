@@ -19,6 +19,10 @@ async function account(page: Page, email: string) {
     expect(answer.ok(), await answer.text()).toBe(true);
   };
   return {
+    removePlan: async (name: string) => {
+      const answer = await page.request.delete(`${API}/rest/v1/training_plans?select=id&name=eq.${name}`, { headers: { apikey: "sb_publishable_test", authorization: `Bearer ${session.access_token}` } });
+      expect(answer.ok(), await answer.text()).toBe(true);
+    },
     plan: async (name: string) => {
       const own = `eigen-${crypto.randomUUID()}-br-a-h`;
       await post("training_exercises", { key: own, name: "Rampe hoch" });
@@ -145,6 +149,55 @@ test("vom eigenen Plan und Rezept direkt zum Teilen, dort ist es schon gewählt"
   await expect(page.getByRole("radio", { name: /Ganzkörper/ })).toBeChecked();
   await page.getByRole("button", { name: "Kopie teilen" }).click();
   await expect(heading(page, "Ganzkörper")).toBeVisible();
+});
+
+test("anderswo gelöscht: eine Meldung, und mit dem nächsten Plan geht es weiter", async ({ page }) => {
+  const me = { page, ...(await open(page)) };
+  const own = await account(page, me.email);
+  await Promise.all([own.plan("Push"), own.plan("Pull")]);
+  await found(me, "Allein", ["Schritte"]);
+  await page.goto(`${HOME}/neu`);
+  await page.getByRole("radio", { name: /Push/ }).check();
+  await own.removePlan("Push");
+  await page.getByRole("button", { name: "Kopie teilen" }).click();
+  await expect(page.getByText("Diesen Plan gibt es bei dir nicht mehr.")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Pull/ })).toBeChecked();
+  await page.getByRole("button", { name: "Kopie teilen" }).click();
+  await expect(heading(page, "Pull")).toBeVisible();
+});
+
+test("zwei Gruppen: Die Karten nennen ihre Gruppe, und eine Gruppe zeigt nur ihre eigenen. Ein langer Name bleibt ganz lesbar", async ({ page }) => {
+  const name = "Rote-Linsen-Suppe mit Kartoffeln, Karotten und Kokosmilch";
+  const me = { page, ...(await open(page)) };
+  await (await account(page, me.email)).recipe(name);
+  const groups = [await found(me, "Lauftreff", ["Schritte"]), await found(me, "Zu Hause", ["Schritte"])];
+  for (const group of groups) {
+    await page.goto(`${HOME}/neu?gruppe=${group}`);
+    await page.getByRole("button", { name: "Kopie teilen" }).click();
+    await expect(heading(page, name)).toBeVisible();
+  }
+  const address = new URL(page.url()).pathname;
+
+  await page.goto(HOME);
+  await expect(cards(page)).toHaveText([/Zu Hause/, /Lauftreff/]);
+  await page.goto(`/wir/gruppe/${groups[0]}`);
+  await page.getByRole("link", { name: "Alle ansehen" }).click();
+  await expect(page.getByText("Was in dieser Gruppe geteilt ist.")).toBeVisible();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Lauftreff" })).toBeVisible();
+
+  for (const size of ["100%", "200%", "51px"]) {
+    await page.goto(address);
+    await page.addStyleTag({ content: `html { font-size: ${size} !important; }` });
+    // Der Name beginnt unter dem Teller und endet in der Karte.
+    const place = await page.getByRole("main").locator("strong[aria-hidden]").evaluate((one) => {
+      const [text, card] = [one.getBoundingClientRect(), one.parentElement!.parentElement!.getBoundingClientRect()];
+      return { above: text.top - card.top, below: card.bottom - text.bottom, wide: one.scrollWidth - one.clientWidth };
+    });
+    expect(place.above, size).toBeGreaterThan(220);
+    expect(place.below, size).toBeGreaterThan(0);
+    expect(place.wide, size).toBeLessThanOrEqual(0);
+  }
 });
 
 test("ohne Internet, ohne Gruppe, ohne eigene Pläne und bei einer Störung", async ({ page, context }) => {

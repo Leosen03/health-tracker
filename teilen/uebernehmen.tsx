@@ -25,7 +25,7 @@ export function Take({ id, name, kind, by, copy, taken }: Props) {
         </Actions>
       </WhenReady>
       {noteAt("take")}
-      {!note && <p className={styles.foot}>{taken ? "Du hast schon eine eigene Kopie." : `Du bekommst eine eigene Kopie. Änderst du sie, bleibt ${plan ? "der Plan" : "das Rezept"} von ${by.username} gleich.`}</p>}
+      {!note && <p className={styles.foot}>{taken ? "Du hast schon eine eigene Kopie." : `Du bekommst eine eigene Kopie. Änderst du sie, bleibt ${plan ? "der Plan" : "das Rezept"} von ${by.username} gleich. Frühere Kopien behältst du.`}</p>}
     </div>
   );
 }

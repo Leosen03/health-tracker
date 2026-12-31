@@ -27,7 +27,7 @@ export type Art = { load: Load } | { recipe: Recipe };
 export type Look = { name: string; detail: string; art: Art };
 /** Ein eigener Plan oder ein eigenes Rezept zum Auswählen. */
 export type Choice = Look & { id: string; kind: Kind };
-export type Cover = Choice & { by: Shared["by"]; fresh: boolean };
+export type Cover = Choice & { by: Shared["by"]; fresh: boolean; /** Nur wenn mehrere Gruppen nebeneinander stehen. */ group: string | null };
 
 /** Wie bei den eigenen Plänen fallen Übungen weg, die es nicht mehr gibt. Bleibt nichts übrig, gibt es auch nichts zu zeigen. */
 export const readable = (all: Shared[]): Shared[] => all.flatMap((one): Shared[] => {
@@ -59,4 +59,7 @@ const WEEK = 7 * 86_400_000;
 /** Neu ist, was andere in der letzten Woche geteilt haben und ich noch nicht übernommen habe. */
 export const isFresh = ({ by, taken, shared_at }: Pick<Shared, "by" | "taken" | "shared_at">, now: Date) => !by.me && !taken && now.getTime() - Date.parse(shared_at) < WEEK;
 
-export const toCover = (shared: Shared, now: Date): Cover => ({ ...lookOf(shared), id: shared.id, kind: shared.kind, by: shared.by, fresh: isFresh(shared, now) });
+export function coversOf(all: Shared[], now: Date): Cover[] {
+  const several = new Set(all.map(({ group }) => group)).size > 1;
+  return all.map((shared) => ({ ...lookOf(shared), id: shared.id, kind: shared.kind, by: shared.by, fresh: isFresh(shared, now), group: several ? shared.group_name : null }));
+}
