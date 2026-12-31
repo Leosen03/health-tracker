@@ -730,7 +730,7 @@ In der Sicherung steht nicht, was gerade geteilt ist. Übernommene Kopien sind n
 
 ## 39. Laufstrecken (4.4)
 
-**In `health-test` ausgeführt am 31.12.2026, in `health-echt` noch nicht.** Muss vor dem Veröffentlichen der App laufen, sonst scheitert der Import von Läufen. Alles andere geht auch ohne, und die alte App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270126000000_laufstrecken.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
+**In beiden Projekten ausgeführt und kontrolliert am 31.12.2026.** Muss vor dem Veröffentlichen der App laufen, sonst scheitert der Import von Läufen. Alles andere geht auch ohne, und die alte App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270126000000_laufstrecken.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `false`:
 
