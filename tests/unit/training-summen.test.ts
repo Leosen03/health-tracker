@@ -34,7 +34,7 @@ const fill = (person: string, count: number, program = "gym") => state.db.query(
 beforeAll(async () => { state.db = await createDatabase(); });
 afterAll(() => state.db.close());
 beforeEach(async () => {
-  await state.db.exec("truncate public.workouts");
+  await state.db.exec("truncate public.workout_routes, public.workouts");
   state.person = PERSON_A;
   state.broken = false;
 });

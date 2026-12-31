@@ -25,6 +25,7 @@ export const TABLES = [
   { name: "foods", order: "id" },
   { name: "food_log", order: "id" },
   { name: "workouts", order: "id" },
+  { name: "workout_routes", order: "workout_id" },
   { name: "training_plans", order: "id" },
   { name: "training_goals", order: "person_id" },
   { name: "training_exercises", order: "person_id,key" },
