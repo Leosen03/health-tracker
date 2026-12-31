@@ -74,11 +74,13 @@ test("Internet weg mitten im Laden: danach geht es an derselben Stelle weiter", 
   await expect(problem(page)).toContainText("Keine Verbindung");
   await expect(problem(page)).toBeInViewport({ ratio: 1 });
   await expect(resume(page)).toBeInViewport();
-  expect(await stored(page)).toHaveLength(2000);
+  // Die Tageswerte sind da, die Nächte noch nicht.
+  expect(await stored(page)).toHaveLength(2400);
+  expect(await segments(page)).toHaveLength(0);
   await resume(page).click();
   await expect(heading(page, "Alles da")).toBeVisible();
   await expect(page.getByText("3.000 Werte")).toBeVisible();
-  expect(calls).toBe(4);
+  expect(calls).toBe(3);
   expect(await segments(page)).toHaveLength(600);
   expect(await stored(page)).toHaveLength(2400);
 });

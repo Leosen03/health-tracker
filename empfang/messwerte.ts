@@ -19,7 +19,8 @@ const units = {
 } satisfies Record<string, Record<string, Convert>>;
 type Unit = keyof typeof units;
 
-function converter(unit: Unit, written: string): Convert | undefined {
+/** Rechnet in die feste Einheit um. Fehlt bei einer unbekannten Schreibweise. */
+export function converter(unit: Unit, written: string): Convert | undefined {
   // Nur beim großen C trennt sich die Kilokalorie von der Kalorie.
   if (unit === "kcal" && /^cal$/i.test(written.trim())) return written.trim() === "Cal" ? same : times(0.001);
   const known: Record<string, Convert> = units[unit];

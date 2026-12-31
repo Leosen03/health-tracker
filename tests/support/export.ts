@@ -16,13 +16,22 @@ const types = {
   hrv: "HKQuantityTypeIdentifierHeartRateVariabilitySDNN",
   sleep: "HKCategoryTypeIdentifierSleepAnalysis",
   heart: "HKQuantityTypeIdentifierHeartRate",
+  kcal: "HKQuantityTypeIdentifierActiveEnergyBurned",
+  exercise: "HKQuantityTypeIdentifierAppleExerciseTime",
+  distance: "HKQuantityTypeIdentifierDistanceWalkingRunning",
+  oxygen: "HKQuantityTypeIdentifierOxygenSaturation",
+  temperature: "HKQuantityTypeIdentifierAppleSleepingWristTemperature",
+  vo2max: "HKQuantityTypeIdentifierVO2Max",
 };
+
+/** Einheiten, wie sie im Export stehen. */
+const units: Partial<Record<keyof typeof types, string>> = { heart: "count/min", pulse: "count/min", hrv: "ms", kcal: "kcal", exercise: "min", distance: "km", oxygen: "%", temperature: "degC", vo2max: "mL/min·kg" };
 
 const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 
 /** Zeiten so wie im Export: „2026-01-15 08:00:00 +0100“. */
 export const record = (type: keyof typeof types, start: string, end: string, value: number | string, from: Origin = watch) =>
-  ` <Record type="${types[type]}" sourceName="${escape(from.name)}" sourceVersion="12.0"${device[from.device]} unit="count" creationDate="${end}" startDate="${start}" endDate="${end}" value="${type === "sleep" ? `HKCategoryValueSleepAnalysis${value}` : value}"/>`;
+  ` <Record type="${types[type]}" sourceName="${escape(from.name)}" sourceVersion="12.0"${device[from.device]} unit="${units[type] ?? "count"}" creationDate="${end}" startDate="${start}" endDate="${end}" value="${type === "sleep" ? `HKCategoryValueSleepAnalysis${value}` : value}"/>`;
 
 export const xml = (records: string[], exported = "2026-01-20 09:00:00 +0100") => `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE HealthData [

@@ -54,7 +54,7 @@ describe("Export lesen", () => {
       [good.subarray(0, good.length - 400), /unvollständig/],
       [broken, /beschädigt/],
       [xml([pulse]).slice(0, -40), /unvollständig/],
-      [xml([record("heart", "2026-01-15 08:00:00 +0100", "2026-01-15 08:00:00 +0100", 70)]), /keine Werte/],
+      [xml([record("heart", "2026-01-15 08:00:00 +0100", "2026-01-15 08:00:00 +0100", 0)]), /keine Werte/],
     ];
     for (const [data, message] of cases) await expect(readExport(file(data)), String(message)).rejects.toThrow(message);
   });
