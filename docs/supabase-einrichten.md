@@ -711,7 +711,7 @@ In der Sicherung stehen Challenges so wenig wie die Gruppen, zu denen sie gehör
 
 ## 38. Pläne und Rezepte teilen (6.5)
 
-**Noch nicht ausgeführt.** Nach den Dateien aus den Abschnitten 34 und 37 und vor dem Veröffentlichen der App, sonst steht unter „Wir“ bei den Plänen und Rezepten „Gerade nicht erreichbar“. Alles andere läuft ohne sie weiter, und die jetzige App läuft vorher und nachher. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270125000000_teilen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+**In `health-test` und `health-echt` am 31.12.2026 ausgeführt, nicht noch einmal ausführen.** Nach den Dateien aus den Abschnitten 34 und 37 und vor dem Veröffentlichen der App, sonst steht unter „Wir“ bei den Plänen und Rezepten „Gerade nicht erreichbar“. Alles andere läuft ohne sie weiter, und die jetzige App läuft vorher und nachher. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270125000000_teilen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `0`, `false`, `4`, `true`:
 
