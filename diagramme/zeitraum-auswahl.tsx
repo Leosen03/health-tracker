@@ -1,6 +1,6 @@
 import Link from "next/link";
 import styles from "./diagramme.module.css";
-import { type Period, periodTitle, shiftPeriod, views } from "./zeitraum";
+import { type Period, type View, periodTitle, shiftPeriod, views as all } from "./zeitraum";
 
 const names = { tag: "Tag", woche: "Woche", monat: "Monat", jahr: "Jahr" };
 const neighbours = {
@@ -12,8 +12,8 @@ const neighbours = {
 
 const address = ({ view, day }: Period) => `?ansicht=${view}&tag=${day}`;
 
-/** Ansicht und Zeitraum für alle Diagramme einer Seite. Die Auswahl steht in der Adresse, siehe parsePeriod(). */
-export function PeriodPicker({ period, today }: { period: Period; today: string }) {
+/** Ansicht und Zeitraum für alle Diagramme einer Seite. Die Auswahl steht in der Adresse, siehe parsePeriod(). `views` lässt Ansichten weg. */
+export function PeriodPicker({ period, today, views = all }: { period: Period; today: string; views?: readonly View[] }) {
   const [before, after] = neighbours[period.view];
   return (
     <nav className={styles.picker} aria-label="Zeitraum">

@@ -1,8 +1,10 @@
 import { type APIRequestContext, type Locator, type Page, expect, test } from "@playwright/test";
-import { expectReadable, problem, signIn } from "../support/konto";
+import { expectReadable, gotoAfterMove, problem, signIn } from "../support/konto";
 import { API } from "../support/ports";
 
 const PATH = "/eintragen/training";
+/** Der Aufbau eines Trainingstags mit Plan, Tagen und Ziel. */
+const WORKOUT = `${PATH}/workout`;
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const canvas = (page: Page) => page.getByRole("main").locator("canvas");
 const picture = (page: Page) => page.locator("main canvas").screenshot();
@@ -46,7 +48,7 @@ async function train(page: Page) {
 }
 
 /** Ohne Tag erscheint das nächste Training der Woche. Die Tests nennen deshalb einen. */
-const MONDAY = `${PATH}?plan=gym&tag=1`;
+const MONDAY = `${WORKOUT}?plan=gym&tag=1`;
 async function open(page: Page, path = MONDAY) {
   await signIn(page);
   await page.goto(path);
@@ -57,7 +59,8 @@ test("beide Programme mit allen Tagen, und der Tag bleibt beim Zurückgehen", as
   await signIn(page);
   await page.goto("/");
   await page.getByRole("navigation", { name: "Bereiche" }).getByRole("link", { name: "Training" }).click();
-  await page.getByRole("radio", { name: "Montag, Oberkörper A" }).check();
+  await page.getByRole("list", { name: "Gym" }).getByRole("link", { name: /^Oberkörper A/ }).click();
+  await expect(page.getByRole("radio", { name: "Montag, Oberkörper A" })).toBeChecked();
   await expect(heading(page, "Oberkörper A")).toBeVisible();
   await expect(page.getByRole("link", { name: /Bankdrücken/ })).toContainText("4 × 6–8, Pause 2:30");
 
@@ -71,7 +74,7 @@ test("beide Programme mit allen Tagen, und der Tag bleibt beim Zurückgehen", as
   await page.getByRole("link", { name: /Superman mit Zug/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Superman mit Zug" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Nur dein Körper");
-  await page.getByRole("link", { name: "Zurück zu Training" }).click();
+  await page.getByRole("link", { name: "Zurück zu Workout" }).click();
   await expect(heading(page, "Rücken und Arme")).toBeVisible();
 });
 
@@ -83,11 +86,11 @@ test("die Tage lassen sich mit der Tastatur wechseln", async ({ page }) => {
 });
 
 test("eine unsinnige Adresse zeigt den ersten Tag, eine unbekannte Übung gibt es nicht", async ({ page }) => {
-  await open(page, `${PATH}?plan=mond&tag=9`);
+  await open(page, `${WORKOUT}?plan=mond&tag=9`);
   await expect(heading(page, "Oberkörper A")).toBeVisible();
   expect((await page.goto(`${PATH}/uebungen/gibt-es-nicht`))!.status()).toBe(404);
   await page.goto(`${PATH}/uebungen/liegestuetze?von=quatsch`);
-  await expect(page.getByRole("link", { name: "Zurück zu Training" })).toHaveAttribute("href", `${PATH}?plan=gym&tag=1`);
+  await expect(page.getByRole("link", { name: "Zurück zu Workout" })).toHaveAttribute("href", `${WORKOUT}?plan=gym&tag=1`);
 });
 
 test("Übungen finden: Muskel am Körper, Knopf, Suche und ohne Geräte", async ({ page }) => {
@@ -184,7 +187,7 @@ test("ein ganzes Training: Uhr, Pause, Neuladen, Kalorien und die Gewohnheit hak
   const own = await data(request, email);
   await own.body();
   await own.habit("Lesen", "book");
-  await page.goto(`${PATH}?plan=zuhause&tag=1`);
+  await page.goto(`${WORKOUT}?plan=zuhause&tag=1`);
   await page.getByRole("button", { name: "Gewohnheit anlegen" }).click();
   await expect(page.getByRole("main")).toContainText("„Training“ hakt sich nach jedem Training selbst ab");
   await page.clock.install();
@@ -230,7 +233,7 @@ test("ein anderer Plan startet neu, das offene Training bleibt zum Weitermachen"
   await button(page, "Los").click();
   await button(page, "Übung auslassen").click();
   await expect(heading(page, "Armkreisen")).toBeVisible();
-  await page.getByRole("link", { name: "Zurück zu Training" }).click();
+  await page.getByRole("link", { name: "Zurück zu Workout" }).click();
   await page.getByRole("radio", { name: "Gym" }).check();
   await page.getByRole("link", { name: "Training starten" }).click();
   await expect(heading(page, "Oberkörper A")).toBeVisible();
@@ -245,14 +248,14 @@ test("ein anderer Plan startet neu, das offene Training bleibt zum Weitermachen"
   await expect(page.getByRole("timer")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("timer")).toBeVisible();
-  await page.getByRole("link", { name: "Zurück zu Training" }).click();
+  await page.getByRole("link", { name: "Zurück zu Workout" }).click();
   await expect(page.getByRole("radio", { name: "Gym" })).toBeChecked();
   await page.goto(`${PATH}/start?plan=zuhause&tag=1`);
   await expect(page.getByRole("main")).toContainText("„Oberkörper A“ (Gym, Muskeln aufbauen) ist noch offen.");
   await expectReadable(page, 4);
 
   // Auch ein anderes Ziel ist ein anderes Training.
-  await page.goto(`${PATH}?plan=gym&tag=1`);
+  await page.goto(`${WORKOUT}?plan=gym&tag=1`);
   await setup(page, async (sheet) => sheet.getByRole("radio", { name: "Abnehmen" }).check());
   await page.getByRole("link", { name: "Training starten" }).click();
   await expect(button(page, "Los")).toBeVisible();
@@ -262,7 +265,7 @@ test("ein anderer Plan startet neu, das offene Training bleibt zum Weitermachen"
 
 test("Trainingstage und Dauer wählen: Tage, Umfang und Uhr richten sich danach", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-23T12:00:00+01:00"));
-  await open(page, PATH);
+  await open(page, WORKOUT);
   // Mittwoch: Das nächste Training ist am Donnerstag.
   await expect(page.getByRole("radio", { name: "Donnerstag, Oberkörper B" })).toBeChecked();
   await setup(page, async (sheet) => {
@@ -339,7 +342,7 @@ test("zu kurz trainiert hakt nichts ab, und ohne Gewicht gibt es keine erfundene
 
 test("letzte Trainings: leer, ansehen, löschen, und der andere sieht nichts", async ({ page, request, browser, baseURL }) => {
   const own = await data(request, await signIn(page));
-  await page.goto(MONDAY);
+  await page.goto(PATH);
   await expect(page.getByText("Nach deinem ersten Training stehen hier")).toBeVisible();
   // Nach Mitternacht begonnen, in der Nacht der Zeitumstellung: Es zählt der Tag am Ort.
   const [night, evening] = [crypto.randomUUID(), crypto.randomUUID()];
@@ -350,9 +353,11 @@ test("letzte Trainings: leer, ansehen, löschen, und der andere sieht nichts", a
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("Mo., 26. Oktober");
   await expect(rows.last()).toContainText("So., 25. Oktober");
-  await expect(rows.last()).toContainText("60 Min. · 310 kcal · 2 Sätze");
+  await expect(rows.last()).toContainText("1:00:00");
+  await expect(rows.last().getByRole("definition")).toHaveText([/1:00:00/, "2", /15/]);
   await rows.last().getByRole("link").click();
   await expect(heading(page, "Oberkörper A")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("60 Min. · 310 kcal · 2 Sätze");
   await expect(page.getByRole("list", { name: "Sätze" }).getByRole("listitem").last()).toContainText("8 × 62,5 kg\n7 × 62,5 kg", { useInnerText: true });
   await expectReadable(page, 5);
 
@@ -407,6 +412,8 @@ test("Gewicht und Wiederholungen je Satz, und beim nächsten Mal steht alles sch
   expect((await own.workouts()).map(({ sets }) => sets.filter(({ exercise }) => exercise === "bankdruecken"))).toEqual([[{ ...bench, set: 1, reps: 7 }, { ...bench, set: 2, reps: 6 }]]);
 
   await page.getByRole("link", { name: "Fertig" }).click();
+  await page.waitForURL(/\/workout\?/); // Sonst bricht der noch laufende Wechsel den nächsten Aufruf ab.
+  await gotoAfterMove(page, PATH);
   await expect(page.getByRole("list", { name: "Letzte Trainings" }).getByRole("listitem")).toHaveCount(1);
   await firstSet(page);
   await expect(page.getByRole("main")).toContainText("Zuletzt 6 × 63,75 kg");
@@ -472,14 +479,14 @@ test("lehnt der Server ein Training ab, lässt es sich verwerfen und gilt nicht 
 });
 
 test("ohne Anmeldung geht es zur Anmeldung", async ({ page }) => {
-  for (const path of [PATH, `${PATH}/start`, `${PATH}/uebungen`, `${PATH}/uebungen/liegestuetze`, `${PATH}/verlauf/${crypto.randomUUID()}`]) {
+  for (const path of [PATH, WORKOUT, `${PATH}/start`, `${PATH}/uebungen`, `${PATH}/uebungen/liegestuetze`, `${PATH}/verlauf/${crypto.randomUUID()}`]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/anmelden/);
   }
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  for (const [name, path, atLeast] of [["Plan", `${PATH}?plan=zuhause&tag=2`, 30], ["Liste", `${PATH}/uebungen`, 30], ["Übung", `${PATH}/uebungen/bankdruecken`, 10], ["Start", `${PATH}/start?plan=zuhause&tag=2`, 4], ["Läuft", `${PATH}/start?plan=zuhause&tag=2`, 8]] as const) {
+  for (const [name, path, atLeast] of [["Plan", `${WORKOUT}?plan=zuhause&tag=2`, 30], ["Liste", `${PATH}/uebungen`, 30], ["Übung", `${PATH}/uebungen/bankdruecken`, 10], ["Start", `${PATH}/start?plan=zuhause&tag=2`, 4], ["Läuft", `${PATH}/start?plan=zuhause&tag=2`, 8]] as const) {
     test(`gut lesbar auf kleinen Bildschirmen und mit größter Schrift: ${name}, ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width: 320, height: 568 });

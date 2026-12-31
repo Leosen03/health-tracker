@@ -23,14 +23,14 @@ const rows = async (table: string, who: string) => (await db.query<Record<string
 beforeAll(async () => { db = await createDatabase(); });
 afterAll(() => db.close());
 beforeEach(async () => {
-  await db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items, public.training_plans, public.training_exercises, public.recipes, public.recipe_items");
+  await db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items, public.training_plans, public.training_exercises, public.recipes, public.recipe_items, public.recipe_photos");
   for (const who of [A, B, C, D]) await db.query("insert into public.profiles (person_id, id, username) values ($1, $2, $3)", [who, who.replace("4000", "4001"), who.at(-1)!.repeat(3)]);
   await db.query("insert into public.groups (id, name, metrics) values ($1, 'Lauftreff', '{steps}')", [GROUP]);
   // A leitet, B ist dabei, C nur eingeladen, D steht draußen.
   for (const [index, who] of [A, B, C].entries()) await db.query("insert into public.group_members (group_id, person_id, slot, joined_at) values ($1, $2, $3, $4)", [GROUP, who, index + 1, who === C ? null : `2026-01-0${index + 1}T10:00:00Z`]);
   await db.query("insert into public.training_plans (id, person_id, name, days) values ($1, $2, 'Push', $3)", [PLAN, B, JSON.stringify(days)]);
   await db.query("insert into public.training_exercises (person_id, key, name) values ($1, $2, 'Rampe'), ($1, $3, 'Geheim')", [B, MINE, UNUSED]);
-  await db.query("insert into public.recipes (id, person_id, name, portions) values ($1, $2, 'Eintopf', 4)", [RECIPE, B]);
+  await db.query("insert into public.recipes (id, person_id, name, portions, meal, minutes, vegetarian) values ($1, $2, 'Eintopf', 4, 'dinner', 45, true)", [RECIPE, B]);
   await db.query("insert into public.recipe_items (recipe_id, id, person_id, position, name, amount, unit, kcal, protein) values ($1, $2, $4, 1, 'Wasser', 500, 'ml', null, null), ($1, $3, $4, 0, 'Linsen', 300.5, 'g', 330, 24.5)", [RECIPE, id("f1"), id("f2"), B]);
 });
 
@@ -114,7 +114,7 @@ describe("übernehmen", () => {
     expect(await take(A)).toBe("taken");
     expect(await take(A)).toBe("taken");
     const [{ copy }] = await seen(A) as [Shared];
-    expect(await rows("recipes", A)).toEqual([{ id: copy, person_id: A, name: "Eintopf", portions: 4 }]);
+    expect(await rows("recipes", A)).toEqual([{ id: copy, person_id: A, name: "Eintopf", portions: 4, meal: "dinner", minutes: 45, vegetarian: true }]);
     const items = (await rows("recipe_items", A)).sort((a, b) => Number(a.position) - Number(b.position));
     expect(items).toMatchObject([{ recipe_id: copy, position: 0, name: "Linsen", amount: 300.5, kcal: 330, protein: 24.5, salt: null }, { position: 1, name: "Wasser", unit: "ml", kcal: null }]);
     expect(await rows("recipe_items", B)).toHaveLength(2);

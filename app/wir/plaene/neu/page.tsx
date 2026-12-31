@@ -11,13 +11,15 @@ export const metadata: Metadata = { title: "Etwas teilen – Health Tracker" };
 
 export default async function SharePage({ searchParams }: PageProps<"/wir/plaene/neu">) {
   await requirePerson();
-  const [{ gruppe }, { groups, profile }, plans, recipes] = await Promise.all([searchParams, getCircle(), getPlans(), getRecipes()]);
+  const [{ gruppe, was }, { groups, profile }, plans, recipes] = await Promise.all([searchParams, getCircle(), getPlans(), getRecipes()]);
   if (!plans) throw new Error("Trainingspläne nicht lesbar"); // Sonst sähe es so aus, als gäbe es keine.
   const choices: Choice[] = [
     ...plans.map(({ id, name, days }) => ({ id, kind: "plan" as const, ...planLook(name, days) })),
     // Ohne Zutaten gibt es nichts zu teilen.
     ...recipes.filter(({ ingredients }) => ingredients.length > 0).map((recipe) => ({ id: recipe.id, kind: "recipe" as const, ...recipeLook(recipe) })),
   ];
+  // Wer vom Plan oder Rezept kommt, hat schon gewählt. Es steht dann vorn.
+  choices.sort((a, b) => Number(b.id === was) - Number(a.id === was));
   const chosen = groups.find(({ id }) => id === gruppe) ?? groups[0];
   return (
     <Page title="Etwas teilen" back={{ href: "/wir/plaene", name: "Pläne und Rezepte" }}>

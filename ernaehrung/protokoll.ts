@@ -27,14 +27,16 @@ export type DayTotal = { value: number | null; missing: number };
 // Ganze Millionstel lassen sich exakt und in jeder Reihenfolge gleich addieren.
 const SCALE = 1e6;
 
-/** Summe je Nährwert. `missing` zählt die Einträge ohne Angabe, damit die Summe nicht vollständiger wirkt, als sie ist. */
+/** Summe der bekannten Werte. `missing` zählt die ohne Angabe, damit die Summe nicht vollständiger wirkt, als sie ist. */
+export function sumUp(values: (number | null)[]): DayTotal {
+  const known = values.filter((value) => value !== null);
+  return { value: known.length ? known.reduce((sum, item) => sum + Math.round(item * SCALE), 0) / SCALE : null, missing: values.length - known.length };
+}
+
+/** Summe je Nährwert. */
 export function sumDay(portions: Nutrients[]): Record<Key, DayTotal> {
   const totals = {} as Record<Key, DayTotal>;
-  for (const key of KEYS) {
-    const known = portions.map((item) => item[key]).filter((value) => value !== null);
-    const value = known.length ? known.reduce((sum, item) => sum + Math.round(item * SCALE), 0) / SCALE : null;
-    totals[key] = { value, missing: portions.length - known.length };
-  }
+  for (const key of KEYS) totals[key] = sumUp(portions.map((item) => item[key]));
   return totals;
 }
 

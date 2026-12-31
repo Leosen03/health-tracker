@@ -1,17 +1,16 @@
 "use client";
 
-import { startTransition, useId, useRef, useState } from "react";
-import { WhenReady } from "../tagebuch/bereit";
+import { startTransition, useRef, useState } from "react";
 import { Actions, List, Notice } from "../ui/bausteine";
 import { Sheet } from "../ui/blatt";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import { searchBrands } from "./aktionen";
+import type { Target } from "./eintragen";
 import styles from "./ernaehrung.module.css";
 import { type Choice, Portion } from "./menge";
-import { macroShares } from "./protokoll";
+import { FoodLookup } from "./nachschlagen";
 import type { LogEntry } from "./protokoll-daten";
-import { SmallSlice } from "./scheibe";
 import { type BaseFood, type BaseRow, type BrandHit, type Index, brandQuery, prepare, searchBase } from "./suchen";
 
 type Brands = { kind: "idle" } | { kind: "loading" } | { kind: "found"; hits: BrandHit[]; similar: boolean } | { kind: "busy" | "broken" | "offline" };
@@ -45,7 +44,7 @@ const fromBrand = ({ code, name, brand, ...values }: BrandHit): Choice =>
   ({ source: "brand", key: code, name, detail: [brand, per(values.kcal)].filter(Boolean).join(", "), unit: "g", nutrients: values, amount: 100, rough: true });
 const fromLog = ({ id, name, unit, amount, nutrients }: LogEntry): Choice => ({ source: "log", key: id, name, detail: per(nutrients.kcal, unit), unit, nutrients, amount });
 
-function Hits({ label, picks, onDone, ...day }: { label: string; picks: Choice[]; onDone: (text: string) => void; tag?: string; first: string }) {
+function Hits({ label, picks, onDone, ...target }: { label: string; picks: Choice[]; onDone: (text: string) => void } & Target) {
   return (
     <div className={styles.block}>
       <h3 className={styles.subhead}>{label}</h3>
@@ -54,12 +53,11 @@ function Hits({ label, picks, onDone, ...day }: { label: string; picks: Choice[]
           <li key={pick.source === "log" ? `${pick.unit} ${pick.name}` : pick.key}>
             <Sheet label={pick.name} title={pick.name} rowClass={styles.entry} row={(
               <>
-                <SmallSlice shares={macroShares(pick.nutrients)} />
                 <span className={styles.entryText}><span className={styles.entryName}>{pick.name}</span><span className={styles.entryDetail}>{pick.detail}</span></span>
                 <span className={styles.add}><Icon name="add" /></span>
               </>
             )}>
-              <Portion pick={pick} onDone={onDone} {...day} />
+              <Portion pick={pick} onDone={onDone} {...target} />
             </Sheet>
           </li>
         ))}
@@ -69,8 +67,7 @@ function Hits({ label, picks, onDone, ...day }: { label: string; picks: Choice[]
 }
 
 /** Lebensmittel nach Namen suchen und eintragen. Grundlebensmittel findet das Gerät selbst, Marken unser Server bei Open Food Facts. */
-export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: string; first: string }) {
-  const id = useId();
+export function FoodSearch({ recent, ...target }: { recent: LogEntry[] } & Target) {
   const [query, setQuery] = useState("");
   const [{ foods: base, similar }, setBase] = useState<{ foods: BaseFood[]; similar: boolean }>(NOTHING);
   const [brands, setBrands] = useState<Brands>({ kind: "idle" });
@@ -96,7 +93,7 @@ export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: s
     }), PAUSE);
   };
 
-  const day = { tag, first, onDone: setDone };
+  const day = { ...target, onDone: setDone };
   const hits = brands.kind === "found" ? brands.hits : [];
   const empty = brands.kind === "found" && !hits.length && !base.length;
   // Erst wenn beide Quellen nichts Genaues haben, sagt es die Seite dazu.
@@ -104,20 +101,20 @@ export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: s
   const more = base.length > FIRST.base || hits.length > FIRST.brands;
   const cut = <T,>(items: T[], most: number) => (all ? items : items.slice(0, most));
   return (
-    <section className={styles.finder} aria-labelledby={id}>
-      <h2 id={id}>Was gab es?</h2>
-      <WhenReady>
+    <div role="group" aria-label="Lebensmittel">
+      <div className={styles.find}>
         <div className={styles.search}>
           <Icon name="search" />
           <input type="search" aria-label="Lebensmittel suchen" placeholder="Hähnchen, Skyr, Pizza …" value={query} maxLength={80} autoComplete="off" autoCorrect="off" spellCheck={false}
             enterKeyHint="search" onFocus={() => void loadIndex().catch(() => {})} onChange={(event) => search(event.target.value)}
             onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} />
-          {query ? <button type="button" aria-label="Suche leeren" onClick={(event) => {
+          {query && <button type="button" aria-label="Suche leeren" onClick={(event) => {
             search("");
             event.currentTarget.parentElement?.querySelector("input")?.focus();
-          }}><Icon name="close" /></button> : <a href="#barcode" aria-label="Zum Barcode"><Icon name="barcode" /></a>}
+          }}><Icon name="close" /></button>}
         </div>
-      </WhenReady>
+        <Sheet label="Barcode" title="Barcode" rowClass={styles.scan} row={<><Icon name="barcode" /><span className={styles.srOnly}>Barcode</span></>}><FoodLookup {...target} /></Sheet>
+      </div>
       {done && <Notice tone="good">{done}</Notice>}
       {query.trim() ? (
         <>
@@ -126,7 +123,7 @@ export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: s
           {hits.length > 0 && <Hits label="Marken" picks={cut(hits, FIRST.brands).map(fromBrand)} {...day} />}
           {brands.kind === "loading" && <p className={styles.searching} aria-hidden="true">Marken werden gesucht …</p>}
           <p role="status" className={empty ? styles.hint : styles.srOnly}>
-            {brands.kind === "loading" || brands.kind === "idle" ? "" : empty ? "Nichts gefunden. Scanne den Barcode oder leg das Produkt weiter unten selbst an." : `${base.length + hits.length} Treffer`}
+            {brands.kind === "loading" || brands.kind === "idle" ? "" : empty ? "Nichts gefunden. Scanne den Barcode oder leg das Produkt unter „Eigene Produkte“ selbst an." : `${base.length + hits.length} Treffer`}
           </p>
           {brands.kind in notices && <Notice tone={notices[brands.kind as keyof typeof notices][0]}>{notices[brands.kind as keyof typeof notices][1]}</Notice>}
           {more && !all && <Actions><Button onClick={() => setAll(true)}>Mehr anzeigen</Button></Actions>}
@@ -136,6 +133,6 @@ export function FoodSearch({ recent, tag, first }: { recent: LogEntry[]; tag?: s
           </p>
         </>
       ) : recent.length > 0 && <Hits label="Zuletzt gegessen" picks={recent.map(fromLog)} {...day} />}
-    </section>
+    </div>
   );
 }

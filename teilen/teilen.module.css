@@ -13,26 +13,26 @@
   height: calc(100% - 16px);
 }
 
+/* Der Teller steht hell auf seiner Bühne, in Hell und Dunkel gleich. */
 .art[data-kind="recipe"] {
-  --protein: #ff5c78;
-  --fat: #ffd433;
+  --protein: #e8406a;
+  --fat: #f0b400;
   --carbs: #ff8a1a;
+  --surface: #ffffff;
+  --fill: transparent;
+  --line: #d9e2e4;
+  --label-2: #4d6067;
+  --control-border: rgba(255, 255, 255, 0.55);
 
-  background: linear-gradient(#10414f, #0a2a36 58%, #071f29);
-}
-
-.art[data-kind="recipe"] > div {
-  inset: 0;
-  height: 100%;
-  margin: 0;
+  background: radial-gradient(80% 70% at 50% 40%, #1f6a7c, transparent), linear-gradient(#10414f, #0a2a36 58%, #071f29);
 }
 
 .art[data-kind="recipe"] > span {
   inset: 0;
   width: auto;
-  height: 81%;
+  height: 100%;
   margin: auto;
-  aspect-ratio: 1;
+  aspect-ratio: 240 / 220;
 }
 
 /* Übersicht */
@@ -175,6 +175,7 @@
 .what input,
 .whom input {
   position: absolute;
+  z-index: 1; /* Über dem Bild, sonst nähme das den Tipp entgegen. */
   inset: 0;
   margin: 0;
   color: inherit;
@@ -214,6 +215,7 @@ main:has(> .hero) > h1 {
   position: relative;
   overflow: hidden;
   border-radius: 30px;
+  background: #0f0c18; /* Bleibt lesbar, auch wenn das Bild fehlt. */
   color: #ffffff;
 }
 
@@ -229,7 +231,7 @@ main:has(> .hero) > h1 {
 
 .hero .art[data-kind="recipe"] > * {
   inset: 0 0 auto;
-  height: 268px;
+  height: 262px;
 }
 
 .hero > div {
@@ -290,15 +292,56 @@ main:has(> .hero) > h1 {
   height: 9px;
   margin-right: 5px;
   border-radius: 50%;
-  background: #ff5c78;
+  background: #d92f55;
 }
 
 .facts i[data-part="fat"] {
-  background: #ffd433;
+  background: #a87b00;
 }
 
 .facts i[data-part="carbohydrates"] {
-  background: #ff8a1a;
+  background: #d96a00;
+}
+
+/* Dieselben Farben wie unter „Ernährung“. */
+@media (prefers-color-scheme: dark) {
+  .facts i {
+    background: #ff6f8d;
+  }
+
+  .facts i[data-part="fat"] {
+    background: #ffd23f;
+  }
+
+  .facts i[data-part="carbohydrates"] {
+    background: #ff9a2e;
+  }
+}
+
+.extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extras li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+
+.extras svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--label-2);
 }
 
 .take {

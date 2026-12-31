@@ -162,7 +162,7 @@ test("lassen sich die Namen nicht laden, geht das Training trotzdem", async ({ p
   await own.post("training_exercises", { key: KEY, name: "Belt Squat" });
   await own.post("training_plans", { id: crypto.randomUUID(), name: "Mein Split", days: [{ name: "Beine", items: [{ exercise: KEY, sets: 3, from: 8, to: 12, rest: 90 }] }] });
   await request.post(`${API}/auth/v1/stoerung`, { data: { email, broken: "training_exercises" } });
-  await page.goto(PATH);
+  await page.goto(`${PATH}/workout`);
   await expect(page.getByRole("radio", { name: "Mein Split" })).toBeChecked({ timeout: 10_000 });
   await expect(page.getByRole("link", { name: /Eigene Übung/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Training starten" })).toBeVisible();

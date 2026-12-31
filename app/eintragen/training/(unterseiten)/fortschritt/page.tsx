@@ -10,5 +10,5 @@ export const metadata: Metadata = { title: "Fortschritt – Health Tracker" };
 
 export default async function ProgressPage() {
   await requirePerson();
-  return <Page title="Fortschritt" back={{ href: PATH, name: "Training" }}><ProgressView progress={await getProgress()} today={localDay(new Date(), "Europe/Berlin")} /></Page>;
+  return <Page title="Fortschritt" back={{ href: `${PATH}/uebungen`, name: "Übungen" }}><ProgressView progress={await getProgress()} today={localDay(new Date(), "Europe/Berlin")} /></Page>;
 }

@@ -1,19 +1,19 @@
 import "server-only";
 import { cache } from "react";
-import { localDay } from "../diagramme/zeitraum";
-import { type Goals, portion } from "../ernaehrung/protokoll";
-import { getGoals, getLog } from "../ernaehrung/protokoll-daten";
+import { type Period, localDay } from "../diagramme/zeitraum";
+import { getGoals } from "../ernaehrung/protokoll-daten";
 import { type DayValue, shiftDay } from "../heute/rechnen";
 import { getValues } from "../heute/werte";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
-import type { Nutrients } from "../ernaehrung/naehrwerte";
+import { isId } from "../tagebuch/eintrag";
 import { type Own, readOwn } from "./eigene";
 import type { Workout } from "./eingabe";
 import { type Progress, progressOf } from "./fortschritt";
 import type { Body } from "./kalorien";
 import { type Plan, type PlanDay, NAME, parseItem } from "./plaene";
-import type { PlanItem } from "./programme";
+import { type PlanItem, RUN } from "./programme";
+import { type Kind, type Stored, rangeOf, totalsOf } from "./summen";
 import type { TrainingGoals } from "./tagesziele";
 
 /** Eine Störung darf das Training nicht aufhalten: Dann fehlt nur dieser Teil. */
@@ -43,19 +43,56 @@ export async function getBody(person: string): Promise<Body | null> {
   }
 }
 
-/** Die letzten 50 Trainings, das neueste zuerst. Bei einer Störung `null`: Trainieren geht auch dann. Je Aufruf der Seite nur einmal. */
-export const getWorkouts = cache(async (): Promise<Workout[] | null> => {
+type Row = Omit<Workout, "startedAt" | "timeZone" | "distance"> & { started_at: string; time_zone: string; distance_m: number | null };
+const toWorkout = ({ id, started_at, time_zone, seconds, name, program, goal, kcal, sets, distance_m }: Row): Workout =>
+  ({ id, startedAt: new Date(started_at).toISOString(), timeZone: time_zone, seconds, name, program, goal, kcal, sets, ...(distance_m !== null && { distance: distance_m }) });
+const COLUMNS = "id, started_at, time_zone, seconds, name, program, goal, kcal, sets, distance_m";
+/** Die letzten 50 Trainings, das neueste zuerst, auf Wunsch nur Läufe oder nur der Rest. Bei einer Störung `null`: Trainieren geht auch dann. Je Aufruf der Seite nur einmal. */
+export const getWorkouts = cache(async (kind?: Kind): Promise<Workout[] | null> => {
   try {
     const supabase = await getAuthClient();
+    const query = supabase.from("workouts").select(COLUMNS);
     const { data, error } = await answerInTime(Promise.resolve(
-      supabase.from("workouts").select("id, started_at, time_zone, seconds, name, program, goal, kcal, sets").order("started_at", { ascending: false }).limit(50),
+      (kind === "runs" ? query.eq("program", RUN) : kind === "workouts" ? query.neq("program", RUN) : query).order("started_at", { ascending: false }).limit(50),
     ));
     if (error) throw error;
-    return data.map(({ id, started_at, time_zone, seconds, name, program, goal, kcal, sets }) => ({ id, startedAt: new Date(started_at).toISOString(), timeZone: time_zone, seconds, name, program, goal, kcal, sets }));
+    return (data as Row[]).map(toWorkout);
   } catch (error) {
     console.error("Trainings nicht lesbar:", (error as { code?: string })?.code ?? "keine Antwort");
     return null;
   }
+});
+
+/** Ein einzelnes Training, egal wie alt. Eine leere Liste heißt: Das gibt es nicht, oder es gehört jemand anderem. */
+export const getWorkout = (id: string) => orNull("Training", async (): Promise<Workout[]> => {
+  if (!isId(id)) return [];
+  const supabase = await getAuthClient();
+  const { data, error } = await answerInTime(Promise.resolve(supabase.from("workouts").select(COLUMNS).eq("id", id)));
+  if (error) throw error;
+  return (data as Row[]).map(toWorkout);
+});
+
+/** Mehr Zeilen schickt Supabase nicht auf einmal. */
+const PAGE = 1000;
+/** Ein Gerät wartet höchstens bei einem Training auf eine verlorene Antwort. 50 reichen also auch für mehrere Geräte. */
+const RECENT = 50;
+/** Die Summen eines Zeitraums. Gerechnet wird hier aus allen Trainings, aufs Handy gehen nur die Summen. */
+export const getTotals = (period: Period, kind: Kind) => orNull("Summen der Trainings", async (): Promise<Stored> => {
+  const supabase = await getAuthClient();
+  const { from, to } = rangeOf(period);
+  type Line = Pick<Row, "id" | "started_at" | "time_zone" | "program" | "seconds" | "kcal" | "sets" | "distance_m"> & { created_at: string };
+  const rows: Line[] = [];
+  for (let full = true; full;) {
+    const query = supabase.from("workouts").select("id, started_at, time_zone, program, seconds, kcal, sets, distance_m, created_at").gte("started_at", from).lte("started_at", to);
+    const { data, error } = await answerInTime(Promise.resolve((kind === "runs" ? query.eq("program", RUN) : query.neq("program", RUN)).order("started_at").order("id").range(rows.length, rows.length + PAGE - 1)));
+    if (error) throw error;
+    rows.push(...(data as Line[]));
+    full = data.length === PAGE;
+  }
+  return {
+    totals: totalsOf(rows.map(({ started_at, time_zone, distance_m, ...rest }) => ({ startedAt: started_at, timeZone: time_zone, distance: distance_m ?? undefined, ...rest })), period, kind),
+    saved: rows.toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, RECENT).map(({ id }) => id),
+  };
 });
 
 /** Eigene Pläne, der neueste zuerst. Übungen, die es nicht mehr gibt, fallen weg. */
@@ -109,16 +146,5 @@ export const getWeights = (person: string) => orNull("Körpergewicht", async ():
   return data.map(({ day, weight }) => ({ day, value: weight }));
 });
 
-export type Eaten = { occurredAt: string; timeZone: string; nutrients: Nutrients };
-/** Was die Kacheln neben den Trainings zeigen. Jeder Teil fehlt für sich, wenn er nicht zu laden ist. */
-export type Board = { food: Eaten[] | null; foodGoals: Goals | null; steps: DayValue[] | null; weights: DayValue[] | null };
-export async function getBoard(person: string): Promise<Board> {
-  const today = localDay(new Date(), "Europe/Berlin");
-  const [food, foodGoals, steps, weights] = await Promise.all([
-    orNull("Tagesprotokoll", async () => (await getLog(today)).filter(({ water }) => !water).map(({ occurredAt, timeZone, nutrients, amount }) => ({ occurredAt, timeZone, nutrients: portion(nutrients, amount) }))),
-    getFoodGoals(),
-    orNull("Schritte", async () => (await getValues()).steps),
-    getWeights(person),
-  ]);
-  return { food, foodGoals, steps, weights };
-}
+/** Die Schritte jedes Tages, soweit eine Uhr sie schickt. */
+export const getSteps = () => orNull("Schritte", async () => (await getValues()).steps);

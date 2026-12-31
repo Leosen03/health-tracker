@@ -1,8 +1,7 @@
 import type { FoodRow } from "../ernaehrung/eigene";
 import { nutrientFields } from "../ernaehrung/eigene";
 import type { Nutrients } from "../ernaehrung/naehrwerte";
-import type { Shares } from "../ernaehrung/protokoll";
-import { type Ingredient, type Recipe, kcalText, recipeShares, totalsOf } from "../ernaehrung/rezept";
+import { type Ingredient, type Recipe, type RecipeFacts, kcalText, perPortion } from "../ernaehrung/rezept";
 import { NAMELESS, isOwn } from "../training/eigene";
 import { planLoad } from "../training/last";
 import type { Load } from "../training/muskeln";
@@ -12,7 +11,7 @@ import { exerciseOf } from "../training/uebungen";
 
 export type Kind = "plan" | "recipe";
 type Row = Omit<FoodRow, "id" | "code" | "brand"> & { amount: number };
-type Content = { kind: "plan"; content: { days: PlanDay[]; /** Nur eigene Übungen des Plans. */ names: Record<string, string> } } | { kind: "recipe"; content: { portions: number; items: Row[] } };
+type Content = { kind: "plan"; content: { days: PlanDay[]; /** Nur eigene Übungen des Plans. */ names: Record<string, string> } } | { kind: "recipe"; content: { portions: number; items: Row[] } & RecipeFacts };
 
 /** Eine geteilte Kopie, so wie sie `my_shared_items` liefert. */
 export type Shared = {
@@ -23,8 +22,8 @@ export type Shared = {
   taken: boolean; may_delete: boolean;
 } & Content;
 
-/** Was die Karte zeichnet: glühende Muskeln oder die Scheibe eines Rezepts. */
-export type Art = { load: Load } | { shares: Shares | null };
+/** Was die Karte zeichnet: glühende Muskeln oder den Teller eines Rezepts. */
+export type Art = { load: Load } | { recipe: Recipe };
 export type Look = { name: string; detail: string; art: Art };
 /** Ein eigener Plan oder ein eigenes Rezept zum Auswählen. */
 export type Choice = Look & { id: string; kind: Kind };
@@ -40,16 +39,8 @@ export const readable = (all: Shared[]): Shared[] => all.flatMap((one): Shared[]
 export const trainings = (count: number) => (count === 1 ? "1 Training" : `${count} Trainings`);
 export const planLook = (name: string, days: PlanDay[]): Look => ({ name, detail: trainings(days.length), art: { load: planLoad(days.flatMap(({ items }) => items)) } });
 
-/** Nährwerte einer Portion. `least`: Bei einer Zutat fehlt die Angabe, die Zahl ist also nur eine Untergrenze. */
-export function perPortion({ portions, ingredients }: Pick<Recipe, "portions" | "ingredients">) {
-  const totals = totalsOf(ingredients);
-  const of = (key: keyof Shares | "kcal") => ({ value: totals[key].value === null ? null : totals[key].value / portions, least: totals[key].missing > 0 });
-  return { kcal: of("kcal"), protein: of("protein"), fat: of("fat"), carbohydrates: of("carbohydrates") };
-}
-export function recipeLook({ name, portions, ingredients }: Pick<Recipe, "name" | "portions" | "ingredients">): Look {
-  const { value, least } = perPortion({ portions, ingredients }).kcal;
-  return { name, detail: kcalText({ value, missing: Number(least) }, " je Portion"), art: { shares: recipeShares(ingredients) } };
-}
+/** Ohne Foto, denn das bleibt bei der Person. */
+export const recipeLook = (recipe: Recipe): Look => ({ name: recipe.name, detail: kcalText(perPortion(recipe).kcal, " je Portion"), art: { recipe: { ...recipe, photo: null } } });
 
 export const ingredientsOf = (items: Row[]): Ingredient[] => items.map((item, index) => {
   const nutrients = {} as Nutrients;
@@ -57,9 +48,9 @@ export const ingredientsOf = (items: Row[]): Ingredient[] => items.map((item, in
   return { id: String(index), name: item.name, amount: item.amount, unit: item.unit, nutrients };
 });
 
-export const lookOf = (shared: Shared): Look => shared.kind === "plan"
-  ? planLook(shared.name, shared.content.days)
-  : recipeLook({ name: shared.name, portions: shared.content.portions, ingredients: ingredientsOf(shared.content.items) });
+export const recipeOf = ({ id, name, content: { items, ...facts } }: Extract<Shared, { kind: "recipe" }>): Recipe => ({ id, name, ...facts, ingredients: ingredientsOf(items), photo: null });
+
+export const lookOf = (shared: Shared): Look => (shared.kind === "plan" ? planLook(shared.name, shared.content.days) : recipeLook(recipeOf(shared)));
 
 /** Der Name einer Übung im geteilten Plan, auch einer, die jemand selbst angelegt hat. */
 export const nameIn = (names: Record<string, string>, key: string) => names[key] ?? (isOwn(key) ? NAMELESS : exerciseOf(key)?.name ?? key);

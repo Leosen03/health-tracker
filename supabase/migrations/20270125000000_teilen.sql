@@ -1,5 +1,5 @@
 -- Aufgabe 6.5: Trainingspläne und Rezepte als Kopie mit einer Gruppe teilen.
--- Setzt 20270124000000_challenges.sql voraus und vor dem Veröffentlichen der App ausführen. Die Datei ergänzt nur, die laufende App stört sie nicht.
+-- Setzt 20270121000000_rezeptangaben.sql und 20270124000000_challenges.sql voraus und vor dem Veröffentlichen der App ausführen. Die Datei ergänzt nur, die laufende App stört sie nicht.
 
 -- Ganz verschlossen wie die Gruppen, und es gelten deren Regeln: Die Person kommt aus current_person(), keine Antwort nennt die Kennung eines Kontos,
 -- und gesperrt wird immer in der Reihenfolge Profile, Gruppe.
@@ -12,7 +12,7 @@ create table public.shared_items (
   -- Der eigene Plan oder das eigene Rezept, aus dem die Kopie entstand. Verlässt die Datenbank nie.
   source uuid not null,
   name text not null check (char_length(name) between 1 and 100),
-  -- Plan: {days, names}, dabei nennt „names“ nur eigene Übungen, die im Plan stehen. Rezept: {portions, items}.
+  -- Plan: {days, names}, dabei nennt „names“ nur eigene Übungen, die im Plan stehen. Rezept: {portions, meal, minutes, vegetarian, items}, ohne Foto.
   content jsonb not null check (jsonb_typeof(content) = 'object'),
   shared_at timestamptz not null default now(),
   -- Noch einmal geteilt ersetzt die Kopie von vorher.
@@ -70,7 +70,7 @@ begin
       where e.person_id = v_me and exists (select from jsonb_path_query(t.days, '$[*].items[*].exercise') u where u #>> '{}' = e.key)
     )) into v_name, v_content from public.training_plans t where t.id = p_source and t.person_id = v_me;
   elsif p_kind = 'recipe' then
-    select r.name, jsonb_build_object('portions', r.portions, 'items', i.list) into v_name, v_content
+    select r.name, jsonb_build_object('portions', r.portions, 'meal', r.meal, 'minutes', r.minutes, 'vegetarian', r.vegetarian, 'items', i.list) into v_name, v_content
     from public.recipes r cross join lateral (
       select jsonb_agg(to_jsonb(x) - 'recipe_id' - 'id' - 'person_id' - 'position' order by x.position, x.id) as list from public.recipe_items x where x.recipe_id = r.id
     ) i where r.id = p_source and r.person_id = v_me and i.list is not null;
@@ -108,7 +108,8 @@ begin
     insert into public.training_plans (id, person_id, name, days) values (v_copy, v_me, v_item ->> 'name', v_item #> '{content,days}') on conflict (id) do nothing;
     insert into public.training_exercises (person_id, key, name) select v_me, e.key, e.value from jsonb_each_text(v_item #> '{content,names}') e on conflict do nothing;
   else
-    insert into public.recipes (id, person_id, name, portions) values (v_copy, v_me, v_item ->> 'name', (v_item #>> '{content,portions}')::smallint) on conflict (id) do nothing;
+    insert into public.recipes (id, person_id, name, portions, meal, minutes, vegetarian)
+    select v_copy, v_me, v_item ->> 'name', r.portions, r.meal, r.minutes, r.vegetarian from jsonb_populate_record(null::public.recipes, v_item -> 'content') r on conflict (id) do nothing;
     -- Ein zweites Senden war schneller.
     if not found then return 'taken'; end if;
     insert into public.recipe_items (recipe_id, id, person_id, position, name, amount, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt)

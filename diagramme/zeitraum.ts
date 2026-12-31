@@ -18,6 +18,7 @@ const toDay = (date: Date) => date.toISOString().slice(0, 10);
 const inUtc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("de-DE", { ...options, timeZone: "UTC" });
 const weekday = inUtc({ weekday: "short" });
 const dayAndMonth = inUtc({ weekday: "long", day: "numeric", month: "long" });
+const inYear = inUtc({ day: "numeric", month: "long" });
 const monthLetter = inUtc({ month: "narrow" });
 const titles = {
   tag: inUtc({ weekday: "long", day: "numeric", month: "long", year: "numeric" }),
@@ -73,7 +74,9 @@ export function parsePeriod(params: Record<string, string | string[] | undefined
 export function periodTitle(period: Period): string {
   if (period.view !== "woche") return titles[period.view].format(toDate(period.day));
   const { first, last } = bounds(period);
-  return titles.woche.formatRange(toDate(first), toDate(last));
+  // Nicht mit formatRange: Server und iPhone setzen dort verschiedene Leerzeichen.
+  if (first.slice(0, 7) === last.slice(0, 7)) return `${Number(first.slice(8))}.–${titles.woche.format(toDate(last))}`;
+  return `${(first.slice(0, 4) === last.slice(0, 4) ? inYear : titles.woche).format(toDate(first))} – ${titles.woche.format(toDate(last))}`;
 }
 
 /** Alle Plätze des Zeitraums, auch die ohne Wert. */

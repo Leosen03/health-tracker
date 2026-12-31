@@ -73,10 +73,11 @@ export const areas: Area[] = [
       { name: "Atemübung", href: "/eintragen/atemuebung", modules: [] },
     ],
   },
-  { name: "Ernährung", icon: "fork", tabs: [{ name: "Kalorientracker", href: "/eintragen/ernaehrung", modules: [] }] },
+  { name: "Ernährung", icon: "fork", tabs: [{ name: "Kalorientracker", href: "/eintragen/ernaehrung", modules: [] }, { name: "Rezepte", href: "/eintragen/ernaehrung/rezepte", modules: [] }] },
   {
     name: "Training", icon: "dumbbell", tabs: [
       { name: "Übersicht", href: "/eintragen/training", modules: [] },
+      { name: "Läufe", href: "/eintragen/training/laeufe", modules: [] },
       { name: "Übungen", href: "/eintragen/training/uebungen", modules: [] },
     ],
   },

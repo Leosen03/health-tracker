@@ -30,13 +30,12 @@ async function account(page: Page, email: string) {
     recipe: async (name: string) => {
       const food = crypto.randomUUID();
       await post("foods", { id: food, name: "Rote Linsen", unit: "g", kcal: 300, fat: 2, carbohydrates: 50, protein: 24 });
-      await post("rpc/save_recipe", { p_id: crypto.randomUUID(), p_name: name, p_portions: 2, p_items: JSON.stringify([{ id: crypto.randomUUID(), food, amount: 200 }]) });
+      await post("rpc/save_recipe", { p_id: crypto.randomUUID(), p_name: name, p_portions: 2, p_meal: "dinner", p_minutes: 45, p_vegetarian: true, p_items: JSON.stringify([{ id: crypto.randomUUID(), food, amount: 200 }]) });
     },
   };
 }
 
 test("Plan: teilen, übernehmen, zurückziehen, und die Kopie bleibt", async ({ page, browser, baseURL }) => {
-  test.slow();
   const me = { page, ...(await open(page)) };
   const jona = await other(browser, baseURL);
   await (await account(page, me.email)).plan("Push und Beine");
@@ -50,7 +49,7 @@ test("Plan: teilen, übernehmen, zurückziehen, und die Kopie bleibt", async ({ 
   await expect(page.getByRole("radio", { name: /Push und Beine/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /Lauftreff/ })).toBeChecked();
   await expect(page.getByText("Deine Gewichte und Trainings bleiben bei dir.")).toBeVisible();
-  await expectReadable(page, 8);
+  await expectReadable(page, 5);
   await page.getByRole("button", { name: "Kopie teilen" }).click();
   await expect(heading(page, "Push und Beine")).toBeVisible();
   await expect(page.getByText("Das hast du geteilt.")).toBeVisible();
@@ -65,12 +64,12 @@ test("Plan: teilen, übernehmen, zurückziehen, und die Kopie bleibt", async ({ 
   await jona.page.getByText("Tag A").click();
   await expect(jona.page.getByText("Rampe hoch", { exact: true })).toBeVisible();
   await expect(jona.page.getByText("3 × 8–12, Pause 1:30")).toBeVisible();
-  await expectReadable(jona.page, 8);
+  await expectReadable(jona.page, 5);
   await expect(button(jona.page, "Entfernen", "Push und Beine")).toHaveCount(0);
   await button(jona.page, "In meine Pläne übernehmen", "Push und Beine").click();
   await expect(jona.page.getByText("Übernommen. Deine Kopie gehört nur dir.")).toBeVisible();
   await jona.page.getByRole("link", { name: "In deinen Plänen ansehen" }).click();
-  await expect(jona.page).toHaveURL(/\/eintragen\/training\?plan=/);
+  await expect(jona.page).toHaveURL(/\/eintragen\/training\/workout\?plan=/);
   await expect(jona.page.getByText("Rampe hoch").first()).toBeVisible();
   const copy = jona.page.url();
 
@@ -86,7 +85,6 @@ test("Plan: teilen, übernehmen, zurückziehen, und die Kopie bleibt", async ({ 
 });
 
 test("Rezept: übernehmen, filtern, und Fremde sehen nichts", async ({ page, browser, baseURL }) => {
-  test.slow();
   const me = { page, ...(await open(page)) };
   const jona = await other(browser, baseURL);
   const own = await account(page, me.email);
@@ -105,18 +103,20 @@ test("Rezept: übernehmen, filtern, und Fremde sehen nichts", async ({ page, bro
   await jona.page.goto(HOME);
   await expect(cards(jona.page)).toHaveCount(2);
   await expect(cards(jona.page).first()).toContainText("300 kcal je Portion");
-  await expectReadable(jona.page, 8);
+  await expectReadable(jona.page, 5);
   await jona.page.getByRole("radio", { name: "Pläne" }).check();
   await expect(cards(jona.page)).toHaveText([/Ganzkörper/]);
   await jona.page.getByRole("radio", { name: "Rezepte" }).check();
   await cards(jona.page).getByRole("link", { name: "Linsentopf" }).click();
   await expect(jona.page.getByText("300 kcal", { exact: true })).toBeVisible();
   await expect(jona.page.getByRole("heading", { name: "Zutaten für 2 Portionen" })).toBeVisible();
-  await expectReadable(jona.page, 8);
+  await expect(jona.page.getByRole("list", { name: "Zum Rezept" }).getByRole("listitem")).toHaveText(["Abendessen", "45 Minuten", "Vegetarisch"]);
+  await expectReadable(jona.page, 5);
   await button(jona.page, "Zu meinen Rezepten", "Linsentopf").click();
   await jona.page.getByRole("link", { name: "In deinen Rezepten ansehen" }).click();
   await expect(jona.page).toHaveURL(/\/eintragen\/ernaehrung\/rezept\//);
   await expect(jona.page.getByLabel("Name", { exact: true })).toHaveValue("Linsentopf");
+  await expect(jona.page.getByLabel("Dauer in Minuten")).toHaveValue("45");
   await jona.page.context().close();
 
   const stranger = await browser.newContext({ baseURL });
@@ -126,6 +126,25 @@ test("Rezept: übernehmen, filtern, und Fremde sehen nichts", async ({ page, bro
   await expect(outside.getByRole("heading", { name: "Das wird hier nicht mehr geteilt" })).toBeVisible();
   expect(await outside.content()).not.toContain("Linsentopf");
   await stranger.close();
+});
+
+test("vom eigenen Plan und Rezept direkt zum Teilen, dort ist es schon gewählt", async ({ page }) => {
+  const me = { page, ...(await open(page)) };
+  const own = await account(page, me.email);
+  await Promise.all([own.plan("Ganzkörper"), own.recipe("Linsentopf")]);
+  await found(me, "Allein", ["Schritte"]);
+
+  await page.goto("/eintragen/ernaehrung/rezepte");
+  await page.getByRole("button", { name: /Linsentopf/ }).click();
+  await page.getByRole("link", { name: "Mit Gruppe teilen" }).click();
+  await expect(page.getByRole("radio", { name: /Linsentopf/ })).toBeChecked();
+
+  await page.goto("/eintragen/training");
+  await page.getByRole("button", { name: /Tag A/ }).click();
+  await page.getByRole("link", { name: "Mit Gruppe teilen" }).click();
+  await expect(page.getByRole("radio", { name: /Ganzkörper/ })).toBeChecked();
+  await page.getByRole("button", { name: "Kopie teilen" }).click();
+  await expect(heading(page, "Ganzkörper")).toBeVisible();
 });
 
 test("ohne Internet, ohne Gruppe, ohne eigene Pläne und bei einer Störung", async ({ page, context }) => {

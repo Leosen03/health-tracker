@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import type { PGlite } from "@electric-sql/pglite";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { jpeg } from "../support/jpeg";
 import { createDatabase, restAs } from "../support/supabase";
 
 // Aufgabe 6.2: Angriff über die App. Jede Aktion und jeder Lesezugriff bekommt fremde Kennungen, als hätte jemand sie erraten oder abgefangen.
@@ -9,7 +10,7 @@ import { createDatabase, restAs } from "../support/supabase";
 const [A, B, C, D, E] = ["a", "b", "c", "d", "e"].map((end) => `00000000-0000-4000-8000-00000000000${end}`) as [string, string, string, string, string];
 const id = (number: number) => `10000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const profile = (person: string) => `20000000-0000-4000-8000-${person.slice(-12)}`;
-const [ENTRY, FIELD, HABIT, FOOD, LOG, WORKOUT, PLAN, RECIPE, ITEM, SHOPPING, PHOTO, PICTURE, GROUP, RECIPE_LOG, NEW, CHALLENGE, ITEM_SHARED] = [id(1), id(2), id(3), id(4), id(5), id(6), id(7), id(8), id(9), id(10), id(11), id(12), id(13), id(14), id(15), id(16), id(17)] as const;
+const [ENTRY, FIELD, HABIT, FOOD, LOG, WORKOUT, PLAN, RECIPE, ITEM, SHOPPING, PHOTO, PICTURE, GROUP, RECIPE_LOG, NEW, CHALLENGE, RECIPE_PHOTO, ITEM_SHARED] = [id(1), id(2), id(3), id(4), id(5), id(6), id(7), id(8), id(9), id(10), id(11), id(12), id(13), id(14), id(15), id(16), id(17), id(18)] as const;
 const EXERCISE = `eigen-${id(20)}-dr-lm-n`;
 const SECRET = "Geheimnis von A";
 const GROUP_NAME = "Geheime Gruppe";
@@ -85,12 +86,13 @@ const TABLES: Record<string, object | object[]> = {
   invite_codes: { code_hash: INVITE_HASH, person_id: A },
   consents: { person_id: A, version: "2027-01-01" },
   weight_photos: { id: PHOTO, person_id: A, content: "" },
+  recipe_photos: { recipe_id: RECIPE, id: RECIPE_PHOTO, person_id: A, content: "" },
 };
 
 async function reset() {
   const { lock } = await import("../../gewicht/schloss");
   await state.db.exec(`truncate ${Object.keys(TABLES).map((table) => `public.${table}`).join(", ")} cascade`);
-  const all = { ...TABLES, weight_photos: { id: PHOTO, person_id: A, content: lock(JPEG, PHOTO) } };
+  const all = { ...TABLES, weight_photos: { id: PHOTO, person_id: A, content: lock(JPEG, PHOTO) }, recipe_photos: { recipe_id: RECIPE, id: RECIPE_PHOTO, person_id: A, content: lock(JPEG, RECIPE_PHOTO) } };
   for (const [table, rows] of Object.entries(all)) {
     const list = [rows].flat() as object[];
     const names = Object.keys(list[0]!).join(", ");
@@ -129,7 +131,7 @@ async function answerOf(run: () => unknown): Promise<string> {
   }
 }
 
-const form = (values: Record<string, string>) => {
+const form = (values: Record<string, string | Blob>) => {
   const data = new FormData();
   for (const [key, value] of Object.entries(values)) data.set(key, value);
   return data;
@@ -138,6 +140,9 @@ const entry = { id: ENTRY, local: `${TODAY}T09:00`, before: null, timeZone: ZONE
 const workout = { id: WORKOUT, startedAt: `${TODAY}T06:00:00Z`, timeZone: ZONE, seconds: 60, name: "Übernommen", program: "gym", goal: "build", kcal: null, sets: [{ exercise: "bankdruecken", set: 1, reps: 1, weight: 1 }] };
 const plan = { id: PLAN, name: "Übernommen", days: [{ name: "Tag 1", items: [{ exercise: "bankdruecken", sets: 1, from: 1, to: 2, rest: 60 }] }] };
 const food = { id: FOOD, code: "", name: "Übernommen", brand: "", unit: "g", kcal: "1", fat: "", saturatedFat: "", carbohydrates: "", sugars: "", fiber: "", protein: "", salt: "" };
+
+/** Entfernt den Kaffee aus dem Eintrag von A. */
+const amount = { id: NEW, day: TODAY, at: `${TODAY}T09:00:00Z`, timeZone: ZONE, kind: "amount", target: ENTRY, what: "caffeine_mg", amount: "" };
 
 type Attack = { args: unknown[]; /** Beim Besitzer selbst bewirkt der Aufruf nichts, das ist so gewollt. */ harmless?: true; /** Das darf diese Person. */ allowed?: string[] };
 /** Zu jeder Datei mit Aktionen, was der Angriff schickt. Ein Text statt eines Angriffs nennt den Grund, warum es hier nichts anzugreifen gibt. */
@@ -161,7 +166,7 @@ const ATTACKS: Record<string, Record<string, Attack | string>> = {
   },
   "ernaehrung/protokoll-aktionen.ts": {
     logFood: { args: [NEW, FOOD, "100", ZONE] },
-    logFound: { args: [NEW, "log", LOG, "100", ZONE, undefined, "morning"] },
+    logFound: { args: [NEW, "log", LOG, "100", ZONE, undefined, "breakfast"] },
     logWater: { args: [LOG, "250", ZONE], harmless: true },
     changeAmount: { args: [LOG, "999"] },
     deleteLog: { args: [LOG] },
@@ -176,6 +181,10 @@ const ATTACKS: Record<string, Record<string, Attack | string>> = {
     shopRecipe: { args: [NEW, RECIPE, "1"] },
     setShoppingDone: { args: [SHOPPING, true] },
     clearDone: { args: [], harmless: true },
+  },
+  "ernaehrung/rezeptfoto-aktionen.ts": {
+    saveRecipePhoto: { args: [form({ recipe: RECIPE, photo: new Blob([new Uint8Array(jpeg())], { type: "image/jpeg" }) })] },
+    removeRecipePhoto: { args: [RECIPE_PHOTO] },
   },
   "freunde/aktionen.ts": {
     saveUsername: { args: ["person_a"], harmless: true },
@@ -226,10 +235,8 @@ const ATTACKS: Record<string, Record<string, Attack | string>> = {
     sendTest: { args: [{ endpoint: DEVICE }], harmless: true },
   },
   "tagebuch/aktionen.ts": {
-    createEntry: { args: [entry], harmless: true },
+    record: { args: [A, amount] },
     saveExercise: { args: [A, { ...entry, id: NEW, mood: null, breathing: "5" }] },
-    changeEntry: { args: [entry] },
-    deleteEntry: { args: [ENTRY] },
     addField: { args: [{ id: FIELD, name: "Übernommen", type: "boolean" }], harmless: true },
     removeField: { args: [FIELD] },
   },
@@ -254,7 +261,8 @@ const at = (value: string) => ({ params: Promise.resolve({ id: value }) });
 /** Alles, womit Seiten und Adressen lesen. Beim Besitzer muss jedes davon sein Geheimnis zeigen. */
 const READS: Record<string, () => unknown> = {
   "Tagebuch, Eintrag": async () => (await load("tagebuch/daten.ts")).getEntry!(ENTRY),
-  "Tagebuch, Liste": async () => (await load("tagebuch/daten.ts")).getEntries!(1),
+  "Tagebuch, Liste": async () => (await load("tagebuch/daten.ts")).getDays!(),
+  "Tagebuch, Tag": async () => (await load("tagebuch/daten.ts")).getDay!(TODAY),
   "Tagebuch, eigene Felder": async () => (await load("tagebuch/daten.ts")).getFields!(),
   "Ernährung, Produkt": async () => (await load("ernaehrung/daten.ts")).getFood!(FOOD),
   "Ernährung, Produkte": async () => (await load("ernaehrung/daten.ts")).getFoods!(),
@@ -264,6 +272,7 @@ const READS: Record<string, () => unknown> = {
   "Ernährung, zuletzt gegessen": async () => (await load("ernaehrung/protokoll-daten.ts")).getRecent!(),
   "Rezept": async () => (await load("ernaehrung/rezept-daten.ts")).getRecipe!(RECIPE),
   "Rezepte": async () => (await load("ernaehrung/rezept-daten.ts")).getRecipes!(),
+  "Rezeptfoto": async () => (await load("app/eintragen/ernaehrung/fotos/[id]/route.ts")).GET!(get("/x"), at(RECIPE_PHOTO)),
   "Einkaufsliste": async () => (await load("ernaehrung/rezept-daten.ts")).getShopping!(),
   "Challenges": async () => ((await answerOf((await load("challenges/daten.ts")).getChallenges!)).includes('"value"') ? SECRET : "nichts"),
   "Gewohnheiten": async () => (await load("gewohnheiten/daten.ts")).getHabits!(),
@@ -376,11 +385,13 @@ test.each(ROLES)("%s ändert über die Adressen des Trackers nichts bei A", asyn
 
 test("wer als Besitzer sich selbst nennt, aber die Kennung von A schickt, überschreibt nichts", async () => {
   const { saveWorkout } = await load("training/aktionen.ts");
-  const { saveExercise } = await load("tagebuch/aktionen.ts");
+  const { record, saveExercise } = await load("tagebuch/aktionen.ts");
   const before = await belongings();
   for (const person of [B, C, D, E]) {
     state.person = person;
     expect(await saveWorkout!(person, workout)).toHaveProperty("error");
+    await record!(person, amount);
+    expect(await belongings()).toEqual(before);
     // Sagt hier „erledigt“, weil der Timer jede vergebene Kennung für ein zweites Senden hält. Geschrieben wird trotzdem nichts.
     await saveExercise!(person, { ...entry, mood: null, note: "", breathing: "5" });
     expect(await belongings()).toEqual(before);

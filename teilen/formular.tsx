@@ -56,7 +56,7 @@ export function ShareForm({ choices, groups, chosen }: { choices: Choice[]; grou
         </fieldset>
         <div className={styles.note}>
           <strong>Die Gruppe sieht</strong>
-          <p>{kind === "plan" ? "Übungen, Sätze, Wiederholungen und Pausen. Deine Gewichte und Trainings bleiben bei dir." : "Name, Portionen, Zutaten und Nährwerte. Was du isst, bleibt bei dir."}</p>
+          <p>{kind === "plan" ? "Übungen, Sätze, Wiederholungen und Pausen. Deine Gewichte und Trainings bleiben bei dir." : "Name, Zutaten, Nährwerte und deine Angaben zum Rezept. Dein Foto und was du isst, bleiben bei dir."}</p>
         </div>
         {!pending && state && "error" in state && <Notice tone="bad">{state.error}</Notice>}
         <div>

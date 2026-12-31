@@ -44,8 +44,8 @@ test("jeder Tab ist mit einem Tipp erreichbar und markiert, das Fenster heißt w
     await tab(page, area.name).click();
     await expect(page).toHaveURL(areaHref(area));
     for (const { name, href } of [...area.tabs, area.tabs[0]]) {
-      // Wird der Platzhalter gerade getauscht, geht ein Tipp ins Leere.
-      await expect(page.getByRole("main").getByText("Lädt", { exact: true })).toHaveCount(0);
+      // Mit dem Inhalt entstehen die Tabs neu. Ein Klick, der genau in diesen Tausch fällt, ginge verloren.
+      await expect(page.getByText("Lädt", { exact: true })).toHaveCount(0);
       await view(page, name).click();
       await expect(page).toHaveURL(href);
       await expect(title(page, area.name)).toBeVisible();

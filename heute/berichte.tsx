@@ -9,7 +9,7 @@ import { answerInTime } from "../konto/supabase";
 import type { PhaseNight } from "../schlaf/phasen";
 import { getPhasesIn } from "../schlaf/werte";
 import { Actions, ButtonLink, Empty, List, Loading, Notice, Rating, Row, Section, Skeleton } from "../ui/bausteine";
-import { type Diary, type DiaryRow, MIDNIGHT, type Moment, type Part, type ReportRow, diaryOf, diaryRows, isNight, momentOf } from "./bericht";
+import { type DiaryRow, MIDNIGHT, type Moment, type Part, type ReportRow, diaryOf, diaryRows, entered, isNight, momentOf } from "./bericht";
 import styles from "./bericht.module.css";
 import { Skyline } from "./himmel";
 import { type NightLine, horizonOf } from "./horizont";
@@ -69,12 +69,12 @@ async function eveningOf({ day, now }: Moment, small = false) {
   const night = known && isNight(known) ? known : null;
   // Aus Zeitpunkten gerechnet, das stimmt auch auf Reisen und bei Zeitumstellung. Nach Mitternacht kann schon wieder Schlaf dazwischen liegen.
   const minutes = night && now < MIDNIGHT ? Math.round((Date.now() - night.woke) / 60_000) : 0;
-  const entries = diary.known && plural(diary.known.count, "Eintrag", "Einträge");
+  const entries = diary.known && entered(diary.known);
   return {
     diary, failed, entries, woke: night?.awake ?? null,
     horizon: horizonOf({ part: "evening", now, night: lineOf(night), events: diary.known?.events ?? [], small }),
     since: minutes > 0 ? valueText("sleep", minutes) : null,
-    label: ["Die Sonne auf ihrem Weg durch den Tag", entries && `darauf ${entries}`].filter(Boolean).join(", "),
+    label: ["Die Sonne auf ihrem Weg durch den Tag", entries].filter(Boolean).join(", "),
   };
 }
 
@@ -128,8 +128,8 @@ const Problem = ({ what }: { what: string }) => <Notice tone="low">{what} sich g
 const PHASES = "Deine Schlafphasen lassen";
 const DIARY = "Dein Tagebuch lässt";
 
-/** Was im Tagebuch steht. Ein Eintrag nur mit Notiz oder eigenen Feldern bekommt einen Satz statt Zeilen. */
-const OnlyNotes = ({ diary }: { diary: Diary }) => <p className={styles.plain}>{plural(diary.count, "Eintrag", "Einträge")}. Notizen und eigene Felder stehen im Tagebuch.</p>;
+/** Stehen im Tagebuch nur Notizen oder eigene Felder, gibt es einen Satz statt Zeilen. */
+const OnlyNotes = () => <p className={styles.plain}>Notizen und eigene Felder stehen im Tagebuch.</p>;
 
 async function Morning({ habits }: { habits: Habits }) {
   // Der Bericht gilt immer für heute, auch wenn ihn jemand kurz nach Mitternacht öffnet.
@@ -172,7 +172,7 @@ async function Morning({ habits }: { habits: Habits }) {
               <Rows rows={rows} />
             </List>
           )}
-          {diary.known && rows.length === 0 && <OnlyNotes diary={diary.known} />}
+          {diary.known && rows.length === 0 && <OnlyNotes />}
         </Section>
       )}
       <TodayHabits loading={habits} />
@@ -188,17 +188,17 @@ async function Evening({ habits }: { habits: Habits }) {
   const pastChecks = past && !("error" in checked) && checked.some(({ days }) => days.includes(moment.day));
   const rows = diary.known ? diaryRows(diary.known) : [];
   const empty = !diary.known && !diary.failed;
-  const more = <Actions><ButtonLink look={empty ? "primary" : "secondary"} icon="plus" href="/tagebuch">Eintrag hinzufügen</ButtonLink></Actions>;
-  const text = since ? `seit dem Aufwachen um ${woke} Uhr` : woke ? `Aufgewacht um ${woke} Uhr` : entries ? `${entries} im Tagebuch` : diary.failed ? null : "Noch kein Eintrag";
+  const more = <Actions><ButtonLink look={empty ? "primary" : "secondary"} icon="plus" href={past ? `/tagebuch?tag=${moment.day}` : "/tagebuch"}>Eintrag hinzufügen</ButtonLink></Actions>;
+  const text = since ? `seit dem Aufwachen um ${woke} Uhr` : woke ? `Aufgewacht um ${woke} Uhr` : entries ?? (diary.failed ? null : "Noch kein Eintrag");
   return (
     <>
       <Skyline part="evening" horizon={horizon} label={label}><Big value={since ?? "Dein Tag"} unit={since ? "Std." : undefined} text={text} /></Skyline>
       {failed && <Problem what={PHASES} />}
-      <Section title={dayName(moment.day, today)} footnote={past && "Seit Mitternacht zählt ein neuer Eintrag zum neuen Tag. Gehört er noch zu gestern, stell im Eintrag die Uhrzeit zurück."}>
+      <Section title={dayName(moment.day, today)} footnote={past && "Seit Mitternacht gilt im Tagebuch der neue Tag. „Eintrag hinzufügen“ öffnet hier noch den von gestern."}>
         {diary.failed && <Problem what={DIARY} />}
         {(rows.length > 0 || pastChecks) && <List><Rows rows={rows} /><PastHabits loading={past ? habits : Promise.resolve([])} day={moment.day} /></List>}
         {empty && <Empty icon="book" title="Noch kein Eintrag" action={more}>Stimmung, Energie und Stress sind in wenigen Sekunden eingetragen.</Empty>}
-        {diary.known && rows.length === 0 && <OnlyNotes diary={diary.known} />}
+        {diary.known && rows.length === 0 && <OnlyNotes />}
         {!empty && more}
       </Section>
       {!past && <TodayHabits loading={habits} />}

@@ -16,7 +16,7 @@ const parse = (change: object) => parseEntry({ ...draft, ...change }, fields, NO
 test("alles ausgefüllt", () => {
   expect(parse({ mood: 4, energy: 2, stress: 5, caffeine: "90", alcohol: "0,5", breathing: "5", meditation: "20", note: "  Zeile 1\nZeile 2 ", custom: { [SAUNA]: false, [TEMPERATURE]: "-3,5" } })).toEqual({
     entry: {
-      id: ID, occurred_at: NOW.toISOString(), time_zone: "Europe/Berlin", mood: 4, energy: 2, stress: 5, caffeine_mg: 90, alcohol_drinks: 0.5, breathing_minutes: 5, meditation_minutes: 20,
+      id: ID, occurred_at: NOW.toISOString(), time_zone: "Europe/Berlin", mood: 4, energy: 2, stress: 5, caffeine_mg: 90, drink: null, alcohol_drinks: 0.5, breathing_minutes: 5, meditation_minutes: 20,
       note: "Zeile 1\nZeile 2", custom: { [SAUNA]: false, [TEMPERATURE]: -3.5 },
     },
   });
@@ -106,7 +106,7 @@ test("eigenes Feld: Name wird aufgeräumt und geprüft", () => {
 });
 
 test("Kurzfassung nennt nur Eingetragenes, auch entfernte Felder", () => {
-  const values = { mood: 4, energy: null, stress: null, caffeine_mg: 90, alcohol_drinks: 1, breathing_minutes: 5, meditation_minutes: 1, note: "geheim", custom: { [SAUNA]: true, [TEMPERATURE]: 36.6 } };
+  const values = { mood: 4, energy: null, stress: null, caffeine_mg: 90, drink: "Kaffee", alcohol_drinks: 1, breathing_minutes: 5, meditation_minutes: 1, note: "geheim", custom: { [SAUNA]: true, [TEMPERATURE]: 36.6 } };
   expect(describeEntry(values, fields)).toEqual(["Stimmung gut", "Koffein 90 mg", "Alkohol 1 Glas", "Atemübung 5 Minuten", "Meditation 1 Minute", "Sauna ja", "Temperatur 36,6"]);
 });
 

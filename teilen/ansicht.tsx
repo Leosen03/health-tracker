@@ -1,10 +1,13 @@
+import { MEALS } from "../ernaehrung/mahlzeit";
+import { perPortion } from "../ernaehrung/rezept";
+import { mealIcons } from "../ernaehrung/teller";
 import { Avatar } from "../freunde/bild";
 import { amountText } from "../training/programme";
 import { exerciseOf } from "../training/uebungen";
 import { List, Row, Section } from "../ui/bausteine";
 import { Icon } from "../ui/symbole";
 import { Picture } from "./bild";
-import { type Shared, ingredientsOf, lookOf, nameIn, perPortion, toCover, trainings } from "./geteilt";
+import { type Shared, lookOf, nameIn, recipeOf, toCover, trainings } from "./geteilt";
 import { Covers } from "./karten";
 import styles from "./teilen.module.css";
 
@@ -64,8 +67,9 @@ const whole = (value: number) => value.toLocaleString("de-DE", { maximumFraction
 const macros = [["protein", "Eiweiß"], ["fat", "Fett"], ["carbohydrates", "Kohlenhydrate"]] as const;
 
 /** Nährwerte einer Portion, direkt unter dem Bild. Unbekanntes ist ein Strich, nie eine 0. */
-export function Facts({ content }: Extract<Shared, { kind: "recipe" }>) {
-  const facts = perPortion({ portions: content.portions, ingredients: ingredientsOf(content.items) });
+export function Facts(shared: Extract<Shared, { kind: "recipe" }>) {
+  const facts = perPortion(recipeOf(shared));
+  const { meal, minutes, vegetarian } = shared.content;
   const show = ({ value }: { value: number | null }, unit: string) => (value === null ? <><span aria-hidden="true">–</span><span className={styles.hidden}>keine Angabe</span></> : `${whole(value)} ${unit}`);
   return (
     <>
@@ -73,7 +77,14 @@ export function Facts({ content }: Extract<Shared, { kind: "recipe" }>) {
         <div><dt>je Portion</dt><dd>{show(facts.kcal, "kcal")}</dd></div>
         {macros.map(([key, label]) => <div key={key}><dt>{label}</dt><dd><i data-part={key} aria-hidden="true" />{show(facts[key], "g")}</dd></div>)}
       </dl>
-      {Object.values(facts).some(({ least }) => least) && <p className={styles.foot}>Bei manchen Zutaten fehlen Angaben. Die Zahlen sind deshalb Untergrenzen.</p>}
+      {(meal || minutes || vegetarian) && (
+        <ul role="list" className={styles.extras} aria-label="Zum Rezept">
+          {meal && <li><Icon name={mealIcons[meal]} />{MEALS[meal].name}</li>}
+          {minutes && <li>{minutes.toLocaleString("de-DE")} {minutes === 1 ? "Minute" : "Minuten"}</li>}
+          {vegetarian && <li><Icon name="leaf" />Vegetarisch</li>}
+        </ul>
+      )}
+      {Object.values(facts).some(({ value, missing }) => value !== null && missing > 0) && <p className={styles.foot}>Bei manchen Zutaten fehlen Angaben. Die Zahlen sind deshalb Untergrenzen.</p>}
     </>
   );
 }
