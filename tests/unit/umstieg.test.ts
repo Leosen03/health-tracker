@@ -11,6 +11,7 @@ const PERSON_C = "00000000-0000-4000-8000-00000000000c";
 const ENDED = "20270115000000_freigaben_entfallen";
 const ACCESS = "20270116000000_zugang";
 const ACCOUNT = "20270117000000_konto_loeschen"; // setzt den Zugang voraus
+const PHOTOS = "20270123000000_rezeptfotos"; // danach dazugekommen, ergänzt „Herunterladen“ und „Löschen“
 const CHALLENGES = "20270124000000_challenges"; // danach dazugekommen, ergänzt nur „Herunterladen“
 const read = (file: string) => readFileSync(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), "utf8");
 
@@ -41,6 +42,7 @@ test.each([["vorher", [ACCESS, ENDED, ACCOUNT]], ["nachher", [ENDED, ACCESS, ACC
   expect(await as(PERSON_B, FOREIGN)).toEqual([{ value: 1000 }]); // Gegenprobe: Vorher war etwas zu sehen.
 
   for (const file of files) await db.exec(read(file));
+  await db.exec(read(PHOTOS).slice(read(PHOTOS).lastIndexOf("do $do$")));
   await db.exec(read(CHALLENGES).slice(read(CHALLENGES).lastIndexOf("do $do$")));
   expect(await as(PERSON_B, FOREIGN)).toEqual([]);
   await expect(as(PERSON_B, "select public.shared_values('2026-01-01', '2026-01-31')")).rejects.toThrow("does not exist");

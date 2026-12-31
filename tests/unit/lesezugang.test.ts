@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, shopping_items, health_values, settings, reminders, push_devices, health_requests");
+  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, health_values, settings, reminders, push_devices, health_requests");
   await db.query("insert into read_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", [hash(SENDING_KEY), PERSON_A]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
@@ -102,17 +102,18 @@ test("die Beispielantwort entspricht dem Vertrag, und genau sie kommt bei diesen
   const field = example.diaryFields[0];
   await add("entry_fields", { person_id: PERSON_A, id: field.id, name: field.name, type: field.type, created_at: field.createdAt });
   const entry = example.diaryEntries[0];
-  await add("entries", { person_id: PERSON_A, id: entry.id, occurred_at: entry.occurredAt, time_zone: entry.timeZone, mood: 4, energy: 3, caffeine_mg: 80, meditation_minutes: 10, note: entry.note, custom: entry.custom });
+  await add("entries", { person_id: PERSON_A, id: entry.id, occurred_at: entry.occurredAt, time_zone: entry.timeZone, mood: 4, energy: 3, caffeine_mg: 80, drink: entry.drink, meditation_minutes: 10, note: entry.note, custom: entry.custom });
   const habit = example.habits[0];
   await add("habits", { person_id: PERSON_A, id: habit.id, name: habit.name, weekly_goal: habit.weeklyGoal, created_at: habit.createdAt });
   for (const { habitId, day } of example.habitChecks) await add("habit_checks", { person_id: PERSON_A, habit_id: habitId, day });
   for (const { saturatedFat, ...food } of example.foods) await add("foods", { person_id: PERSON_A, saturated_fat: saturatedFat, ...food });
-  for (const { id, occurredAt, timeZone, name, amount, unit, water, recipe, recipeLogId, saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt } of example.foodLog) {
-    await add("food_log", { person_id: PERSON_A, id, occurred_at: occurredAt, time_zone: timeZone, name, amount, unit, water, recipe, recipe_log: recipeLogId, saturated_fat: saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt });
+  for (const { id, occurredAt, timeZone, name, amount, unit, water, meal, recipe, recipeLogId, saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt } of example.foodLog) {
+    await add("food_log", { person_id: PERSON_A, id, occurred_at: occurredAt, time_zone: timeZone, name, amount, unit, water, meal, recipe, recipe_log: recipeLogId, saturated_fat: saturatedFat, kcal, fat, carbohydrates, sugars, fiber, protein, salt });
   }
   await add("nutrition_goals", { person_id: PERSON_A, ...example.nutritionGoals });
-  for (const { id, name, portions, createdAt, ingredients } of example.recipes) {
-    await add("recipes", { person_id: PERSON_A, id, name, portions, created_at: createdAt });
+  for (const { createdAt, ingredients, ...recipe } of example.recipes) {
+    const { id } = recipe;
+    await add("recipes", { person_id: PERSON_A, ...recipe, created_at: createdAt });
     for (const [position, { saturatedFat, ...item }] of ingredients.entries()) await add("recipe_items", { person_id: PERSON_A, recipe_id: id, id: uuid(900 + position), position, saturated_fat: saturatedFat, ...item });
   }
   for (const { createdAt, ...item } of example.shoppingItems) await add("shopping_items", { person_id: PERSON_A, created_at: createdAt, ...item });
@@ -163,7 +164,7 @@ const GIVEN: Record<string, Record<string, [unknown, unknown, name?: string]>> =
   },
   entries: {
     id: [uuid(21), uuid(22)], occurred_at: ["2026-01-15T07:30:00.000Z", "2026-01-14T06:20:00.000Z"], time_zone: ["Europe/Berlin", "Europe/London"],
-    mood: [4, 2], energy: [3, 1], stress: [5, 2], caffeine_mg: [80, 95], alcohol_drinks: [1.5, 2.5], breathing_minutes: [6, 7], meditation_minutes: [10, 12],
+    mood: [4, 2], energy: [3, 1], stress: [5, 2], caffeine_mg: [80, 95], drink: ["Espresso", "Schwarztee"], alcohol_drinks: [1.5, 2.5], breathing_minutes: [6, 7], meditation_minutes: [10, 12],
     note: ["Tagebuch A", "Tagebuch B"],
   },
   habits: {
@@ -177,11 +178,11 @@ const GIVEN: Record<string, Record<string, [unknown, unknown, name?: string]>> =
   },
   food_log: {
     id: [uuid(51), uuid(52)], occurred_at: ["2026-01-15T11:30:00.000Z", "2026-01-14T12:20:00.000Z"], time_zone: ["Europe/Berlin", "Europe/London"],
-    name: ["Reis", "Nudeln"], amount: [150.5, 90], unit: ["g", "ml"], water: [false, false], recipe: ["Porridge", "Gemüsecurry"], recipe_log: [uuid(71), uuid(72), "recipeLogId"],
+    name: ["Reis", "Nudeln"], amount: [150.5, 90], unit: ["g", "ml"], water: [false, false], meal: ["lunch", "snack"], recipe: ["Porridge", "Gemüsecurry"], recipe_log: [uuid(71), uuid(72), "recipeLogId"],
     kcal: [351.5, 142.5], fat: [0.6, 1.9], saturated_fat: [0.3, 0.8], carbohydrates: [78.1, 25.3], sugars: [0.4, 1.7], fiber: [1.4, 3.1], protein: [7.4, 5.3], salt: [0.03, 0.8],
   },
   nutrition_goals: { kcal: [2200, 2500], protein: [120, 140], fat: [70, 90], carbohydrates: [250, 300], water: [2000, 2500] },
-  recipes: { id: [uuid(61), uuid(62)], name: ["Porridge", "Gemüsecurry"], portions: [2, 4], created_at: ["2026-01-09T08:00:00.000Z", "2026-01-10T08:00:00.000Z"] },
+  recipes: { id: [uuid(61), uuid(62)], name: ["Porridge", "Gemüsecurry"], portions: [2, 4], meal: ["breakfast", "dinner"], minutes: [10, 35], vegetarian: [true, false], created_at: ["2026-01-09T08:00:00.000Z", "2026-01-10T08:00:00.000Z"] },
   // Eine Zutat steht in ihrem Rezept, dessen Kennung ist recipe_id.
   recipe_items: {
     recipe_id: [uuid(61), uuid(62), "id"], name: ["Haferflocken", "Kichererbsen"], amount: [80.5, 240], unit: ["g", "ml"],
@@ -211,6 +212,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   challenges: allFor("gehört zu den Gruppen und ist kein Messwert", ["id", "group_id", "kind", "metric", "start_day", "days", "goal", "created_by", "created_at"]),
   challenge_people: allFor("gehört zu den Gruppen und ist kein Messwert", ["challenge_id", "group_id", "joined_at"]),
   weight_photos: allFor("Fotos bleiben draußen, entschieden von Leandro am 26.12.2026", ["id", "created_at", "content"]),
+  recipe_photos: allFor("Fotos bleiben draußen, wie die beim Gewicht", ["recipe_id", "id", "created_at", "content"]),
   daily_metrics: { time_zone: "der Tag steht schon fest", updated_at: "nur Technik" },
   sleep_segments: { time_zone: "der Tag des Aufwachens steht schon fest", updated_at: "nur Technik" },
   health_values: { updated_at: "nur Technik" },
@@ -219,7 +221,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   foods: { created_at: "nur Technik" },
   food_log: { created_at: "nur Technik, wann es gegessen wurde, steht in occurred_at" },
   recipe_items: { id: "nur Technik, die Zutat steht in ihrem Rezept", position: "steckt in der Reihenfolge von ingredients" },
-  workouts: allFor("neu mit 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "started_at", "time_zone", "seconds", "name", "program", "goal", "kcal", "sets", "created_at"]),
+  workouts: allFor("neu mit 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "started_at", "time_zone", "seconds", "name", "program", "goal", "kcal", "sets", "created_at", "distance_m"]),
   training_plans: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "name", "days", "created_at"]),
   training_goals: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["goal", "steps", "runs", "run_minutes"]),
   training_exercises: allFor("neu mit 4.5, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["key", "name", "hidden", "created_at"]),
@@ -232,6 +234,26 @@ test("jede Tabelle und jede Spalte gehört zum Lesezugang oder fehlt mit Grund",
   const forgotten = rows.filter(({ table, column }) => column !== "person_id" && !GIVEN[table]?.[column] && !LEFT_OUT[table]?.[column])
     .map(({ table, column }) => `${table}.${column}`);
   expect(forgotten, "Neu dazugekommen: in read_values, im Vertrag und in GIVEN eintragen, oder in LEFT_OUT mit Grund").toEqual([]);
+});
+
+test.each([
+  ["die Mahlzeit", "20270120000000_mahlzeiten"], ["die Angaben zum Rezept", "20270121000000_rezeptangaben"],
+])("der Block für %s lässt sich wiederholen, und eine falsche Reihenfolge fällt auf", async (what, name) => {
+  const read = (file: string) => readFileSync(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), "utf8");
+  const file = read(name);
+  const block = file.slice(file.lastIndexOf("do $do$"));
+  const definition = async () => (await db.query<{ text: string }>("select pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) as text")).rows[0]!.text;
+  const before = await definition();
+  await db.exec("begin");
+  try {
+    await db.exec(block);
+    expect(await definition()).toBe(before);
+    // Diese ältere Datei schreibt die Funktion ganz neu, ohne die Rezepte.
+    await db.exec(read("20270106000000_lesezugang_alles").match(/create or replace function public\.read_values[\s\S]*?\n\$\$;/)![0]);
+    await expect(db.exec(block)).rejects.toThrow(`read_values: Stelle für ${what} fehlt`);
+  } finally {
+    await db.exec("rollback");
+  }
 });
 
 /** Jeder einzelne Wert der Antwort als „name=wert“. */
@@ -280,12 +302,16 @@ test("auch das Gewicht der Uhr und die Angaben zum Wiegen kommen nur von der eig
 test("Schlüssel, Geräte, Fotos und Technisches verlassen die App nie", async () => {
   const photo = "11111111-1111-4111-8111-111111111111";
   await add("weight_photos", { id: photo, person_id: PERSON_A, content: "fotoinhalt" });
+  const dish = "22222222-2222-4222-8222-222222222222";
+  const recipe = "33333333-3333-4333-8333-333333333333";
+  await add("recipes", { id: recipe, person_id: PERSON_A, name: "Porridge" });
+  await add("recipe_photos", { recipe_id: recipe, id: dish, person_id: PERSON_A, content: "tellerbild" });
   await add("push_devices", { person_id: PERSON_A, endpoint: "https://web.push.apple.com/geraeteadresse" });
   await add("health_requests", { person_id: PERSON_A, metric: "nachgefragt", day: DAY });
   await add("sync_runs", { person_id: PERSON_A, accepted_count: 7654, rejected_count: 0 });
   await addWeight(PERSON_A, 80.4, { details: { photos: { front: photo }, unbekannt: "nichtvorgesehen" } });
   const text = JSON.stringify(await read());
-  for (const secret of [photo, "fotoinhalt", "geraeteadresse", "nachgefragt", "7654", "nichtvorgesehen", PERSON_A, KEY_A, hash(KEY_A), hash(SENDING_KEY)]) expect(text).not.toContain(secret);
+  for (const secret of [photo, "fotoinhalt", dish, "tellerbild", "geraeteadresse", "nachgefragt", "7654", "nichtvorgesehen", PERSON_A, KEY_A, hash(KEY_A), hash(SENDING_KEY)]) expect(text).not.toContain(secret);
 });
 
 test("Umfänge, Messlinien und Einschätzung: Geschätztes steht getrennt vom Gemessenen", async () => {
@@ -577,4 +603,12 @@ test("Störung der Datenbank: allgemeine Antwort, keine Werte im Protokoll", asy
   await expectError(await call(`?from=${DAY}&to=${DAY}`), 500, "INTERNAL_ERROR");
   expect(message + JSON.stringify(log.mock.calls)).not.toMatch(/80\.4|hr_|[0-9a-f]{64}/);
   expect(log).toHaveBeenCalledTimes(2);
+});
+
+test("der Name des Getränks kam in die Funktion, ohne dass ein zweiter Lauf der Datei etwas ändert", async () => {
+  const definition = async () => (await db.query<{ text: string }>("select pg_get_functiondef('public.read_values(text, date, date)'::regprocedure) as text")).rows[0]!.text;
+  const before = await definition();
+  expect(before.split("'drink', drink,")).toHaveLength(2);
+  await db.exec(readFileSync(new URL("../../supabase/migrations/20270119000000_getraenke.sql", import.meta.url), "utf8"));
+  expect(await definition()).toBe(before);
 });

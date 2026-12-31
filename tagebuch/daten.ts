@@ -1,10 +1,11 @@
 import "server-only";
+import { shiftDay } from "../heute/rechnen";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import type { Entry, Field } from "./eintrag";
-import { type Drink, LOOK_BACK } from "./koffein";
+import { pageOf } from "./tag";
 
-const COLUMNS = "id, occurred_at, time_zone, mood, energy, stress, caffeine_mg, alcohol_drinks, breathing_minutes, meditation_minutes, note, custom";
+const COLUMNS = "id, occurred_at, time_zone, mood, energy, stress, caffeine_mg, drink, alcohol_drinks, breathing_minutes, meditation_minutes, note, custom";
 
 /** Eigene Felder, auch entfernte. Welche Zeilen das sind, entscheidet überall hier die Datenbank anhand der Anmeldung. */
 export async function getFields(): Promise<Field[]> {
@@ -14,27 +15,26 @@ export async function getFields(): Promise<Field[]> {
   return data.map(({ id, name, type, archived_at }) => ({ id, name, type, archived: archived_at !== null }));
 }
 
-export const PAGE = 20;
+/** So viele Zeilen liest eine Seite höchstens, und so viele Tage zeigt sie. Dazu gehört der heutige. */
+const [ROWS, DAYS] = [300, 15];
 
-/** Die neuesten Einträge zuerst, dazu einer mehr als auf eine Seite passt. Daran ist zu sehen, ob es noch ältere gibt. */
-export async function getEntries(page: number): Promise<Entry[]> {
+/** Die letzten Tage mit Einträgen, auf Wunsch erst die vor `before`. */
+export async function getDays(before?: string) {
   const supabase = await getAuthClient();
-  const start = (page - 1) * PAGE;
-  // Die Kennung entscheidet bei gleicher Uhrzeit, sonst könnte ein Eintrag zwischen zwei Seiten verschwinden.
-  const query = supabase.from("entries").select(COLUMNS).order("occurred_at", { ascending: false }).order("id", { ascending: false }).range(start, start + PAGE);
-  const { data, error } = await answerInTime(Promise.resolve(query));
+  const query = supabase.from("entries").select(COLUMNS).order("occurred_at", { ascending: false }).order("id", { ascending: false }).limit(ROWS);
+  // Am spätesten Ort der Welt endet der Tag davor um 12 Uhr UTC. Den Rest sortiert tag.ts aus.
+  const { data, error } = await answerInTime(Promise.resolve(before ? query.lte("occurred_at", `${before}T12:00:00Z`) : query));
   if (error) throw new Error(`Einträge nicht lesbar: ${error.code}`);
-  return data;
+  return pageOf(data as Entry[], { count: DAYS, cut: data.length === ROWS, before });
 }
 
-/** Koffein aus den letzten 48 Stunden und die Zeitzone des neuesten Eintrags davon. */
-export async function getCaffeine(now: Date): Promise<{ drinks: Drink[]; timeZone: string } | null> {
+/** Alle Zeilen eines Tages. Weil jede ihre eigene Zeitzone hat, reicht die Suche weiter, von UTC+14 bis UTC−12. Den Rest sortiert tag.ts aus. */
+export async function getDay(day: string): Promise<Entry[]> {
   const supabase = await getAuthClient();
-  const since = new Date(now.getTime() - LOOK_BACK).toISOString();
-  const query = supabase.from("entries").select("occurred_at, time_zone, caffeine_mg").gte("caffeine_mg", 1).gte("occurred_at", since).order("occurred_at", { ascending: false });
+  const query = supabase.from("entries").select(COLUMNS).gte("occurred_at", `${shiftDay(day, -1)}T10:00:00Z`).lte("occurred_at", `${shiftDay(day, 1)}T12:00:00Z`).order("occurred_at");
   const { data, error } = await answerInTime(Promise.resolve(query));
-  if (error) throw new Error(`Koffein nicht lesbar: ${error.code}`);
-  return data[0] ? { drinks: data.map(({ occurred_at, caffeine_mg }) => ({ at: Date.parse(occurred_at), mg: caffeine_mg })), timeZone: data[0].time_zone } : null;
+  if (error) throw new Error(`Tag nicht lesbar: ${error.code}`);
+  return data;
 }
 
 export async function getEntry(id: string): Promise<Entry | undefined> {

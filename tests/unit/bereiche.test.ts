@@ -12,8 +12,8 @@ describe("Bereiche und Module", () => {
     expect(areas.map((area) => [area.name, areaHref(area), area.tabs.map(({ name }) => name)])).toEqual([
       ["Heute", "/", ["Übersicht", "Trends"]],
       ["Einträge", "/tagebuch", ["Tagebuch", "Gewohnheiten", "Atemübung"]],
-      ["Ernährung", "/eintragen/ernaehrung", ["Kalorientracker"]],
-      ["Training", "/eintragen/training", ["Übersicht", "Übungen"]],
+      ["Ernährung", "/eintragen/ernaehrung", ["Kalorientracker", "Rezepte"]],
+      ["Training", "/eintragen/training", ["Übersicht", "Läufe", "Übungen"]],
       ["Wir", "/wir", ["Wir"]],
     ]);
   });
@@ -37,8 +37,9 @@ describe("Bereiche und Module", () => {
     ["/tagebuch", "Einträge", "Tagebuch"], ["/tagebuch/felder", "Einträge", "Tagebuch"],
     ["/eintragen/gewohnheiten", "Einträge", "Gewohnheiten"], ["/eintragen/atemuebung", "Einträge", "Atemübung"],
     ["/eintragen/ernaehrung", "Ernährung", "Kalorientracker"], ["/eintragen/ernaehrung/ziele", "Ernährung", "Kalorientracker"],
-    ["/eintragen/training", "Training", "Übersicht"], ["/eintragen/training/start", "Training", "Übersicht"],
-    ["/eintragen/training/uebungen", "Training", "Übungen"], ["/eintragen/training/uebungen/plank", "Training", "Übungen"],
+    ["/eintragen/ernaehrung/rezepte", "Ernährung", "Rezepte"], ["/eintragen/ernaehrung/rezept", "Ernährung", "Kalorientracker"],
+    ["/eintragen/training", "Training", "Übersicht"], ["/eintragen/training/start", "Training", "Übersicht"], ["/eintragen/training/workout", "Training", "Übersicht"],
+    ["/eintragen/training/laeufe", "Training", "Läufe"], ["/eintragen/training/uebungen", "Training", "Übungen"], ["/eintragen/training/uebungen/plank", "Training", "Übungen"],
     ["/wir", "Wir", "Wir"], ["/wir/freunde", "Wir", "Wir"],
   ])("%s gehört zu %s, %s", (path, area, tab) => {
     const place = placeOf(path);

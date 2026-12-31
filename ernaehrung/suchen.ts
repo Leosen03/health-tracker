@@ -1,4 +1,3 @@
-import { localTime, toInstant } from "../tagebuch/zeit";
 import { parseBarcode } from "./barcode";
 import { heard, sound } from "./klang";
 import { type Nutrients, cleanText } from "./naehrwerte";
@@ -10,8 +9,8 @@ export type BaseFood = { code: string; name: string; nutrients: Nutrients };
 export const toBaseFood = ([code, name, kcal, fat, saturatedFat, carbohydrates, sugars, fiber, protein, salt]: BaseRow): BaseFood =>
   ({ code, name, nutrients: { kcal, fat, saturatedFat, carbohydrates, sugars, fiber, protein, salt } });
 
-const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");
-const words = (text: string) => fold(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+export const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");
+export const words = (text: string) => fold(text).match(/[\p{L}\p{N}]+/gu) ?? [];
 
 export type Index = { row: BaseRow; words: string[]; joined: string }[];
 
@@ -159,23 +158,4 @@ export function toBrandHits(answer: unknown): BrandHit[] | null {
     return [{ code: parsed.code, name, brand, kcal, protein: within(values.proteins_100g, 100), fat: within(values.fat_100g, 100), carbohydrates: within(values.carbohydrates_100g, 100) }];
   });
   return [...hits.filter(({ kcal }) => kcal !== null), ...hits.filter(({ kcal }) => kcal === null)];
-}
-
-/** Tageszeiten mit Name, Ende und der Uhrzeit für Nachgetragenes. */
-export const DAY_PARTS = {
-  morning: { name: "Morgen", until: "11:00", at: "08:00" },
-  noon: { name: "Mittag", until: "15:00", at: "12:30" },
-  afternoon: { name: "Nachmittag", until: "18:00", at: "16:00" },
-  evening: { name: "Abend", until: "24:00", at: "19:30" },
-} as const;
-export type DayPart = keyof typeof DAY_PARTS;
-export const isDayPart = (value: unknown): value is DayPart => typeof value === "string" && Object.hasOwn(DAY_PARTS, value);
-
-/** `local` ist die Zeit am Ort, wie „2026-01-15T08:30“. */
-export const dayPart = (local: string) => (Object.keys(DAY_PARTS) as DayPart[]).find((part) => local.slice(11, 16) < DAY_PARTS[part].until)!;
-
-/** Ist es an `day` gerade diese Tageszeit, gilt jetzt, sonst ihre feste Uhrzeit. */
-export function toInstantOf(part: DayPart, day: string, timeZone: string, now: Date) {
-  const local = localTime(now, timeZone);
-  return (local.slice(0, 10) === day && dayPart(local) === part ? now : toInstant(`${day}T${DAY_PARTS[part].at}`, timeZone)!).toISOString();
 }

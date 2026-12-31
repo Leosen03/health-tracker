@@ -7,6 +7,8 @@ const calm = { reducedMotion: "reduce" } as const;
 test.use({ contextOptions: calm });
 
 const PATH = "/eintragen/training";
+/** Der Aufbau eines Trainingstags mit Plan, Tagen und Ziel. */
+const WORKOUT = `${PATH}/workout`;
 const DAY = 86_400_000;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
@@ -35,7 +37,7 @@ async function data(request: APIRequestContext, email: string) {
 test("einen Plan selbst bauen: suchen, einstellen, sortieren, neu laden, speichern und danach trainieren", async ({ page, request }) => {
   test.slow();
   const own = await data(request, await signIn(page));
-  await page.goto(`${PATH}?plan=gym&tag=1`);
+  await page.goto(`${WORKOUT}?plan=gym&tag=1`);
   await button(page, "Neuer Plan").click();
   await page.getByRole("link", { name: "Selbst zusammenstellen" }).click();
   await button(page, "Plan speichern").click();
@@ -80,10 +82,10 @@ test("einen Plan selbst bauen: suchen, einstellen, sortieren, neu laden, speiche
   expect(stored.days[0].items.map((item: { exercise: string }) => item.exercise)).toEqual(["armkreisen", "latzug", "bankdruecken"]);
 
   // Der eigene Plan ist jetzt der Standard. Eine Übung führt hin und zurück.
-  await page.goto(PATH);
+  await page.goto(WORKOUT);
   await expect(page.getByRole("radio", { name: "Mein Split" })).toBeChecked();
   await page.getByRole("link", { name: /^\d*Latzug/ }).click();
-  await page.getByRole("link", { name: "Zurück zu Training" }).click();
+  await page.getByRole("link", { name: "Zurück zu Workout" }).click();
   await expect(page.getByRole("radio", { name: "Mein Split" })).toBeChecked();
 
   // Mitten im Training ändert sich der Plan auf einem anderen Gerät: Das laufende Training bleibt, wie es begann.
@@ -119,7 +121,8 @@ test("ein fertiges Programm kopieren, ändern und wieder löschen, und der ander
   const other = await (await browser.newContext({ baseURL, ...calm })).newPage();
   await signIn(other);
   expect((await other.goto(`${PATH}/plan/${id}`))!.status()).toBe(404);
-  await other.goto(PATH);
+  await other.goto(WORKOUT);
+  await expect(other.getByRole("radio", { name: "Gym", exact: true })).toBeChecked();
   await expect(other.getByRole("radio", { name: "Mein Gym-Plan" })).toHaveCount(0);
   await other.context().close();
 
@@ -137,7 +140,7 @@ test("Vorschlag: Ziel ändert Kalorien und Plan, ein altes Kalorienziel wird nur
   const own = await data(request, await signIn(page));
   await own.body();
   await own.post("nutrition_goals", { kcal: 2222, water: 2000 });
-  await page.goto(PATH);
+  await page.goto(WORKOUT);
   await button(page, "Neuer Plan").click();
   await page.getByRole("link", { name: "Vorschlagen lassen" }).click();
   const main = page.getByRole("main");
@@ -167,7 +170,7 @@ test("Vorschlag: Ziel ändert Kalorien und Plan, ein altes Kalorienziel wird nur
   const again = await kcal();
   await eat.check();
   await button(page, "Plan übernehmen").click();
-  await expect(tile(page, "Kalorien")).toContainText(`von ${again.toLocaleString("de-DE")}`);
+  await expect(tile(page, "Läufe")).toBeVisible();
   expect(await own.read("nutrition_goals?select=kcal,water")).toEqual([{ kcal: again, water: 2000 }]);
 });
 
@@ -178,8 +181,9 @@ test("ohne Gewicht gibt es kein erfundenes Kalorienziel, der Plan geht trotzdem"
   await expect(page.getByRole("switch", { name: "Für die Ernährung übernehmen" })).toHaveCount(0);
   await button(page, "Plan übernehmen").click();
   await expect(page.getByRole("radio", { name: "Aufbau, 4-mal pro Woche" })).toBeChecked();
-  await expect(tile(page, "Kalorien")).toContainText("Noch kein Ziel");
-  await expect(tile(page, "Kalorien").getByRole("link")).toHaveAttribute("href", `${PATH}/vorschlag`);
+  // Was unter Ernährung oder Heute steht, steht hier nicht noch einmal.
+  await expect(tile(page, "Trainings")).toBeVisible();
+  for (const name of ["Kalorien", "Eiweiß", "Kohlenhydrate", "Körpergewicht", "Schritte"]) await expect(tile(page, name)).toHaveCount(0);
 });
 
 test("Gewicht ohne Größe und Alter: erst danach gibt es ein Kalorienziel", async ({ page, request }) => {
@@ -216,12 +220,12 @@ test("die Übungsseite empfiehlt dasselbe wie die Trainingsseite, auch mit ander
   const own = await data(request, await signIn(page));
   await own.post("training_goals", { goal: "lose", steps: 8000, runs: null, run_minutes: null });
   await own.bench(3, 60, 8);
-  await page.goto(`${PATH}?plan=gym&tag=1`);
+  await page.goto(`${WORKOUT}?plan=gym&tag=1`);
   await expect(tile(page, "Bankdrücken")).toContainText(/Nächstes Mal: 60 kg \d × \d+ Wdh\./);
   await tile(page, "Bankdrücken").getByRole("link").click();
   await expect(page.getByText("Nächstes Mal")).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("2,5 kg mehr");
-  await page.getByRole("link", { name: "Zurück zu Training" }).click();
+  await page.getByRole("link", { name: "Zurück zu Workout" }).click();
   await expect(page.getByRole("radio", { name: "Gym", exact: true })).toBeChecked();
 });
 
@@ -248,7 +252,7 @@ test("Fortschritt: 90 und 365 Tage, der Trend, die Kurve und die Empfehlung im T
   await expect(page.getByRole("row")).toHaveCount(6);
   await expect(page.getByRole("row").last()).toContainText("40,0 kg");
 
-  await page.goto(`${PATH}?plan=gym&tag=1`);
+  await page.goto(`${WORKOUT}?plan=gym&tag=1`);
   await expect(tile(page, "Bankdrücken")).toContainText("Nächstes Mal: 62,5 kg, 2,5 kg mehr 4 × 6 Wdh.");
   await expect(page.getByRole("link", { name: /4 × 6–8/ })).toContainText("62,5 kg, 2,5 kg mehr");
 
@@ -269,42 +273,16 @@ test("Fortschritt: 90 und 365 Tage, der Trend, die Kurve und die Empfehlung im T
   await expect(entry.getByLabel("Gewicht", { exact: true })).toHaveValue("62,5");
 });
 
-test("einen Lauf eintragen, auch ohne Netz, und er zählt nur einmal", async ({ page, request, context }) => {
-  const own = await data(request, await signIn(page));
-  await own.post("training_goals", { goal: "keep", steps: 8000, runs: 2, run_minutes: 25 });
-  await page.goto(PATH);
-  await expect(page.getByRole("main")).toContainText("Halten");
-  // Erst wenn die Figur gemalt ist, reagieren die Knöpfe.
-  await expect(page.locator("canvas[data-drawn]")).toBeVisible();
-  await context.setOffline(true);
-  await button(page, "Lauf eintragen").click();
-  const sheet = page.getByRole("dialog", { name: "Lauf eintragen" });
-  await expect(sheet.getByLabel("Wie viele Minuten?")).toHaveValue("25");
-  await sheet.getByLabel("Wie viele Minuten?").fill("500");
-  await button(page, "Speichern").click();
-  await expect(sheet).toContainText("Gib 5 bis 120 Minuten ein.");
-  await sheet.getByLabel("Wie viele Minuten?").fill("32");
-  await button(page, "Speichern").click();
-  await expect(tile(page, "Läufe")).toContainText("1 von 2");
-  expect(await own.read("workouts?select=id")).toEqual([]);
-  await context.setOffline(false);
-  await expect.poll(() => own.read("workouts?select=name,program,seconds")).toEqual([{ name: "Lauf", program: "lauf", seconds: 1920 }]);
-  await page.reload();
-  await expect(tile(page, "Läufe")).toContainText("1 von 2");
-  await expect(tile(page, "Trainings")).toContainText("0 von 4");
-  await expect(page.getByRole("list", { name: "Letzte Trainings" })).not.toContainText("0 Sätze");
-});
-
 test("bei einer Störung bleiben die fertigen Programme benutzbar", async ({ page, request }) => {
   const email = await signIn(page);
   await setBroken(request, email, "daten");
-  await page.goto(`${PATH}?plan=gym&tag=1`);
+  await page.goto(`${WORKOUT}?plan=gym&tag=1`);
   await expect(heading(page, "Oberkörper A")).toBeVisible();
   await expect(page.getByRole("link", { name: "Training starten" })).toBeVisible();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  for (const [name, path, atLeast] of [["Kacheln", `${PATH}?plan=gym&tag=1`, 40], ["Fortschritt", `${PATH}/fortschritt`, 10], ["Übung", `${PATH}/uebungen/bankdruecken`, 15], ["Vorschlag", `${PATH}/vorschlag`, 30], ["Baukasten", `${PATH}/plan/neu`, 12]] as const) {
+  for (const [name, path, atLeast] of [["Kacheln", `${WORKOUT}?plan=gym&tag=1`, 40], ["Fortschritt", `${PATH}/fortschritt`, 10], ["Übung", `${PATH}/uebungen/bankdruecken`, 15], ["Vorschlag", `${PATH}/vorschlag`, 30], ["Baukasten", `${PATH}/plan/neu`, 12]] as const) {
     test(`gut lesbar auf kleinen Bildschirmen und mit größter Schrift: ${name}, ${colorScheme}`, async ({ page, request }) => {
       test.slow();
       await page.emulateMedia({ colorScheme });

@@ -242,12 +242,11 @@ async function shoot(browser, colorScheme) {
   shots.line = await part(page.locator("#verlauf figure svg").first());
   await open("/eintragen/gewohnheiten", "main div[aria-hidden='true'], button[aria-haspopup='dialog'] { display: none !important }");
   shots.rings = await part(page.getByRole("img", { name: /^Dehnen, die letzten/ }).locator(".."));
-  await open("/eintragen/ernaehrung", "[class*='glass'] [role='group'] { visibility: hidden !important }");
-  await page.locator("canvas[data-drawn]").waitFor();
-  shots.food = data(await page.locator("canvas[data-drawn]").locator("xpath=..").screenshot());
+  await open("/eintragen/ernaehrung");
+  shots.food = await part(page.getByRole("group", { name: "Kohlenhydrate" }).locator(".."));
   // Ein Trainingstag und die Pause nach dem ersten Satz. Am schmalen Bild sitzt der Körper größer.
   const stage = page.locator("section[class*='stage']").first();
-  await open("/eintragen/training?plan=gym&tag=1", "section[class*='stage'] > a, section[class*='stage'] > fieldset { display: none !important }");
+  await open("/eintragen/training/workout?plan=gym&tag=1", "section[class*='stage'] > a, section[class*='stage'] > fieldset { display: none !important }");
   shots.body = await part(stage);
   await open("/eintragen/training/start?plan=gym&tag=1", "[class*='minor'], [class*='burning'], [class*='track'] { display: none !important }");
   for (const name of ["Los", "Früher fertig", "Pause beenden", "Früher fertig", "Pause beenden", "Satz geschafft"]) await page.getByRole("button", { name, exact: true }).click();
@@ -342,8 +341,8 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   <section class="high center"><h2>Koffein</h2><p>Wie viel bis zum Schlafen noch wirkt</p><img src="${shots.caffeine}"></section>
   <section class="wide group"><div><h2>Gruppen</h2><p>Mit bis zu drei Freunden. Geteilt wird nur, was vorher feststeht.</p></div><img src="${shots.group}"></section>
   <section class="wide rings"><div><h2>Gewohnheiten</h2><p>Jeder Haken ist ein Stück, jede Woche ein Ring</p></div><img src="${shots.rings}"></section>
-  <section class="wide diary"><h2>Tagebuch</h2><p>Jeder Eintrag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress.</p><img src="${shots.drops}"></section>
-  <section class="wide diary"><h2>Ernährung</h2><p>Was du isst und trinkst, füllt die Scheibe deines Tages.</p><img src="${shots.food}"></section>
+  <section class="wide diary"><h2>Tagebuch</h2><p>Jeder Tag ist ein Tropfen: Farbe für Stimmung, Größe für Energie, Wellen für Stress.</p><img src="${shots.drops}"></section>
+  <section class="wide diary"><h2>Ernährung</h2><p>Was du isst, füllt die Ringe deines Tages.</p><img src="${shots.food}"></section>
   <section class="wide breath"><div><h2>Atemübung</h2><p>Ruhige Minuten, die danach im Tagebuch stehen</p></div><img src="${shots.breath}"></section>
   <section class="wide" style="height:auto"><h2>Kommt von selbst</h2><div class="steps">
     <div>${icon("M8 7V4.500A1.500 1.500 0 0 1 9.500 3h5A1.500 1.500 0 0 1 16 4.500V7M8 17v2.500A1.500 1.500 0 0 0 9.500 21h5a1.500 1.500 0 0 0 1.500-1.500V17M8.500 7h7A2.500 2.500 0 0 1 18 9.500v5a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 6 14.500v-5A2.500 2.500 0 0 1 8.500 7zM12 10v2.200l1.500 1", "#1b7d92")}<h3>Uhr misst</h3><p>Tag und Nacht</p></div>

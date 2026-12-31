@@ -11,11 +11,11 @@ import { parseBarcode } from "./barcode";
 import { getFood, getFoodByCode } from "./daten";
 import { getBaseFood } from "./grundlage";
 import { nutrientFields, ownFood } from "./eigene";
+import { isMeal } from "./mahlzeit";
 import type { Nutrients } from "./naehrwerte";
 import { fetchFood } from "./open-food-facts";
 import { type GoalKey, parseAmount, parseGoals } from "./protokoll";
 import { getLogged, when } from "./protokoll-daten";
-import { isDayPart } from "./suchen";
 
 const PAGE = "/eintragen/ernaehrung";
 const RELOAD = "Lade die Seite neu und versuch es noch einmal.";
@@ -40,18 +40,19 @@ async function insert(row: { id: string } & Record<string, unknown>): Promise<Re
 }
 
 /** Name, Einheit und Nährwerte liest der Server aus dem eigenen Produkt. Der Browser nennt nur, welches und wie viel. */
-export async function logFood(id: unknown, foodId: unknown, amount: unknown, timeZone: unknown, day?: unknown): Promise<Result> {
+export async function logFood(id: unknown, foodId: unknown, amount: unknown, timeZone: unknown, day?: unknown, meal?: unknown): Promise<Result> {
   try {
     await requirePerson();
     if (!isId(id) || !isTimeZone(timeZone)) return { error: RELOAD };
     const parsed = parseAmount(amount);
     if ("error" in parsed) return parsed;
-    const occurred_at = when(day, timeZone);
+    // Prüft auch die Mahlzeit.
+    const occurred_at = when(day, timeZone, meal);
     if (typeof occurred_at !== "string") return occurred_at;
     const food = isId(foodId) ? await getFood(foodId) : undefined;
     if (!food) return { error: "Das Produkt gibt es nicht mehr." };
     const { name, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt } = food;
-    return await insert({ id, occurred_at, time_zone: timeZone, amount: parsed.amount, name, unit, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt });
+    return await insert({ id, occurred_at, time_zone: timeZone, amount: parsed.amount, name, unit, meal, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt });
   } catch (error) {
     return explain("Ernährung", error);
   }
@@ -78,17 +79,17 @@ async function find(source: unknown, key: unknown): Promise<Found | { error: str
 }
 
 /** Trägt einen Treffer aus der Suche ein. Name und Nährwerte holt der Server selbst, der Browser nennt nur, welcher und wie viel. */
-export async function logFound(id: unknown, source: unknown, key: unknown, amount: unknown, timeZone: unknown, day: unknown, part: unknown): Promise<Result> {
+export async function logFound(id: unknown, source: unknown, key: unknown, amount: unknown, timeZone: unknown, day: unknown, meal: unknown): Promise<Result> {
   try {
     await requirePerson();
-    if (!isId(id) || !isTimeZone(timeZone) || !isDayPart(part)) return { error: RELOAD };
+    if (!isId(id) || !isTimeZone(timeZone) || !isMeal(meal)) return { error: RELOAD };
     const parsed = parseAmount(amount);
     if ("error" in parsed) return parsed;
-    const occurred_at = when(day, timeZone, part);
+    const occurred_at = when(day, timeZone, meal);
     if (typeof occurred_at !== "string") return occurred_at;
     const food = await find(source, key);
     if ("error" in food) return food;
-    const row: { id: string } & Record<string, unknown> = { id, occurred_at, time_zone: timeZone, amount: parsed.amount, name: Array.from(food.name).slice(0, 100).join("").trim(), unit: food.unit };
+    const row: { id: string } & Record<string, unknown> = { id, occurred_at, time_zone: timeZone, amount: parsed.amount, name: Array.from(food.name).slice(0, 100).join("").trim(), unit: food.unit, meal };
     for (const { key: nutrient, column } of nutrientFields) row[column] = food.nutrients[nutrient];
     return await insert(row);
   } catch (error) {

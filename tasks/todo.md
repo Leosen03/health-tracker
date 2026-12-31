@@ -6,6 +6,8 @@ Für Stufe 0 und 1 steht unter „Prüfen“, wie wir das Ergebnis belegen. Für
 
 Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Stand“, ist sie gebaut, und die Abnahme fehlt noch. Die Roadmap im README zählt beides als gebaut.
 
+**Umfang, 30.12.2026:** Gebaut wird vorerst nur bis Stufe 6. Die Stufen 7 bis 9 sind zurückgestellt, von beiden entschieden. Vielleicht greifen wir sie in zwei bis drei Monaten wieder auf. Bis beide sie freigeben, fängt niemand eine Aufgabe daraus an.
+
 **Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6, 1.1, 1.2 und 1.13 sind seit dem 25.12.2026 ebenfalls erledigt, 6.6 seit dem 27.12.2026. Gebaut, aber noch nicht abgenommen sind 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3, 5.4, 6.1, 6.3, 6.7, 6.8 und 6.9. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 1.11, sobald die Uhr da ist. 6.1 und 6.3 sind vorgezogen und gebaut, Justin holt den eigenen Angriffstest (6.2) nach.
 
 ## Stufe 0: Techniktest
@@ -282,7 +284,7 @@ Teilen, vergleichen und gegeneinander antreten.
 
 Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ernährung und Trainingsübersicht. Siehe [Spezifikation](../SPEC-neuer-aufbau.md) und [Plan](plan-neuer-aufbau.md).
 
-**Stand 30.12.2026:** Von Leandro freigegeben, Block A ist gebaut. Er lässt alle Aufgaben bauen, auch die in Justins Ordnern. Fertige Blöcke führt er selbst zusammen, Justin sieht sie im Pull Request und kann auch danach widersprechen. Diese Aufgaben zählen nicht zur Roadmap der Stufen 0 bis 9. Für jede gilt zusätzlich: `npm run check` ist grün, Test auf dem iPhone, der andere prüft.
+**Stand 30.12.2026, abends:** Von Leandro freigegeben. Alle fünf Blöcke sind gebaut, unabhängig geprüft und online, ihre Datenbankdateien (`20270119000000` bis `20270123000000`) sind in `health-test` und `health-echt` ausgeführt und kontrolliert. Deshalb sind die Aufgaben noch nicht abgehakt: Es fehlen der Test auf dem iPhone und Justins Blick darauf, siehe unten „Noch offen“. Leandro lässt alle Aufgaben bauen, auch die in Justins Ordnern. Fertige Blöcke führt er selbst zusammen, Justin sieht sie im Pull Request und kann auch danach widersprechen. Diese Aufgaben zählen nicht zur Roadmap der Stufen 0 bis 9. Für jede gilt zusätzlich: `npm run check` ist grün, Test auf dem iPhone, der andere prüft.
 
 **Block A: Navigation**
 
@@ -290,58 +292,84 @@ Fünf Bereiche mit Tabs, ein Tagebuch, das den Tag über offen bleibt, neue Ern�
   - Prüfen: Jede heutige Adresse führt noch zum richtigen Inhalt. Bereich und Tab sind auf jeder Seite richtig markiert, auch mit Tastatur und Screenreader. Ab 320 Pixel und bei größter Schrift läuft nichts über.
   - Ordner: `ui`, `app`, `tests`.
   - Stand 30.12.2026: Gebaut und automatisch getestet, auf dem Branch `l/u1-navigation`. „Rezepte“ und „Läufe“ erscheinen erst mit Block C und D, vorher führten die Tabs ins Leere. „Labor“ ist entfernt. Es fehlt der Test auf dem iPhone.
+  - Offen seit 30.12.2026: Auf dem iPhone schnell zwischen Tabs und Bereichen wechseln. Unter Last kam ein Wechsel in WebKit, dem Browser des iPhones, bei etwa jedem siebzigsten Mal erst nach fünf Sekunden, obwohl der Server nach 0,2 Sekunden geantwortet hatte. Bis dahin zeichnete der Browser kein einziges Bild. Zeichnete er dauernd, trat es nie auf, in Chromium auch nicht. Ob es echte iPhones betrifft, ist offen. Manchmal scheitert daran ein Browsertest, der einen Wechsel erwartet.
 - [ ] **U2 · Leandro · Texte und Wege.** Zurück-Links, Hinweise auf „Eintragen“, README und Entscheidung in `docs/decisions.md`. *Braucht: U1*
   - Prüfen: „Eintragen“ steht nirgends mehr als Name eines Bereichs. Kein Zurück-Link führt über eine Weiterleitung.
   - Stand 30.12.2026: Zurück-Links, Hinweise, README und Entscheidungen sind angepasst.
-- [ ] **Block A geprüft**
+- [x] **Block A geprüft**, online
   - Stand 30.12.2026: `pruefer` fand nichts Kritisches, seine Funde sind behoben. Offen sind der Test auf dem iPhone und Justins Blick darauf.
-  - Beim Zusammenführen klären: In `CLAUDE.md` steht noch der Ordner `labor`. Die Datei ändern wir nur gemeinsam.
 
 **Block B: Tagebuch**
 
 - [ ] **U3 · Leandro · Der Stand eines Tages.** Rechnet aus den Zeilen letzten Wert, Verlauf, Getränke und Summen. *Braucht: U1*
   - Prüfen: Mehrere Stufen am Tag ergeben den letzten Wert mit Verlauf. Alte Einträge mit mehreren Werten in einer Zeile stimmen. Mitternacht, Zeitumstellung und andere Zeitzone sind getestet.
+  - Stand 30.12.2026: gebaut in `tagebuch/tag.ts`, auf dem Branch `l/u3-tagebuch`. Getestet mit Mitternacht, beiden Zeitumstellungen, New York und alten Zeilen mit mehreren Werten.
 - [ ] **U4 · Leandro · Sofort speichern.** Ein Speicherweg für alle Eingaben, dazu der Name des Getränks in der Datenbank. *Braucht: U3*
   - Prüfen: Zweimal gesendet ergibt eine Zeile. Berichtigen innerhalb von zehn Minuten ändert die Zeile, danach entsteht eine neue. Ein fremdes Konto kommt an nichts. Herunterladen, Löschen, Sicherung und Lesezugang kennen den Namen.
+  - Stand 30.12.2026: gebaut und automatisch getestet. `20270119000000_getraenke.sql` ist in beiden Projekten ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 32). `contracts/` kennt den Namen als `drink`, das bestätigt Justin.
 - [ ] **U5 · Leandro · Seite „Tagebuch“.** Der offene Tag, „Geändert“, letzte Tage, Ändern früherer Tage, passender Abend-Rückblick. *Braucht: U4*
   - Prüfen: Morgens Kaffee, mittags Espresso, beide stehen ohne „Speichern“ im selben Tag. Um Mitternacht beginnt bei offener App ein leerer Tag. Ohne Internet steht „Noch nicht gespeichert“ da und verschwindet, sobald es wieder geht. Im Speicher des Browsers liegt nichts.
-- [ ] **Block B geprüft**, online
+  - Stand 30.12.2026: gebaut und automatisch getestet, auf dem Branch `l/u3-tagebuch`. Offen: Test auf dem iPhone.
+- [x] **Block B geprüft**, online
+  - Stand 30.12.2026: `pruefer` hat zweimal geprüft, seine Funde sind behoben. Der wichtigste: Ungespeichertes ging bei Wegen von der Seite still verloren. Die letzten Korrekturen (Zurück-Geste, Formulare, Zeitgrenze) hat er nicht mehr gesehen, sie sind nur getestet. Offen sind der Test auf dem iPhone und Justins Blick auf `contracts/`.
+  - Auf dem iPhone besonders prüfen: ohne Internet etwas eintragen und zurückwischen. Und im Feld „Andere Menge in mg“ halb tippen und die App wechseln, daraus darf kein Eintrag werden.
 
 **Block C: Ernährung**
 
 - [ ] **U6 · Leandro · Mahlzeiten.** Frühstück, Mittagessen, Abendessen und Snacks statt Tageszeiten. *Braucht: U1*
   - Prüfen: Neue Einträge behalten ihre Mahlzeit, auch wenn die Uhrzeit nicht passt. Alte stehen nach Uhrzeit richtig. Kein Eintrag erscheint doppelt oder gar nicht.
+  - Stand 30.12.2026: Gebaut und automatisch getestet. `20270120000000_mahlzeiten.sql` ist in beiden Projekten ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 33). Der Lesezugang nennt die Mahlzeit, Justin muss der Änderung in `contracts/` noch zustimmen.
 - [ ] **U7 · Leandro · Kalorientracker.** Woche, Ringe, Karte je Mahlzeit, Gewicht, Aktivität und Wasser wie im Entwurf. *Braucht: U6*
   - Prüfen: Suche, Barcode, eigene Produkte und Ziele sind erreichbar. Ohne Ziel und ohne Werte ist die Seite verständlich, nichts Fehlendes erscheint als 0. Verbrannte Kalorien ändern das Ziel nicht.
+  - Stand 30.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft, hell, dunkel, bei 320 Pixel und größter Schrift. Suche, Barcode und eigene Produkte liegen hinter dem Plus jeder Mahlzeit. Anders als im Entwurf steht unter jedem Tagesring die Zahl, und Pfeile führen in frühere Wochen. Die gezeichnete Scheibe ist entfernt. Offen: Test auf dem iPhone.
 - [ ] **U8 · Leandro · Rezepte: neue Angaben.** Mahlzeit, Dauer und „Vegetarisch“ speichern. *Braucht: U6*
   - Prüfen: Alte Rezepte bleiben, wie sie sind. Die laufende App funktioniert auch mit der neuen Datenbankdatei. Es gibt nie ein halb gespeichertes Rezept.
+  - Stand 30.12.2026: gebaut und mit echtem Postgres im Test geprüft. `20270121000000_rezeptangaben.sql` ist in beiden Projekten ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 34). In `contracts/` geändert, Justin bestätigt es noch: `meal` in `foodLog`, `meal`, `minutes` und `vegetarian` in `recipes`. Offen: Test auf dem iPhone.
 - [ ] **U9 · Leandro · Rezepte: Seite.** Suche, Filter und Reihen nach Mahlzeit, Eintragen in eine Mahlzeit, Einkaufsliste. *Braucht: U7, U8*
   - Prüfen: Rezepte ohne Angaben sind weiter zu finden. Ohne Treffer und ohne Rezepte steht da, was man tun kann.
-- [ ] **Block C geprüft**, online
+  - Stand 30.12.2026: gebaut und im nachgestellten iPhone- und PC-Browser geprüft, hell, dunkel, bei 320 Pixel und größter Schrift. Rezepte ohne Mahlzeit stehen in einer eigenen Reihe. Statt eines Fotos steht bis U14 ein gezeichneter Teller da (`ernaehrung/teller.tsx`), sein Rand zeigt die Nährwerte. Am PC stehen die Karten untereinander statt in einer Reihe zum Schieben. Nach dem Eintragen geht es im Kalorientracker bei der Mahlzeit weiter. Offen: Test auf dem iPhone.
+- [x] **Block C geprüft**, online
+  - Stand 30.12.2026: `pruefer` hat U8 einzeln und danach den ganzen Block geprüft. Kritisches fand er nicht. Zwei wichtige Funde zu verlorenen Antworten beim Eintragen und die kleinen sind behoben, bis auf einen, den Leandro entscheidet: An einem Tag ohne Einträge steht wie im Entwurf „0“, die Woche darüber zeigt für ihn „–“.
 
 **Block D: Training**
 
 - [ ] **U10 · Leandro · Summen für Woche, Monat und Jahr.** Zeit, Workouts, Sätze und Wiederholungen. *Braucht: U1*
   - Prüfen: Mit der Hand nachgerechnet an erfundenen Trainings, auch über den Jahreswechsel. Auf dem Gerät Wartendes zählt genau einmal. Ein Jahr mit 700 Trainings ist in einer Sekunde da.
+  - Stand 30.12.2026: Gerechnet und getestet in `training/summen.ts`, auf dem Branch `l/u10-training`. 700 Trainings mit je 27 Sätzen brauchen in der Testdatenbank 0,13 Sekunden, die fertige Seite höchstens 0,12, beides ohne den Weg durchs Netz.
 - [ ] **U11 · Leandro · Trainingsübersicht.** Summen, eigene Workouts mit dem nächsten, letzte Trainings. Der Aufbau eines Tages zieht auf eine eigene Seite. *Braucht: U10*
   - Prüfen: Training starten, Plan wechseln, Tage und Ziel ändern gehen wie bisher. Alte Links mit Plan und Tag führen zum richtigen Workout.
+  - Stand 30.12.2026: Gebaut und getestet auf dem Branch `l/u10-training`. Der Aufbau eines Tages liegt unter `/eintragen/training/workout`, alte Links mit `plan` leiten dorthin um. Nebenbei behoben: In Wochen über einen Monatswechsel schrieben Server und iPhone verschiedene Leerzeichen, dadurch ging ein früher Tipp verloren. Offen: Test auf dem iPhone.
 - [ ] **U12 · Leandro · Läufe.** Eigener Tab, Strecke freiwillig. *Braucht: U10*
   - Prüfen: Ohne Strecke fehlen Distanz und Tempo, die Summe nennt, für wie viele Läufe sie gilt. Läufe, die schon auf dem Gerät warten, gehen weiter raus.
+  - Stand 30.12.2026: Gebaut und getestet auf demselben Branch. `20270122000000_strecke.sql` ist in beiden Projekten ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 35). Offen: Test auf dem iPhone.
 - [ ] **U13 · Leandro · Übungen und Fortschritt.** Als dritter Tab. *Braucht: U11*
   - Prüfen: Alle Übungen, eigene Übungen und Fortschritt sind von dort erreichbar.
-- [ ] **Block D geprüft**, online
+  - Stand 30.12.2026: Gebaut und getestet auf demselben Branch. Der Fortschritt steht als erste Zeile im Tab. Offen: Test auf dem iPhone.
+- [x] **Block D geprüft**, online
 
 **Block E: Rezeptfotos**
 
 - [ ] **U14 · Leandro · Foto zum Rezept.** Hochladen, ersetzen, entfernen. *Braucht: U9*
   - Prüfen: Das Foto liegt verschlüsselt in der Datenbank, ein Fremder bekommt es nicht. Falsche und zu große Dateien werden abgelehnt. Rezept- und Gewichtsfotos teilen sich 20 MB. Zurückspielen einer Sicherung klappt trotzdem.
-- [ ] **Block E geprüft**, online
+  - Stand 30.12.2026: gebaut, mit echtem Postgres im Test und im nachgestellten iPhone- und PC-Browser geprüft. Das Foto wählt man unter „Rezept ändern“, bei einem neuen Rezept also nach dem ersten Speichern. `20270123000000_rezeptfotos.sql` ist in beiden Projekten ausgeführt (`docs/supabase-einrichten.md`, Abschnitt 36). **Leandro muss die Sicherung auf seinem PC noch neu einrichten, sonst fehlen die Rezeptfotos darin.** `pruefer` hat alles geprüft und nichts Kritisches gefunden, seine Funde sind behoben. Offen: Test auf dem iPhone, dort vor allem ein Hochformat aus der Kamera mit voller Auflösung. Es muss richtig herum stehen und darf nicht abgelehnt werden.
+- [x] **Block E geprüft**, online
 
-**Fertig, wenn:** Alle Punkte unter „Fertig, wenn“ in `SPEC-neuer-aufbau.md` sind erfüllt. Danach übernehmen wir das Ergebnis in `SPEC.md`.
+**Abschluss am 30.12.2026:** Alle Blöcke zusammen einmal durchgegangen, im nachgestellten Browser mit erfundenen Werten: 16 Seiten, mit und ohne Daten, hell und dunkel, bei 320, 393 und 1280 Pixel. Nichts lief über, keine Seite meldete einen Fehler. Kaffee und danach Espresso standen ohne „Speichern“ am selben Tag, eine ohne Internet geschriebene Notiz war danach gespeichert. Das Ergebnis steht in `SPEC.md`. Auf der echten Seite war dafür niemand angemeldet.
+
+**Noch offen:**
+
+- **Leandro, iPhone:** schnell zwischen Tabs wechseln, ohne Internet etwas ins Tagebuch schreiben und zurückwischen, ein Essen und ein Rezept eintragen, ein Kamerafoto im Hochformat zu einem Rezept hinzufügen.
+- **Leandro, PC:** Sicherung neu einrichten (`docs/sicherung.md`, Schritt 2).
+- **Leandro entscheidet:** An einem Tag ohne Einträge zeigt der Kalorientracker „0“, die Woche darüber „–“.
+- **Justin:** die neuen Felder in `contracts/` (`drink`, `meal`, `minutes`, `vegetarian`) und die Änderungen in `ui`, `training` und `gewicht`.
+
+**Fertig, wenn:** Alle Punkte unter „Fertig, wenn“ in `SPEC-neuer-aufbau.md` sind erfüllt.
 
 ## Stufe 7: Claude als Coach
 
 Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
+
+**Zurückgestellt, 30.12.2026:** Vorerst bauen wir nur bis Stufe 6.
 
 **Vor Beginn klären:** Leandro nutzt den Coach vorerst nicht. Bauen wir ihn trotzdem, bleibt er für jeden aus, bis er ihn selbst einschaltet.
 
@@ -359,7 +387,7 @@ Fragen zu den eigenen Daten stellen, ohne Zusatzkosten.
 
 Werte vergleichen und Gesundheitsdaten ordnen.
 
-**Zurückgestellt, 30.12.2026:** Zusammenhänge (8.1, 8.3) und Gesundheitsakte (8.4 bis 8.6) bleiben geplant, werden aber vorerst nicht gebaut. Der Bereich „Labor“ ist aus der App entfernt. Wo die Module später stehen, klären wir vor dem Bau. Experimente (8.2) brauchen 8.1 und warten deshalb mit. Ob sie bleiben, ist noch nicht entschieden.
+**Zurückgestellt, 30.12.2026:** Vorerst bauen wir nur bis Stufe 6. Die ganze Stufe wartet, auch die Experimente (8.2). Der Bereich „Labor“ ist aus der App entfernt. Wo die Module später stehen und ob die Experimente bleiben, klären wir vor dem Bau.
 
 - [ ] **8.1 · Justin · Zusammenhänge.** Zwei Werte vergleichen, immer mit Zahl der Tage. Hinweis statt Beweis. *Braucht: 7.4*
 - [ ] **8.2 · Justin · Experimente.** Zeitraum mit und ohne Änderung vergleichen. *Braucht: 8.1*
@@ -376,6 +404,8 @@ Werte vergleichen und Gesundheitsdaten ordnen.
 ## Stufe 9: Ausbau
 
 Rückblicke, Erfolge und Widgets für den Home-Bildschirm.
+
+**Zurückgestellt, 30.12.2026:** Vorerst bauen wir nur bis Stufe 6.
 
 - [ ] **9.1 · Justin · Jahresrückblick.** Rekorde, Entwicklung und schönste Trainings. *Braucht: 8.2*
 - [ ] **9.2 · Leandro · Erfolge.** Abzeichen für Serien, Ziele und Rekorde. *Braucht: 8.6*

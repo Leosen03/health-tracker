@@ -3,11 +3,9 @@ import { shiftDay } from "../heute/rechnen";
 import type { Workout } from "./eingabe";
 import { cutOff, progressOf, since } from "./fortschritt";
 import { newItem } from "./plaene";
-import { type PlanItem, type Program, daysOf } from "./programme";
+import { type PlanItem, type Program, RUN, daysOf } from "./programme";
 import { weekdayOf } from "./woche";
 
-/** Läufe stehen als eigenes Training im Verlauf. */
-export const RUN = "lauf";
 const RUNNING = "laufen";
 
 export type Counted = Pick<Workout, "startedAt" | "timeZone" | "program" | "sets">;

@@ -2,10 +2,17 @@ import { shiftDay } from "../heute/rechnen";
 import type { Workout } from "./eingabe";
 import { planLoad } from "./last";
 import { newItem } from "./plaene";
-import type { Program } from "./programme";
-import { RUN, dayOf } from "./tafel";
+import { type Program, RUN } from "./programme";
+import { dayOf } from "./tafel";
 import { exerciseOf } from "./uebungen";
+import type { Waiting } from "./warteschlange";
 import { rotationOf, weekPlan, weekdayOf, weekdays } from "./woche";
+
+/** Alles Geschaffte: was noch auf dem Gerät wartet und was gespeichert ist, jedes nur einmal. */
+export function doneOf(waiting: Waiting[], workouts: Workout[] | null) {
+  const own = waiting.filter(({ refused }) => !refused).map(({ workout }) => workout);
+  return [...own, ...(workouts ?? []).filter(({ id }) => !own.some((other) => other.id === id))];
+}
 
 export type WeekDay = { weekday: number; trained: boolean; planned: boolean; state: "past" | "now" | "later" };
 export type Next = { day: number; /** „morgen“ oder „am Freitag“. */ when: string };
@@ -30,6 +37,12 @@ export function trainingToday(workouts: Workout[], days: number[], program: Prog
   const planned = slots.find(({ weekday }) => weekday === now);
   if (done.length) return { kind: "done", workouts: done, week, next };
   return planned ? { kind: "planned", day: planned.day, week, next } : { kind: "rest", week, next };
+}
+
+/** Steht beim nächsten Training: „Heute dran“, „Morgen dran“ oder „Am Freitag dran“. Bei den anderen steht nichts. */
+export function hintFor(found: TodayTraining, day: number) {
+  if (found.kind === "planned") return found.day === day ? "Heute dran" : undefined;
+  return found.next.day === day ? `${found.next.when[0]!.toUpperCase()}${found.next.when.slice(1)} dran` : undefined;
 }
 
 /** Welche Muskeln geschaffte Trainings gefordert haben. */

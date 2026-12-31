@@ -3,6 +3,19 @@ import { dirname } from "node:path";
 import { type Page, expect, test } from "@playwright/test";
 import { setBroken, signIn } from "../support/konto";
 
+/**
+ * Öffnet eine Seite und wartet, bis `path` von dort aus vorgeladen ist. „networkidle“ allein genügt nicht:
+ * Unter Last ist das Netz schon ruhig, bevor das Vorladen beginnt. Zuerst kommt nur der Aufbau („/_tree“), danach der Platzhalter.
+ */
+async function openAndPreload(page: Page, from: string, path: string) {
+  const preloaded = page.waitForEvent("requestfinished", (request) => {
+    const headers = request.headers();
+    return new URL(request.url()).pathname === path && !!headers["next-router-prefetch"] && headers["next-router-segment-prefetch"] !== "/_tree";
+  });
+  await page.goto(from, { waitUntil: "networkidle" });
+  await preloaded;
+}
+
 for (const [from, to, title] of [
   ["/trends", "/", "Heute"],
   ["/", "/trends", "Heute"],
@@ -12,7 +25,9 @@ for (const [from, to, title] of [
   ["/trends", "/trends/schlaf", "Schlaf"],
   ["/trends", "/trends/herz", "Herz und Körper"],
   ["/trends", "/eintragen/ernaehrung", "Ernährung"],
+  ["/eintragen/ernaehrung", "/eintragen/ernaehrung/rezepte", "Ernährung"],
   ["/trends", "/eintragen/training", "Training"],
+  ["/eintragen/training", "/eintragen/training/laeufe", "Training"],
   ["/eintragen/training", "/eintragen/training/uebungen", "Training"],
   ["/eintragen/atemuebung", "/eintragen/gewohnheiten", "Einträge"],
   ["/trends", "/tagebuch", "Einträge"],
@@ -26,7 +41,7 @@ for (const [from, to, title] of [
       if (headers.rsc && !headers["next-router-prefetch"]) await answer;
       await route.continue();
     });
-    await page.goto(from, { waitUntil: "networkidle" }); // Bis dahin liegt der Platzhalter bereit.
+    await openAndPreload(page, from, to);
     const heading = page.getByRole("heading", { level: 1, name: title, exact: true });
     const waiting = page.getByRole("main").getByText("Lädt", { exact: true });
     await page.locator(`a[href="${to}"]:visible`).last().click();
@@ -49,21 +64,17 @@ test("trotz Platzhalter leitet der Server selbst zur Anmeldung um", async ({ req
   }
 });
 
-/** Öffnet `from` und wartet, bis `path` vorgeladen ist. Ruhe im Netz allein reicht nicht: Auf einem langsamen Rechner beginnt das Vorladen erst danach. */
-async function openAndPreload(page: Page, from: string, path: string) {
-  const answer = page.waitForResponse((response) => new URL(response.url()).pathname === path);
-  await page.goto(from, { waitUntil: "networkidle" });
-  await (await answer).finished();
-}
-
 test("auch bei Tabs ohne eigene Werte bleibt eine Störung beim Vorladen nicht hängen", async ({ page, request }) => {
   const email = await signIn(page);
   for (const [from, path, name] of [["/tagebuch", "/eintragen/atemuebung", "Einträge"], ["/", "/trends", "Heute"]] as const) {
+    let preloaded = false;
     await page.route((url) => url.pathname === path, async (route) => {
+      preloaded = true;
       await setBroken(request, email, true);
       await route.continue();
     });
     await openAndPreload(page, from, path);
+    expect(preloaded, path).toBe(true);
     await page.unrouteAll();
     await setBroken(request, email, false);
     await page.locator(`nav a[href="${path}"]:visible`).click();
@@ -75,11 +86,14 @@ test("auch bei Tabs ohne eigene Werte bleibt eine Störung beim Vorladen nicht h
 test("eine Störung beim Vorladen bleibt nicht hängen, eine beim Antippen wird gemeldet", async ({ page, request }) => {
   const path = "/trends/schlaf";
   const email = await signIn(page);
+  let preloaded = false;
   await page.route((url) => url.pathname === path, async (route) => {
+    preloaded = true;
     await setBroken(request, email, true);
     await route.continue();
   });
   await openAndPreload(page, "/trends", path);
+  expect(preloaded).toBe(true);
   await page.unrouteAll();
   const link = page.locator(`a[href="${path}"]:visible`).last();
   await setBroken(request, email, false);

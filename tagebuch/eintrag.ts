@@ -7,6 +7,8 @@ export type Values = {
   energy: number | null;
   stress: number | null;
   caffeine_mg: number | null;
+  /** Name des Getränks mit diesem Koffein. Frei eingetipptes Koffein hat keinen, ältere Einträge auch nicht. */
+  drink: string | null;
   alcohol_drinks: number | null;
   breathing_minutes: number | null;
   meditation_minutes: number | null;
@@ -49,7 +51,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const isId = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
 
 /** Text ohne Ränder. Das Zeichen NUL kann Postgres nicht speichern. */
-const clean = (value: unknown) => (typeof value === "string" ? value.replaceAll("\0", "").trim() : "");
+export const clean = (value: unknown) => (typeof value === "string" ? value.replaceAll("\0", "").trim() : "");
 
 /** Komma oder Punkt, höchstens zwei Stellen danach. „1.000“ ist mehrdeutig und deshalb ungültig. Leer ergibt null. */
 function toNumber(value: unknown) {
@@ -65,9 +67,10 @@ export function stepped(text: string, by: 1 | -1) {
   return Number.isNaN(number) ? text : String(Math.max(0, Math.round(((number ?? 0) + by) * 100) / 100)).replace(".", ",");
 }
 
-class Invalid extends Error {}
+/** Eine Eingabe, die nicht passt. Die Meldung ist für die Person bestimmt. */
+export class Invalid extends Error {}
 
-function numberIn(value: unknown, name: string, low: number, high: number, whole = false) {
+export function numberIn(value: unknown, name: string, low: number, high: number, whole = false) {
   const number = toNumber(value);
   if (number === null) return null;
   if (number >= low && number <= high && (!whole || Number.isInteger(number))) return number;
@@ -75,7 +78,7 @@ function numberIn(value: unknown, name: string, low: number, high: number, whole
   throw new Invalid(`${name}: Gib eine ${whole ? "ganze " : ""}Zahl von ${range(low)} bis ${range(high)} ein.`);
 }
 
-function rating(value: unknown, name: string) {
+export function rating(value: unknown, name: string) {
   if (value === null || value === undefined) return null;
   if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5) return value;
   throw new Invalid(`${name}: Wähl eine Stufe von 1 bis 5.`);
@@ -123,6 +126,7 @@ export function parseEntry(input: unknown, fields: Field[], now: Date): { error:
       energy: rating(draft.energy, "Energie"),
       stress: rating(draft.stress, "Stress"),
       caffeine_mg: numberIn(draft.caffeine, "Koffein", 0, 2000, true),
+      drink: null,
       alcohol_drinks: numberIn(draft.alcohol, "Alkohol", 0, 50),
       breathing_minutes: numberIn(draft.breathing, "Atemübung", 1, 240, true),
       meditation_minutes: numberIn(draft.meditation, "Meditation", 1, 240, true),

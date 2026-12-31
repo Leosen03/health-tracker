@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { adoptPlan, deletePlan, savePlan, saveWorkout } from "../../training/aktionen";
-import { getBoard, getPlans, getProgress, getTrainingGoals } from "../../training/daten";
+import { getFoodGoals, getPlans, getProgress, getSteps, getTrainingGoals, getWeights } from "../../training/daten";
 import { createDatabase, restAs } from "../support/supabase";
 
 // Erfundene Personen, Pläne und Trainings. Die Datenbank ist echtes Postgres mit den Zugriffsregeln aus den Migrationen.
@@ -95,9 +95,7 @@ test("Unsinn und zu viele Pläne werden abgelehnt", async () => {
 test("bei einer Störung meldet sich das Speichern, und die Seite bekommt null statt eines Absturzes", async () => {
   state.broken = true;
   expect(await Promise.all([savePlan(plan), deletePlan(ID), adoptPlan({ plan, goals, food })])).toEqual([FAILED, FAILED, FAILED]);
-  const [plans, wanted, progress, board] = await Promise.all([getPlans(), getTrainingGoals(), getProgress(), getBoard(PERSON_A)]);
-  expect([plans, wanted, progress]).toEqual([null, null, null]);
-  expect(board).toEqual({ food: null, foodGoals: null, steps: null, weights: null });
+  expect(await Promise.all([getPlans(), getTrainingGoals(), getProgress(), getFoodGoals(), getSteps(), getWeights(PERSON_A)])).toEqual([null, null, null, null, null, null]);
 });
 
 test("ein Vorschlag setzt Plan und Ziele, das Wasserziel bleibt", async () => {

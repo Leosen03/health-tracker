@@ -17,6 +17,7 @@ Lies zuerst `SPEC.md`, `tasks/plan.md`, `tasks/todo.md` und `contracts/README.md
 
 ## Feste Regeln
 
+- **Gebaut wird vorerst nur bis Stufe 6.** Die Stufen 7 bis 9 (Coach, Zusammenhänge und Gesundheitsakte, Ausbau) sind zurückgestellt, so entschieden von beiden am 30.12.2026. Schlag daraus nichts als nächste Aufgabe vor und fang nichts davon an, bis beide es wieder freigeben.
 - Pro Person nur eine offene Aufgabe.
 - Niemand ändert `main` direkt.
 - Jeder bleibt in seinen Ordnern.
@@ -32,7 +33,7 @@ Lies zuerst `SPEC.md`, `tasks/plan.md`, `tasks/todo.md` und `contracts/README.md
 
 | Zuständig | Ordner |
 |---|---|
-| Justin | `empfang`, `import`, `shortcuts`, `ui`, `heute`, `schlaf`, `gewicht`, `gewohnheiten`, `training`, `challenges`, `labor`, `widgets` |
+| Justin | `empfang`, `import`, `shortcuts`, `ui`, `heute`, `schlaf`, `gewicht`, `gewohnheiten`, `training`, `challenges`, `widgets` |
 | Leandro | `supabase`, `konto`, `garmin`, `diagramme`, `herz`, `tagebuch`, `ernaehrung`, `freigaben`, `freunde`, `coach`, `akte`, `mitteilungen` |
 | Gemeinsam | `contracts`, `CLAUDE.md`, `SPEC.md`, `tasks`, `docs`, `.github` |
 

@@ -22,7 +22,7 @@ Tabellen, Messwerte, Einheiten und Regeln stammen aus dem Vorschlag. Die Quelle 
 | `foods` | Selbst angelegte Lebensmittel mit Nährwerten je 100 g oder ml | Eigene Kennung |
 | `food_log` | Was jemand gegessen und getrunken hat, mit Menge und kopierten Nährwerten | Eigene Kennung |
 | `nutrition_goals` | Eigene Tagesziele für kcal, Eiweiß, Fett, Kohlenhydrate und Wasser | Person |
-| `recipes` | Eigene Rezepte mit Name und Zahl der Portionen | Eigene Kennung |
+| `recipes` | Eigene Rezepte mit Name, Zahl der Portionen und freiwillig Mahlzeit, Dauer und „Vegetarisch“ | Eigene Kennung |
 | `recipe_items` | Zutaten eines Rezepts mit Menge für alle Portionen und kopierten Nährwerten | Rezept, Zutat |
 | `shopping_items` | Einkaufsliste: Name, auf Wunsch Menge mit Einheit, abgehakt oder nicht | Eigene Kennung |
 | `habits` | Gewohnheiten mit Name, Symbol und Wochenziel | Eigene Kennung |
@@ -91,10 +91,10 @@ Ab 1.12. Ein eigenes Programm, etwa ein Dashboard, holt damit alle Daten der Per
 - **`otherDailyMetrics`:** Tageswerte, die nicht in `dailyMetrics` stehen: von der Uhr, wenn ein Handwert gilt, und von Garmin neben einem Wert von Apple, dazu `weight`, falls es eine Uhr geschickt hat.
 - **`healthValues`:** Weitere Messwerte aus Health, je Tag und Messwert zusammengefasst. In `values` steht jede Stunde mit Messungen, `hour` 24 ist der ganze Tag. `total` ist nur bei Mengen wie Kalorien sinnvoll, sonst `average`.
 - **`weightDetails`:** Zu jedem Eintrag aus `weightEntries` die Notiz, die übrigen Umfänge mit `origin` (`photo` ist eine Schätzung, `unknown` ohne vermerkte Herkunft), Messlinien und Einschätzung. `weightProfile` enthält Größe, Alter und ob das Ziel automatisch folgt.
-- **`diaryEntries`:** Tagebuch samt Notizen. `day` ist der Tag am Ort des Eintrags. `custom` enthält die eigenen Felder unter ihrer Kennung aus `diaryFields`.
+- **`diaryEntries`:** Tagebuch samt Notizen. `day` ist der Tag am Ort des Eintrags. An einem Tag gibt es meist mehrere Einträge, seit dem Umbau steht je Eingabe einer da: Von `mood`, `energy` und `stress` gilt der letzte, Koffein, Alkohol und Minuten zählen zusammen. `drink` nennt das Getränk zu `caffeineMg`, falls bekannt. `custom` enthält die eigenen Felder unter ihrer Kennung aus `diaryFields`.
 - **`habits` und `habitChecks`:** Gewohnheiten und ihre Haken im Zeitraum.
-- **`foodLog`:** Gegessenes und Getrunkenes. Die Nährwerte gelten je 100 g oder 100 ml und nicht für `amount`. `day` ist der Tag am Ort des Eintrags. Ein eingetragenes Rezept steht mit jeder Zutat in einer eigenen Zeile. Diese Zeilen haben denselben `recipe` (Name) und dieselbe `recipeLogId`, sonst sind beide `null`.
-- **`recipes`:** Eigene Rezepte. `ingredients` nennt jede Zutat mit der Menge für alle `portions` zusammen und den Nährwerten je 100 g oder 100 ml. Name und Nährwerte sind eine Kopie vom Speichern, sie ändern sich nicht mit dem Produkt.
+- **`foodLog`:** Gegessenes und Getrunkenes. Die Nährwerte gelten je 100 g oder 100 ml und nicht für `amount`. `day` ist der Tag am Ort des Eintrags. Ein eingetragenes Rezept steht mit jeder Zutat in einer eigenen Zeile. Diese Zeilen haben denselben `recipe` (Name) und dieselbe `recipeLogId`, sonst sind beide `null`. `meal` ist die gewählte Mahlzeit: `breakfast`, `lunch`, `dinner` oder `snack`. Ohne Angabe ist sie `null`, dann ordnet die App nach Uhrzeit zu.
+- **`recipes`:** Eigene Rezepte. `ingredients` nennt jede Zutat mit der Menge für alle `portions` zusammen und den Nährwerten je 100 g oder 100 ml. Name und Nährwerte sind eine Kopie vom Speichern, sie ändern sich nicht mit dem Produkt. `meal` (wie in `foodLog`), `minutes` (Dauer in Minuten) und `vegetarian` sind freiwillig. `null` heißt nicht angegeben, bei `vegetarian` also nicht „nein“.
 - **`shoppingItems`:** Die Einkaufsliste. `amount` und `unit` sind beide da oder beide `null`, `done` heißt abgehakt.
 - **Unabhängig vom Zeitraum** kommen `habits`, `diaryFields`, `foods` (eigene Lebensmittel), `recipes` und `shoppingItems` immer vollständig, auch beendete Gewohnheiten und entfernte Tagebuchfelder. Endgültig Gelöschtes fehlt. Ebenso `weightProfile`, `weightGoal`, `nutritionGoals` und `settings` (Uhr und Erinnerung).
 - **Nie enthalten:** Fotos, Schlüssel, E-Mail, Geräte für Mitteilungen, Technisches wie Übertragungen und alles vom anderen Konto.
