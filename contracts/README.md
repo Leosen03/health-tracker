@@ -55,6 +55,20 @@ Weitere Tabellen, etwa für Trainingssätze oder Blutwerte, kommen mit ihrer Stu
 - **Zwei Quellen, ein Wert:** Beide bleiben gespeichert. Anzeige und Auswertung nehmen `manual` vor der Uhr. Diese Auswahl steht an zwei Stellen, in `heute/werte.ts` und für den Vergleich in der Gruppe in der Datenbank (`compare_group`). Ein Test hält beide gleich.
 - **Nicht verfügbar:** Was Garmin nicht liefert, wird nicht gespeichert, nicht geschätzt und in der App so benannt.
 
+## Garmin
+
+Geprüft am 31.12.2026 mit Leandros Uhr und `garmin/probe.mjs` (Aufgabe 1.11). Die Uhr war neu, beim Schlaf gab es erst eine Nacht zum Vergleichen.
+
+| Messwert | Kommt an | Feld bei Garmin |
+|---|---|---|
+| `sleep_minutes` | ja | `sleepTimeSeconds`, ohne Wachzeit: gleich der Summe aus tief, leicht und REM. `calendarDate` ist der Tag des Aufwachens |
+| `hrv_garmin` | ja | `lastNightAvg` |
+| `steps` | ja | `totalSteps`, gespeichert nur für abgeschlossene Tage |
+| `resting_hr` | ja | `restingHeartRate` aus `dailyHeartRate`. Fehlt es, bleibt der Tag leer |
+
+- **Schlafphasen** gibt es nur als Summe je Nacht, ohne Uhrzeiten. In `sleep_segments` steht von Garmin deshalb nichts.
+- **Tage ohne Messung** kommen als leerer Eintrag, mit 0 oder gar nicht an. Gespeichert wird dann nichts.
+
 ## Empfang
 
 - **Schlüssel** im Kopf der Anfrage: `Authorization: Bearer <Schlüssel>`. Die Person ergibt sich nur daraus. Ein Feld für die Person gibt es nicht, unbekannte Felder werden abgelehnt.
