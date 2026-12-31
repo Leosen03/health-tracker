@@ -58,7 +58,7 @@ const NoNight = ({ garmin }: { garmin: boolean }) => (
       <Moon share={0} />
       <div className={styles.readout}>
         <h2 id="leer">Noch keine Nacht</h2>
-        <p>{garmin ? "Dein Schlaf erscheint hier, sobald Garmin verbunden ist." : "Der Kurzbefehl auf dem iPhone schickt deinen Schlaf."} Mit der ersten Nacht geht hier der Mond auf.</p>
+        <p>{garmin ? "Dein Schlaf erscheint hier, sobald Garmin ihn liefert." : "Der Kurzbefehl auf dem iPhone schickt deinen Schlaf."} Mit der ersten Nacht geht hier der Mond auf.</p>
       </div>
       {!garmin && <ButtonLink look="secondary" href="/konto">Zum Konto</ButtonLink>}
     </div>

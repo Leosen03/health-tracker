@@ -57,6 +57,8 @@ test("beim Öffnen holt die App Neues und zeigt es ohne Neuladen", async ({ page
   await connectDirectly(await device(request, email), "gueltig-erfunden");
   await page.goto("/");
   await expect(page.getByRole("main")).toContainText("53", { timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Übertragung" })).toContainText("Garmin ist verbunden");
+  await expect(page.getByRole("main")).not.toContainText("noch nicht verbunden");
 });
 
 test("ein abgelaufener Schlüssel steht auf „Heute“ und unter „Konto“, mit dem Feld für den neuen", async ({ page, request }) => {
