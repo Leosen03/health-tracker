@@ -12,7 +12,7 @@ const ENDED = "20270115000000_freigaben_entfallen";
 const ACCESS = "20270116000000_zugang";
 const ACCOUNT = "20270117000000_konto_loeschen"; // setzt den Zugang voraus
 const PHOTOS = "20270123000000_rezeptfotos"; // danach dazugekommen, ergänzt „Herunterladen“ und „Löschen“
-const LATER = ["20270124000000_challenges", "20270125000000_teilen", "20270126000000_laufstrecken", "20270127000000_puls"]; // danach dazugekommen, ergänzen nur „Herunterladen“
+const LATER = ["20270124000000_challenges", "20270125000000_teilen", "20270126000000_laufstrecken", "20270127000000_garmin", "20270128000000_puls"]; // danach dazugekommen, ergänzen „Herunterladen“, die letzten drei auch „Löschen“
 const read = (file: string) => readFileSync(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), "utf8");
 
 let db: PGlite;

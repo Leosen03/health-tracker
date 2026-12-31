@@ -741,9 +741,29 @@ select (select relrowsecurity from pg_class where oid = 'public.workout_routes':
   has_table_privilege('anon', 'public.workout_routes', 'select') or has_column_privilege('authenticated', 'public.workout_routes', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.workout_routes', 'points', 'update') as zu_viel;
 ```
 
-## 40. Puls im Training (4.2)
+## 40. Verbindung mit Garmin (1.11)
 
-**In beiden Projekten ausgeführt und kontrolliert am 31.12.2026.** Muss vor dem Veröffentlichen der App laufen. Fehlt die Tabelle, zeigt die App Trainings ohne Puls, nur der Import von Läufen mit Puls scheitert. Die alte App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270127000000_puls.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts. Danach die wöchentliche Sicherung auf dem PC neu einrichten (`docs/sicherung.md`), sonst fehlt der Puls darin.
+**Noch nicht ausgeführt.** Muss vor dem Veröffentlichen der App laufen, sonst lässt sich Garmin nicht verbinden. Die jetzige App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270127000000_garmin.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Warnt Supabase vor einer „destructive operation“, sind die Löschbefehle in den neuen Funktionen gemeint, beim Ausführen der Datei löscht keiner davon etwas. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `3`, `false`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.garmin_connections'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'garmin_connections') as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.garmin_connections%' and pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.garmin_connections%' as eigene_daten,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and not prosecdef and proname in ('connect_garmin', 'take_garmin_connections', 'save_garmin') and not has_function_privilege('anon', oid, 'execute')
+    and has_function_privilege('authenticated', oid, 'execute') = (proname = 'connect_garmin') and has_function_privilege('service_role', oid, 'execute') = (proname <> 'connect_garmin')) as funktionen,
+  has_column_privilege('authenticated', 'public.garmin_connections', 'encrypted_key', 'select') or has_column_privilege('authenticated', 'public.garmin_connections', 'person_id', 'insert') or has_any_column_privilege('authenticated', 'public.garmin_connections', 'update')
+    or has_any_column_privilege('anon', 'public.garmin_connections', 'select, insert, update') or has_table_privilege('anon', 'public.garmin_connections', 'delete') as zu_viel;
+```
+
+**Wird eine ältere Datei, die „Herunterladen“ oder „Löschen“ neu anlegt, später noch einmal ausgeführt,** danach den letzten Block dieser Datei ab `do $do$` wiederholen.
+
+Die Sicherung muss dafür nicht neu eingerichtet werden. Sie lässt die Verbindung absichtlich weg: Nach einem Verlust verbindet sich jeder neu mit Garmin.
+
+## 41. Puls im Training (4.2)
+
+**In beiden Projekten ausgeführt und kontrolliert am 31.12.2026.** Muss vor dem Veröffentlichen der App laufen. Fehlt die Tabelle, zeigt die App Trainings ohne Puls, nur der Import von Läufen mit Puls scheitert. Die alte App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270128000000_puls.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Ob diese Datei oder die aus Abschnitt 40 zuerst läuft, ist egal. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts. Danach die wöchentliche Sicherung auf dem PC neu einrichten (`docs/sicherung.md`), sonst fehlt der Puls darin.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `false`, `true`:
 

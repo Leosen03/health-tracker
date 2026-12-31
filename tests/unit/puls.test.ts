@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { restingRate } from "../../training/kalorien";
 import { createDatabase, queryAs } from "../support/supabase";
@@ -87,4 +88,30 @@ test("mit dem Training verschwindet sein Puls", async () => {
   await save([{ workout_id: A, highest: 150, points: points(50) }]);
   await db.query("delete from workouts where id = $1", [A]);
   expect(await rows()).toEqual([]);
+});
+
+// So steht es in den beiden echten Datenbanken: Der Puls war zuerst da, Garmin (1.11) kommt danach.
+test("läuft Garmin erst nach dem Puls, nehmen Herunterladen und Löschen trotzdem beides mit", async () => {
+  const definitions = async () => (await db.query<{ text: string }>("select pg_get_functiondef(oid) as text from pg_proc where proname in ('delete_my_data', 'export_my_data') order by proname")).rows.map((row) => row.text);
+  await db.exec("drop table garmin_connections; drop function connect_garmin(text, text), take_garmin_connections(uuid, timestamptz), save_garmin(uuid, jsonb, text)");
+  for (const text of await definitions()) {
+    await db.exec(text
+      .replace(/ {4}'garmin_connections', [\s\S]*? from public\.garmin_connections t\),\n/, "")
+      .replace(/ {2}perform pg_advisory_xact_lock\(hashtextextended\('garmin_connections [^\n]*\n {2}delete from public\.garmin_connections [^\n]*\n/, ""));
+  }
+  for (const text of await definitions()) {
+    expect(text).not.toContain("garmin_connections");
+    expect(text).toContain("workout_pulse");
+  }
+
+  await db.exec(readFileSync(new URL("../../supabase/migrations/20270127000000_garmin.sql", import.meta.url), "utf8"));
+  await save([{ workout_id: A, highest: 150, points: points(50) }, { workout_id: B, highest: 150, points: points(50) }]);
+  await save([{ workout_id: B, highest: 150, points: points(50) }], [], hash(B));
+  const as = async (sql: string) => (await queryAs(db, "authenticated", { sub: A, role: "authenticated", aal: "aal1" }, sql)).rows;
+  await as(`select connect_garmin('${"A".repeat(40)}', 'Europe/Berlin')`);
+  const [{ data }] = await as("select export_my_data() as data") as [{ data: Record<string, unknown[]> }];
+  expect(data).toMatchObject({ workout_pulse: [{ workout_id: A }], garmin_connections: [{ time_zone: "Europe/Berlin" }] });
+  await as("select delete_my_data()");
+  expect(await rows()).toMatchObject([{ workout_id: B }]);
+  expect((await db.query("select 1 from garmin_connections")).rows).toEqual([]);
 });

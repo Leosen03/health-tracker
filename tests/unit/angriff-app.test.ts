@@ -66,6 +66,7 @@ const TABLES: Record<string, object | object[]> = {
   settings: { person_id: A, watch: "apple" },
   reminders: { person_id: A, remind_at: "21:15", time_zone: ZONE },
   push_devices: { person_id: A, endpoint: DEVICE },
+  garmin_connections: { person_id: A, encrypted_key: Buffer.from(`verschlüsselt: ${SECRET}`).toString("base64"), time_zone: ZONE },
   habits: { id: HABIT, person_id: A, name: SECRET, weekly_goal: 3 },
   habit_checks: { person_id: A, habit_id: HABIT, day: "2026-06-14" },
   foods: { id: FOOD, person_id: A, code: CODE, name: SECRET, unit: "g", kcal: 100 },

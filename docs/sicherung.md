@@ -3,7 +3,7 @@
 Für Leandro. Der Gratis-Tarif von Supabase sichert nicht selbst. Deshalb holt ein Skript einmal pro Woche alle Werte aus `health-echt` und legt sie verschlüsselt auf Leandros PC ab.
 
 - **Enthalten:** Tageswerte, Schlafphasen, Übertragungen, Tagebuch, Gewicht mit Umfängen und Fotos, gewählte Uhr, Uhrzeit der Erinnerung, Gewohnheiten mit ihren Haken, selbst angelegte Lebensmittel, Rezepte mit ihren Fotos, die Einkaufsliste, was gegessen und getrunken wurde mit den Tageszielen, Trainings mit Puls und Laufstrecken, eigene Trainingspläne und Trainingsziele, das Profil mit Benutzernamen und Bild, Zeitpunkt und Fassung der Einwilligung, dazu Kennung und E-Mail der Konten. Daten von beiden Personen.
-- **Nicht enthalten:** Passwörter der Konten und Schlüssel, weder für den Kurzbefehl noch für den Lesezugang. Nach einem Verlust legt sie jeder neu an. Auch die Geräte für die Erinnerung fehlen, jedes wird neu eingeschaltet. Einladungscodes fehlen ebenfalls, sonst gälte ein benutzter oder zurückgezogener nach dem Zurückspielen wieder.
+- **Nicht enthalten:** Passwörter der Konten und Schlüssel, weder für den Kurzbefehl noch für den Lesezugang. Nach einem Verlust legt sie jeder neu an. Auch die Geräte für die Erinnerung fehlen, jedes wird neu eingeschaltet, und mit Garmin verbindet man sich neu. Einladungscodes fehlen ebenfalls, sonst gälte ein benutzter oder zurückgezogener nach dem Zurückspielen wieder.
 - **Ohne das Passwort der Sicherung sind die Dateien wertlos, auch für uns.** Es gehört in den Passwortmanager, nicht nur auf diesen PC.
 
 ## Einrichten
@@ -56,7 +56,7 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
 
 - **Einzelne Werte in `health-echt` fehlen:** wie oben zurückspielen, mit `-Ergaenzen` und den Angaben von `health-echt`. Vorhandene Werte bleiben unverändert. Achtung: Absichtlich gelöschte Werte kommen dabei zurück. Freundschaften, Gruppen, Challenges und geteilte Kopien stehen nicht in der Sicherung, die stellt jeder selbst wieder her. Endet es mit `profiles: … nicht zurückgespielt`, hat inzwischen jemand anderes einen der Benutzernamen gewählt. Alles Übrige ist dann schon zurück, auch die anderen Profile, und die Person wählt in der App einen neuen Namen und ein neues Bild.
 - **Das ganze Projekt ist weg.** Die Reihenfolge ist wichtig, sonst mischen sich alte und neue Werte:
-  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6 bis 22, danach 23 bis 40 der Reihe nach. 26 bis 28 nur, wenn Freunde und Gruppen online sind, nach Schritt 11 zusätzlich `supabase/migrations/20261229000000_gewicht.sql`), aber den Server noch nicht verbinden.
+  1. Neues Projekt anlegen und alle Tabellen erstellen ([supabase-einrichten.md](supabase-einrichten.md), Schritte 1, 2 und 6 bis 22, danach 23 bis 41 der Reihe nach. 26 bis 28 nur, wenn Freunde und Gruppen online sind, nach Schritt 11 zusätzlich `supabase/migrations/20261229000000_gewicht.sql`), aber den Server noch nicht verbinden.
   2. Konten anlegen ([anmeldung-einrichten.md](anmeldung-einrichten.md), Schritte 1 und 2).
   3. Zurückspielen. Das Skript ordnet jede Zeile über die E-Mail-Adresse dem neuen Konto zu. Nennt es am Ende Übersprungene, fehlt deren Konto: anlegen und mit `-Ergaenzen` wiederholen, außer die Person hat es gelöscht.
   4. Erst jetzt den Server verbinden und neue Schlüssel für den Kurzbefehl und den Lesezugang erzeugen.
