@@ -41,7 +41,7 @@
 <circle cx="80" cy="906" r="23" fill="#ffffff"/>
 <text x="80" y="914" font-size="23" font-weight="700" fill="#5856d6" text-anchor="middle" letter-spacing="0">4</text>
 <text x="124" y="903" font-size="27" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="-0.3">Training</text>
-<text x="124" y="933" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Pläne, Sätze, Bestwerte</text>
+<text x="124" y="933" font-size="21" font-weight="400" fill="#e4e3ff" text-anchor="start" letter-spacing="0">Pläne, Puls, Laufstrecken</text>
 <text x="652" y="903" font-size="22" font-weight="600" fill="#e4e3ff" text-anchor="end" letter-spacing="0">5/5</text>
 <rect x="456.0" y="918" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="496.2" y="918" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="536.4" y="918" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="576.6" y="918" width="35.2" height="10" rx="5" fill="#7fdcec"/><rect x="616.8" y="918" width="35.2" height="10" rx="5" fill="#7fdcec"/>
 <circle cx="80" cy="998" r="23" fill="#ffffff"/>

@@ -100,6 +100,36 @@ async function fillWorkouts(post) {
     }
 }
 
+/** Ein erfundenes Training mit Puls und eine erfundene Runde, kein echter Ort. Zurück kommen ihre Kennungen. */
+async function fillPulse(post) {
+  const wave = (index) => 3 * Math.sin(index * 1.7) + 2 * Math.sin(index * 0.61);
+  const beats = Array.from({ length: 300 }, (_, index) => {
+    const part = index / 300;
+    return [index * 11, Math.round(92 + 26 * Math.min(1, part * 5) + Math.max(0, Math.sin(index / 7.2)) ** 0.7 * (34 + 16 * Math.sin(part * 3.1)) + wave(index))];
+  });
+  const [gym, run] = [crypto.randomUUID(), crypto.randomUUID()];
+  const workout = { time_zone: "Europe/Berlin", goal: "build" };
+  await post("/rest/v1/workouts", { ...workout, id: gym, started_at: `${dayBefore(1)}T17:00:00Z`, seconds: 3300, name: "Oberkörper A", program: "gym", kcal: 402, sets: [{ exercise: "bankdruecken", set: 1, reps: 8, weight: 65 }] });
+  await post("/rest/v1/workout_pulse", { workout_id: gym, highest: Math.max(...beats.map(([, value]) => value)), points: beats });
+
+  const shape = Array.from({ length: 241 }, (_, index) => {
+    const turn = (index / 240) * 2 * Math.PI;
+    const far = 1 + 0.28 * Math.sin(2 * turn + 1.1) + 0.16 * Math.sin(3 * turn + 2.5) + 0.07 * Math.sin(7 * turn + 1.1);
+    return [far * Math.cos(turn) * 1.27, far * Math.sin(turn)];
+  });
+  const lengths = shape.map(([x, y], index) => (index ? Math.hypot(x - shape[index - 1][0], y - shape[index - 1][1]) : 0));
+  const scale = 6200 / lengths.reduce((sum, length) => sum + length, 0);
+  let [meters, seconds] = [0, 0];
+  const points = shape.map(([x, y], index) => {
+    meters += lengths[index] * scale;
+    seconds += lengths[index] * scale * 0.33 * (1 - 0.13 * Math.sin(index / 14 + 1.1));
+    return [Math.round((x - shape[0][0]) * scale), Math.round((y - shape[0][1]) * scale), Math.round(meters), Math.round(seconds)];
+  });
+  await post("/rest/v1/workouts", { ...workout, id: run, started_at: `${dayBefore(2)}T16:00:00Z`, seconds: points.at(-1)[3], name: "Lauf", program: "lauf", kcal: null, sets: [{ exercise: "laufen", set: 1, seconds: points.at(-1)[3] }], distance_m: 6200 });
+  await post("/rest/v1/workout_routes", { workout_id: run, climb: 48, points });
+  return { gym, run };
+}
+
 /** Drei erfundene Freunde, die in einer Gruppe Schritte, Schlaf und Gym vergleichen. */
 const friends = [[["mira", "nora"], 9600, 440, 4], [["tom", "paul"], 7100, 405, 2], [["ida", "emma"], 10900, 465, 3]];
 const shared = ["steps", "sleep_minutes", "gym"];
@@ -209,7 +239,8 @@ async function shoot(browser, colorScheme) {
     return data(await locator.screenshot({ omitBackground: true, animations: "disabled" }));
   };
 
-  const group = await fillGroup(await fill(page, `bilder-${colorScheme}@example.test`), colorScheme);
+  const mine = await fill(page, `bilder-${colorScheme}@example.test`);
+  const group = await fillGroup(mine, colorScheme);
   const shots = {};
   // Platz für die runden Ecken des gezeichneten iPhones.
   const below = "main { padding-top: 24px !important }";
@@ -259,6 +290,12 @@ async function shoot(browser, colorScheme) {
   shots.progress = await part(page.getByRole("region", { name: "Dein Fortschritt" }));
   await open(`/wir/gruppe/${group}`, `${bare} section [class*='stack'] > :nth-child(n+2) { display: none !important }`);
   shots.group = await part(page.getByRole("region", { name: "Vergleich" }));
+  // Erst jetzt, sonst stünden diese beiden schon im Fortschritt und im Vergleich.
+  const workouts = await fillPulse(mine);
+  await open(`/eintragen/training/verlauf/${workouts.gym}`);
+  shots.pulse = await part(page.getByRole("region", { name: "Puls", exact: true }));
+  await open(`/eintragen/training/verlauf/${workouts.run}`);
+  shots.route = await part(page.getByRole("region", { name: "Strecke", exact: true }));
   await open("/tagebuch", bare);
   shots.caffeine = await part(page.getByRole("region", { name: /Koffein/ }));
   if (process.env.ROH) for (const [name, url] of Object.entries(shots)) writeFileSync(`${process.env.ROH}/${name}-${colorScheme}.png`, Buffer.from(url.split(",")[1], "base64"));
@@ -327,6 +364,7 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   .train p { color: #cfc8dd }
   .train div { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; margin: 48px -24px 0 }
   .train img { display: block; width: 100% }
+  .pulse { background: radial-gradient(1000px 900px at 26% 60%, #45203c, transparent), radial-gradient(1000px 900px at 80% 55%, #2c2a63, transparent), #15111f }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 64px }
   .icon { display: grid; place-items: center; width: 132px; height: 132px; margin-bottom: 34px; border-radius: 38px }
   h3 { font-size: 54px; font-weight: 700; letter-spacing: -0.03em }
@@ -337,6 +375,7 @@ const features = ({ dark, shots }) => `<style>${base(dark)}
   <section class="high center"><h2>Erholung</h2><p>Gut, Normal oder Niedrig, immer mit dem Grund dazu</p><img src="${shots.recovery}"></section>
   <section class="high"><h2>Gewicht</h2><p>Vom Start bis zum Ziel, mit Prognose</p><img class="scale" src="${shots.scale}"><img src="${shots.line}"></section>
   <section class="wide train"><h2>Training</h2><p>Pläne für Gym und Zuhause. In der Pause steht dein letztes Gewicht schon da.</p><div><img src="${shots.body}"><img src="${shots.rest}"></div></section>
+  <section class="wide train pulse"><h2>Puls und Strecken</h2><p>Dein Puls vom ersten bis zum letzten Satz und die Form jeder Laufrunde</p><div><img src="${shots.pulse}"><img src="${shots.route}"></div></section>
   <section class="high center"><h2>Fortschritt</h2><p>Jede Übung mit Bestwert und Vorschlag fürs nächste Mal</p><img src="${shots.progress}"></section>
   <section class="high center"><h2>Koffein</h2><p>Wie viel bis zum Schlafen noch wirkt</p><img src="${shots.caffeine}"></section>
   <section class="wide group"><div><h2>Gruppen</h2><p>Mit bis zu drei Freunden. Geteilt wird nur, was vorher feststeht.</p></div><img src="${shots.group}"></section>

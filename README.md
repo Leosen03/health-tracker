@@ -11,7 +11,7 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/funktionen-dunkel.webp">
-  <img src="docs/bilder/funktionen-hell.webp" width="100%" alt="Morgen und Abend: Morgens geht die Sonne über der Nacht auf, abends sinkt sie über dem Tag. Schlaf: Unter dem Mond hängen die Phasen der Nacht an einer Wasserlinie, je tiefer der Schlaf, desto länger die Säule. Erholung: Gut, Normal oder Niedrig, immer mit dem Grund dazu. Gewicht: ein Balken vom Start zum Ziel und eine Linie mit Prognose. Training: ein dunkler Körper, auf dem die trainierten Muskeln glühen, daneben die Pause mit 62,5 Kilo und 6 Wiederholungen. Fortschritt: die Kurve einer Übung über zehn Wochen. Gruppen: vier erfundene Personen mit ihren Schritten nebeneinander. Koffein: eine Kurve, die bis zur Schlafenszeit fällt. Gewohnheiten: zwölf grüne Ringe aus je sieben Stücken, in der Mitte die Serie. Tagebuch: der heutige Tag als leuchtender Tropfen, Farbe für Stimmung, Größe für Energie, Wellen für Stress. Ernährung: vier Ringe für Kalorien, Kohlenhydrate, Eiweiß und Fett. Atemübung: ruhige Minuten, die danach im Tagebuch stehen. Kommt von selbst: Die Uhr misst, das iPhone sendet beim Öffnen einer App, die App erklärt die Werte.">
+  <img src="docs/bilder/funktionen-hell.webp" width="100%" alt="Morgen und Abend: Morgens geht die Sonne über der Nacht auf, abends sinkt sie über dem Tag. Schlaf: Unter dem Mond hängen die Phasen der Nacht an einer Wasserlinie, je tiefer der Schlaf, desto länger die Säule. Erholung: Gut, Normal oder Niedrig, immer mit dem Grund dazu. Gewicht: ein Balken vom Start zum Ziel und eine Linie mit Prognose. Training: ein dunkler Körper, auf dem die trainierten Muskeln glühen, daneben die Pause mit 62,5 Kilo und 8 Wiederholungen. Puls und Strecken: der Puls eines Trainings als leuchtende Kurve von Blau bis Rot, daneben die Form einer Laufrunde. Fortschritt: die Kurve einer Übung über zehn Wochen. Gruppen: vier erfundene Personen mit ihren Schritten nebeneinander. Koffein: eine Kurve, die bis zur Schlafenszeit fällt. Gewohnheiten: zwölf grüne Ringe aus je sieben Stücken, in der Mitte die Serie. Tagebuch: der heutige Tag als leuchtender Tropfen, Farbe für Stimmung, Größe für Energie, Wellen für Stress. Ernährung: vier Ringe für Kalorien, Kohlenhydrate, Eiweiß und Fett. Atemübung: ruhige Minuten, die danach im Tagebuch stehen. Kommt von selbst: Die Uhr misst, das iPhone sendet beim Öffnen einer App, die App erklärt die Werte.">
 </picture>
 
 ### Für jeden Tag
@@ -23,11 +23,15 @@ Unsere Uhren sammeln viele Zahlen. Diese App erklärt, was sie bedeuten, und ver
 - **Gewohnheiten:** Bis zu zwölf eigene, mit einem Ziel von 1 bis 7 Tagen pro Woche. Abhaken geht direkt auf „Heute“. Jeder Haken wird ein Stück im Ring der Woche, dazu kommen Serien und Meilensteine.
 - **Training:** Fertige Pläne für Gym und Zuhause, für Muskelaufbau oder Abnehmen, mit gut 100 Übungen zum Vormachen. Eigene Pläne und Übungen gehen auch, auf Wunsch schlägt die App einen Plan nach deinem Ziel vor. Eine Uhr führt durch Sätze und Pausen. In der Pause trägst du Gewicht und Wiederholungen ein, die Werte vom letzten Mal stehen schon da. Das geht auch ohne Internet, und danach hakt sich deine Gewohnheit selbst ab.
 - **Fortschritt:** Jede Übung hat ihre Kurve mit Bestwert und geschätztem Maximum. „Nächstes Mal“ nennt Gewicht, Sätze und Wiederholungen für das nächste Training.
+- **Muskeln und Belastung:** Eine leuchtende Figur zeigt je Woche, welcher Muskel wie viele Sätze bekam. Daneben steht deine Trainingszeit aus zwölf Wochen neben der Erholung. Jeder Rekord bekommt am Ende des Trainings einen eigenen Moment.
+- **Puls im Training:** Die Apple Watch zeichnet mit, am nächsten Morgen steht die Kurve in der App, ohne dass du etwas tust. Du ziehst mit dem Finger durch das Training und siehst, wie lange dein Puls hoch, mittel oder ruhig war. Gemessene Kalorien ersetzen dann die geschätzten.
+- **Laufstrecken:** Läufe aus Apple Health kommen mit der Form ihrer Runde, je heller die Linie, desto schneller. Gespeichert wird nur die Form, nie der Ort.
 - **Tagebuch:** Der heutige Tag bleibt offen, und jede Eingabe speichert sofort. Jeder Tag ist ein leuchtender Tropfen: Die Farbe zeigt die Stimmung, die Größe die Energie, die Wellen den Stress. Dazu Koffein per Tipp, auch für Energydrinks, Alkohol, Notizen und eigene Felder. Eine Kurve schätzt, wie viel Koffein bis zur Schlafenszeit übrig bleibt.
 - **Atemübung:** Ruhige Minuten mit Timer, die danach im Tagebuch stehen.
 - **Ernährung:** Nach Namen suchen, von Haferflocken bis Skyr: 7.140 amtliche Grundlebensmittel und rund 446.500 Produkte aus Deutschland von Open Food Facts. Vertippt macht nichts, „filadelfia“ findet Philadelphia. Menge schieben, eintragen, fertig. Energie, Eiweiß, Fett, Kohlenhydrate und Wasser füllen die Ringe des Tages und jeder Mahlzeit, auf Wunsch mit eigenen Zielen. Barcode scannen geht auch, Fehlendes legst du selbst an.
 - **Rezepte:** Eigene Rezepte mit Zutaten, umgerechnet auf deine Portionen, nach Mahlzeit sortiert, mit Suche, Filtern und auf Wunsch einem Foto. Ein Tipp trägt sie bei einer Mahlzeit ein oder setzt die Zutaten auf die Einkaufsliste.
 - **Freunde und Gruppen:** Bis zu vier Personen vergleichen Schritte, Schlaf, Ruhepuls, HRV, Gewicht oder Gym-Tage. Was geteilt wird, steht vor dem Beitritt fest, und austreten geht jederzeit.
+- **Challenges und Teilen:** Gegeneinander in der Bestenliste oder zusammen auf den Gipfel. Trainingspläne und Rezepte gehen als Kopie an die Gruppe, dein Original bleibt, wie es ist.
 - **Startseite:** Du wählst selbst, was auf „Heute“ steht und in welcher Reihenfolge.
 
 ### Im Hintergrund
@@ -52,7 +56,8 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 
 ### Daran arbeiten wir
 
-- **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, eigenen Plänen und Fortschritt, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
+- **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, eigenen Plänen und Fortschritt, Belastung und Laufstrecken, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
+- **Ganz neu:** Der Puls beim Training. Dafür fehlt noch die Tabelle in der Datenbank.
 - **Neuer Aufbau:** Fünf Bereiche mit Tabs, das offene Tagebuch, der neue Kalorientracker, Rezepte mit Foto, Trainingsübersicht und Läufe sind online. Der Test auf dem iPhone fehlt noch.
 - **Freunde und Gruppen:** Benutzername, Profilbild, Freunde, Gruppen und der Vergleich sind online, die Abnahme fehlt noch. Dazu kommen Challenges, gegeneinander oder zusammen auf den Gipfel, und Trainingspläne und Rezepte, die man als Kopie teilt.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
@@ -63,12 +68,13 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 
 | Stufe | Was dazukommt |
 |---|---|
-| 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, Wochenbelastung, Laufstrecken |
+| 1&nbsp;·&nbsp;Fundament | Sieben Tage Probebetrieb, Garmin anbinden, sobald die Uhr da ist |
+| 2&nbsp;·&nbsp;Schlaf und Herz | Garmin-Extras, auffällige Werte ganz oben auf „Heute“ |
 | 7&nbsp;·&nbsp;Coach | Vorerst zurückgestellt: Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
 | 8&nbsp;·&nbsp;Zusammenhänge und Akte | Vorerst zurückgestellt: Werte vergleichen, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Vorerst zurückgestellt: Jahresrückblick, Abzeichen, Widgets für das iPhone |
 
-Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles gebaut, es fehlt die Abnahme. Alle [76 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
+Bis Stufe 6 sind 57 von 61 Aufgaben gebaut. Die Stufen 3 bis 6 sind damit komplett, dort fehlt nur noch die Abnahme im Alltag. Alle [76 Aufgaben](tasks/todo.md) stehen mit Stand und offener Prüfung in der Liste.
 
 ## Module
 
