@@ -1,6 +1,6 @@
 # Plan 1.11: Garmin anbinden
 
-**Status:** Freigegeben von Leandro am 30.12.2026. Gebaut ist noch nichts, als Nächstes kommt Block A mit Aufgabe 1.
+**Status:** Freigegeben von Leandro am 30.12.2026. Block A läuft: Die Probe ist gebaut (`node garmin/probe.mjs`), sie wartet auf den echten Schlüssel.
 
 **Ziel:** Leandros Garmin-Uhr füllt die App jeden Tag von selbst mit Schlaf, Ruhepuls, HRV und Schritten.
 
@@ -48,7 +48,7 @@
 
 1. **Probe mit dem echten Schlüssel.** Ein kleines Skript fragt den Schlüssel verdeckt ab und zeigt nur Feldnamen, „vorhanden“ oder „fehlt“ und ob Schlaf und Phasen zusammenpassen. Keine Werte in Dateien oder Protokollen.
    Fertig: Die Liste, was die Uhr liefert, steht in `contracts/README.md` (Justin bestätigt).
-2. **Datenbank.** `20270125000000_garmin.sql`: Tabelle, Rechte, `save_garmin`, Vergabe des Versuchs, Herunterladen ohne Schlüssel, Löschen. Die Nummer `20270124000000` gehört den Challenges.
+2. **Datenbank.** `20270127000000_garmin.sql`: Tabelle, Rechte, `save_garmin`, Vergabe des Versuchs, Herunterladen ohne Schlüssel, Löschen. Die Nummern davor sind inzwischen vergeben.
 3. **Holen und umrechnen.** Token, vier Abfragen, Prüfung mit denselben Grenzen wie der Empfang.
 
 **Block B**
