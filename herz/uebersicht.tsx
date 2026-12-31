@@ -38,7 +38,7 @@ export async function HeartOverview() {
     const garminWatch = watch === "garmin";
     return (
       <Empty title="Noch kein Herzwert" account={!garminWatch}>
-        {garminWatch ? "Deine Herzwerte erscheinen hier, sobald Garmin verbunden ist." : "Der Kurzbefehl auf dem iPhone schickt deine Herzwerte."}
+        {garminWatch ? "Deine Herzwerte erscheinen hier, sobald Garmin sie liefert." : "Der Kurzbefehl auf dem iPhone schickt deine Herzwerte."}
       </Empty>
     );
   }

@@ -92,6 +92,19 @@ const server = createServer(async (request, response) => {
     return send(status, data);
   }
   if (route === "GET /search") return send(...searchFoods(url.searchParams.get("q")));
+  // Nachbau von Garmin mit erfundenen Werten für jeden gefragten Tag. Gültig ist jeder Schlüssel, der mit „gueltig-“ beginnt.
+  if (route === "POST /personalapitoken-service/personal-api/personal-api-key/token") {
+    const key = request.headers.authorization?.replace("ApiKey ", "") ?? "";
+    return key.startsWith("gueltig-") ? response.writeHead(200, { "content-type": "text/plain" }).end(key) : send(401, {});
+  }
+  if (request.headers.authorization?.startsWith("Bearer gueltig-")) {
+    const days = (from, to) => Array.from({ length: (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1 }, (_, index) => new Date(Date.parse(from) + index * 86_400_000).toISOString().slice(0, 10));
+    const [service, last] = [url.pathname.split("/")[1], url.pathname.split("/").slice(-2)];
+    if (service === "sleep-service") return send(200, days(url.searchParams.get("startDate"), url.searchParams.get("endDate")).map((calendarDate) => ({ calendarDate, sleepTimeSeconds: 27_000 })));
+    if (service === "hrv-service") return send(200, { hrvSummaries: days(...last).map((calendarDate) => ({ calendarDate, lastNightAvg: 58 })) });
+    if (service === "usersummary-service") return send(200, days(...last).map((calendarDate) => ({ calendarDate, totalSteps: 8240 })));
+    if (service === "wellness-service") return send(200, { calendarDate: url.searchParams.get("date"), restingHeartRate: 53 });
+  }
   // Nur für Tests: Störung für ein einzelnes Konto ein- und ausschalten. „daten“ stört nur Herunterladen und Löschen, der Name einer Tabelle nur diese. Die Anmeldung geht dann weiter.
   if (route === "POST /stoerung") {
     users.get(body.email).broken = body.broken;

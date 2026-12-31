@@ -8,7 +8,7 @@ create table public.garmin_connections (
   id uuid not null unique default gen_random_uuid(),
   -- Base64. Startwert, Prüfwert und ein einziges Zeichen ergeben schon 40 Zeichen.
   encrypted_key text not null check (char_length(encrypted_key) between 40 and 4000 and encrypted_key ~ '^[A-Za-z0-9+/]+={0,2}$'),
-  -- Eine unbekannte Zeitzone scheitert wie in reminders schon beim Speichern und nicht erst im täglichen Lauf für alle.
+  -- Eine unbekannte Zeitzone scheitert wie in reminders schon beim Speichern. Postgres kennt ein paar mehr als der Server der App, dort scheitert dann nur der Abruf dieser Person.
   time_zone text not null check (char_length(time_zone) between 1 and 64 and (timestamptz '2026-01-01T00:00:00Z' at time zone time_zone) is not null),
   connected_at timestamptz not null default now(),
   last_try_at timestamptz,
@@ -48,15 +48,16 @@ revoke execute on function public.connect_garmin(text, text) from public, anon, 
 grant execute on function public.connect_garmin(text, text) to authenticated;
 
 -- Vergibt den Versuch, bei Garmin abzurufen: für alle Verbindungen, deren letzter mindestens 30 Minuten her ist, oder nur für die von p_person.
+-- „incomplete“ heißt: Seit dem Verbinden kam noch nie alles an. Dann holt der Server noch einmal alle 28 Tage statt nur der letzten.
 -- Vergeben und Merken sind eine Anweisung. Rufen zwei gleichzeitig auf, wartet der zweite auf den ersten und bekommt dieselbe Verbindung nicht noch einmal.
 create function public.take_garmin_connections(p_person uuid default null, p_now timestamptz default now()) returns jsonb
 language sql set search_path = '' as $$
   with taken as (
     update public.garmin_connections set last_try_at = p_now
     where (p_person is null or person_id = p_person) and (last_try_at is null or last_try_at <= p_now - interval '30 minutes')
-    returning id, person_id, encrypted_key, time_zone
+    returning id, person_id, encrypted_key, time_zone, last_success_at
   )
-  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'person', person_id, 'encryptedKey', encrypted_key, 'timeZone', time_zone)), '[]') from taken;
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'person', person_id, 'encryptedKey', encrypted_key, 'timeZone', time_zone, 'incomplete', last_success_at is null)), '[]') from taken;
 $$;
 revoke execute on function public.take_garmin_connections(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.take_garmin_connections(uuid, timestamptz) to service_role;
@@ -91,8 +92,8 @@ begin
 
   update public.garmin_connections set last_success_at = case when p_error is null then now() else last_success_at end, error = p_error where id = p_connection;
   return true;
-exception when check_violation or not_null_violation then
-  -- Eigener Text: Der der Datenbank nennt die ganze Zeile, hier also Werte oder den verschlüsselten Schlüssel. Das stünde dann im Protokoll.
+exception when check_violation or not_null_violation or data_exception then
+  -- Eigener Text: Der der Datenbank nennt den Wert oder die ganze Zeile, hier also Werte oder den verschlüsselten Schlüssel. Das stünde dann im Protokoll.
   raise exception 'Garmin-Werte abgelehnt' using errcode = 'check_violation';
 end;
 $$;

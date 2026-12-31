@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["fra1"],
   "schedules": {
-    "erinnerungen": { "schedule": "*/15 * * * *", "path": "/api/mitteilungen" }
+    "erinnerungen": { "schedule": "*/15 * * * *", "path": "/api/mitteilungen" },
+    "garmin": { "schedule": "30 8 * * *", "path": "/api/garmin" }
   }
 }

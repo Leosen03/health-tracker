@@ -82,6 +82,8 @@ export async function device(request: APIRequestContext, email: string) {
     expect(answer.ok(), await answer.text()).toBe(true);
   };
   return {
+    id: session.user.id as string,
+    post,
     entry: (occurred_at: string, values: object) =>
       post("entries", { id: crypto.randomUUID(), occurred_at, time_zone: "Europe/Berlin", mood: null, energy: null, stress: null, caffeine_mg: null, alcohol_drinks: null, breathing_minutes: null, meditation_minutes: null, note: null, custom: {}, ...values }),
     async habit(name: string, day: string) {
