@@ -1,0 +1,403 @@
+/* Das Bild ist in Hell und Dunkel gleich, wie der Abend auf „Heute“. Das Abendrot misst von unten: So bleibt der Himmel hinter der weißen Schrift dunkel, auch wenn sie groß eingestellt ist. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #17164d linear-gradient(to top, #f09a6b, #b3557f 80px, #4a3585 160px, #17164d 310px);
+  color: #ffffff;
+}
+
+.text {
+  position: relative;
+  z-index: 1;
+  padding: 20px 20px 0;
+}
+
+.text p {
+  display: grid;
+  max-width: 78%;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.text strong {
+  font-size: min(3.25rem, 88px, 14.5vw);
+  white-space: nowrap;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.name {
+  display: grid;
+  margin-bottom: 14px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.name small {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Text und Gipfel teilen sich den Himmel. Bei großer Schrift rückt der Berg einfach nach unten. */
+.stage {
+  position: relative;
+  max-width: 440px;
+  margin: max(-84px, -21vw) 0 0 auto;
+  container-type: inline-size;
+}
+
+.stage svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: auto;
+}
+
+.glow {
+  fill: #ffcf94;
+  filter: blur(34px);
+  opacity: 0.45;
+}
+
+.sun {
+  fill: #fff3dc;
+}
+
+.back {
+  fill: #8d4f8f;
+  opacity: 0.7;
+}
+
+.front {
+  fill: #1a1646;
+}
+
+.way {
+  fill: none;
+  stroke: #ffffff;
+  stroke-dasharray: 0.1 8;
+  stroke-linecap: round;
+  stroke-opacity: 0.55;
+  stroke-width: 3;
+}
+
+.part {
+  fill: none;
+  stroke-width: 9;
+}
+
+.part[data-part="0"],
+.dot[data-part="0"] { --part: #ff9f4a; }
+.part[data-part="1"],
+.dot[data-part="1"] { --part: #c98bff; }
+.part[data-part="2"],
+.dot[data-part="2"] { --part: #7fa2ff; }
+.part[data-part="3"],
+.dot[data-part="3"] { --part: #35cbb8; }
+
+.part {
+  stroke: var(--part);
+}
+
+.dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--part);
+}
+
+.flag path:first-child {
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.flag path:last-child {
+  fill: #ffd27a;
+}
+
+.foot path {
+  stroke: #ffffff;
+  stroke-opacity: 0.7;
+  stroke-width: 1.5;
+}
+
+.foot circle {
+  fill: #ffffff;
+}
+
+.face,
+.percent {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+/* Größe und Schrift folgen dem Bild, nicht der eingestellten Schriftgröße. Der Name steht darunter als Text. */
+.face > span {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  font-size: 3.7cqw;
+  box-shadow: 0 0 0 2px #ffffff, 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.face[data-me] > span {
+  font-size: 4.4cqw;
+  box-shadow: 0 0 0 3px #ffffff, 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.percent {
+  padding: 1.6cqw 2.8cqw;
+  border-radius: 99px;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  color: #17164d;
+  font-size: 4.4cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .face,
+  .percent {
+    animation: climb 0.7s var(--ease) backwards;
+  }
+
+  .face[data-me] {
+    animation-delay: 0.12s;
+  }
+
+  @keyframes climb {
+    from {
+      opacity: 0;
+      transform: translate(-90%, 60%) scale(0.8);
+    }
+  }
+}
+
+/* Unter dem Bild */
+
+.stack {
+  display: grid;
+  gap: 14px;
+}
+
+.first {
+  margin-top: 18px;
+}
+
+.cards {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: block;
+  border-radius: 30px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.people {
+  margin: 0;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  list-style: none;
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: 16px;
+}
+
+.people li[data-me] {
+  background: var(--accent-soft);
+}
+
+.place {
+  min-width: 1ch;
+  color: var(--label-2);
+  font-weight: 700;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-width: 0;
+}
+
+.value {
+  font-size: min(1.25rem, 6.4vw);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.missing {
+  color: var(--label-2);
+}
+
+.people li[data-me] .place,
+.people li[data-me] .missing {
+  color: var(--label);
+}
+
+.left {
+  display: grid;
+  line-height: 1.35;
+}
+
+.left strong {
+  font-size: min(2.125rem, 64px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.left span {
+  color: var(--label-2);
+}
+
+/* Neue Challenge */
+
+.form {
+  display: grid;
+  gap: 24px;
+  margin-top: 22px;
+}
+
+.kinds {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kinds legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.kinds > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: 10px;
+}
+
+.kinds label {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: center;
+  padding: 16px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+}
+
+.kinds svg {
+  width: 30px;
+  height: 30px;
+}
+
+.kinds strong {
+  font-weight: 600;
+}
+
+.kinds small {
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.kinds input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kinds label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.kinds label:has(:checked) small {
+  color: #ffffff;
+}
+
+.kinds label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.goal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: center;
+}
+
+.goal button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.goal button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.goal button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.goal output {
+  display: grid;
+  min-width: 0;
+}
+
+.goal output strong {
+  font-size: min(2.125rem, 64px, 8.6vw);
+  white-space: nowrap;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.goal output span {
+  color: var(--label-2);
+}

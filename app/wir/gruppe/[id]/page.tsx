@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
+import { ChallengeRows } from "../../../../challenges/ansicht";
+import { getChallenges } from "../../../../challenges/daten";
 import { localDay } from "../../../../diagramme/zeitraum";
 import { RefreshWhenRemembered } from "../../../../freigaben/auffrischen";
 import { GroupCards } from "../../../../freigaben/gruppen-karten";
@@ -20,7 +22,8 @@ const back = { href: "/wir", name: "Wir" };
 export default async function GroupPage({ params }: PageProps<"/wir/gruppe/[id]">) {
   await requirePerson();
   const { id } = await params;
-  const [{ profile, friends, groups }, values] = await Promise.all([getCircle(), isId(id) ? getGroupValues(id) : null]);
+  const [{ profile, friends, groups }, values, challenges] = await Promise.all([getCircle(), isId(id) ? getGroupValues(id) : null, getChallenges()]);
+  const today = localDay(new Date(), TIME_ZONE);
   const group = groups.find((one) => one.id === id);
   // Für beide Fälle dieselbe Seite: Ob es die Gruppe gibt, geht Außenstehende nichts an.
   if (!group || !profile || !values) {
@@ -34,11 +37,12 @@ export default async function GroupPage({ params }: PageProps<"/wir/gruppe/[id]"
         <Section title="Vergleich"><Empty icon="swap" title="Der Vergleich ist gerade nicht erreichbar">Versuch es später noch einmal. Alles andere in dieser Gruppe geht weiter.</Empty></Section>
       ) : group.members.length > 1 ? (
         <Section title="Vergleich" footnote="Schnitte gelten für die letzten 30 Tage, jede Person hat ihren eigenen. Körper sind verschieden: Ein höherer oder niedrigerer Wert ist deshalb nicht besser oder schlechter.">
-          <GroupCards metrics={group.metrics} members={group.members} values={values} me={profile.id} today={localDay(new Date(), TIME_ZONE)} />
+          <GroupCards metrics={group.metrics} members={group.members} values={values} me={profile.id} today={today} />
         </Section>
       ) : (
         <Section title="Vergleich"><Empty icon="swap" title="Noch niemand zum Vergleichen">Sobald jemand deine Einladung annimmt, stehen eure Werte hier nebeneinander.</Empty></Section>
       )}
+      <Section title="Challenges"><ChallengeRows challenges={challenges === "unreachable" ? challenges : challenges.filter((one) => one.group === id)} today={today} group={id} /></Section>
       <GroupPeople group={group} friends={friends} me={profile.id}>
         <Section title="Das teilt ihr" footnote="Jedes Mitglied teilt genau diese Werte, auch später Dazugekommene sehen sie. Für andere Messwerte erstellst du eine neue Gruppe.">
           <MetricList label="Geteilte Messwerte" metrics={group.metrics} />

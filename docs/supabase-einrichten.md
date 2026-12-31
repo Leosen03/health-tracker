@@ -689,3 +689,22 @@ Der Speicher für alle Fotos zusammen, statt der Abfrage in Abschnitt 31:
 select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select pg_size_pretty(sum(size)::bigint) from (
     select octet_length(content) as size from public.weight_photos union all select octet_length(content) from public.recipe_photos) fotos) as fotos, (select count(*) from auth.users) as konten;
 ```
+
+## 37. Challenges (6.4)
+
+**In `health-test` und `health-echt` am 30.12.2026 ausgeführt, nicht noch einmal ausführen.** Nach den Dateien aus den Abschnitten 27 und 31 und vor dem Veröffentlichen der App, sonst steht unter „Wir“ bei den Challenges „Gerade nicht erreichbar“. Alles andere läuft ohne sie weiter, und die jetzige App läuft vorher und nachher. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270124000000_challenges.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte. Den Abschnitten 32 bis 36 greift sie nicht vor.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `4`, `true`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.challenges'::regclass, 'public.challenge_people'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('challenges', 'challenge_people')) as anzahl,
+  (select bool_or(has_any_column_privilege(r, t, 'select, insert, update') or has_table_privilege(r, t, 'delete, truncate'))
+    from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['public.challenges', 'public.challenge_people']) t) as offen,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""']
+    and proname in ('my_challenges', 'create_challenge', 'join_challenge', 'delete_challenge')
+    and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.my_challenges()%' as herunterladen;
+```
+
+In der Sicherung stehen Challenges so wenig wie die Gruppen, zu denen sie gehören.

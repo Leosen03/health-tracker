@@ -54,7 +54,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 
 - **Im Alltagstest:** Schlaf mit Phasen, Erholung, Ruhepuls und HRV, üblicher Bereich, Gewicht, Gewohnheiten, Morgenbericht und Rückblick, Training mit gespeicherten Sätzen, eigenen Plänen und Fortschritt, Tagesprotokoll, Rezepte mit Einkaufsliste, der Verlauf von Koffein bis zur Schlafenszeit, Import alter Health-Daten und die automatische Übertragung. Alles davon ist gebaut.
 - **Neuer Aufbau:** Fünf Bereiche mit Tabs, das offene Tagebuch, der neue Kalorientracker, Rezepte mit Foto, Trainingsübersicht und Läufe sind online. Der Test auf dem iPhone fehlt noch.
-- **Freunde und Gruppen:** Benutzername, Profilbild, Freunde, Gruppen und der Vergleich sind online, die Abnahme fehlt noch.
+- **Freunde und Gruppen:** Benutzername, Profilbild, Freunde, Gruppen und der Vergleich sind online, die Abnahme fehlt noch. Dazu kommen Challenges: gegeneinander oder zusammen auf den Gipfel.
 - **Mitteilungen:** Die tägliche Erinnerung ist gebaut. Es fehlen noch die Schlüssel auf dem Server.
 - **Sieben Tage Probebetrieb:** Danach ist das Fundament abgenommen.
 - **Garmin:** Wartet auf die Uhr.
@@ -64,7 +64,7 @@ Datenbank in der EU, App-Gerüst, Schlüssel für die Übertragung, Diagramme, w
 | Stufe | Was dazukommt |
 |---|---|
 | 4&nbsp;·&nbsp;Training | Puls von der Apple Watch, Wochenbelastung, Laufstrecken |
-| 6&nbsp;·&nbsp;Freunde und Gruppen | Challenges, Pläne und Rezepte teilen |
+| 6&nbsp;·&nbsp;Freunde und Gruppen | Pläne und Rezepte teilen |
 | 7&nbsp;·&nbsp;Coach | Vorerst zurückgestellt: Claude liest die eigenen Tageswerte und schreibt einen Wochenrückblick |
 | 8&nbsp;·&nbsp;Zusammenhänge und Akte | Vorerst zurückgestellt: Werte vergleichen, eigene Experimente, Blutwerte, PDF für den Arzt |
 | 9&nbsp;·&nbsp;Ausbau | Vorerst zurückgestellt: Jahresrückblick, Abzeichen, Widgets für das iPhone |
@@ -85,7 +85,7 @@ Als Nächstes kommt der Puls beim Training (4.2) dran. In Stufe 5 ist alles geba
   <img src="docs/bilder/daten-hell.svg" width="100%" alt="Weg der Daten: Bei der Apple Watch sendet das iPhone die Werte selbst, Garmin folgt mit der Uhr. Beides landet in einer Datenbank in der EU, in der jeder nur die eigenen Daten sieht. Die Web-App zeigt sie auf iPhone und PC.">
 </picture>
 
-Andere sehen nur, was eine Gruppe vereinbart hat, der du selbst beigetreten bist. Tageswerte, Notizen und Fotos sieht dort niemand. Die App stellt keine Diagnosen und ersetzt keinen Arzt.
+Andere sehen nur, was eine Gruppe vereinbart hat, der du selbst beigetreten bist. Notizen und Fotos sieht dort niemand, und eine laufende Summe nur, wer bei derselben Challenge mitmacht. Die App stellt keine Diagnosen und ersetzt keinen Arzt.
 
 ## Lokal starten
 

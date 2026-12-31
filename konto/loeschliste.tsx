@@ -12,7 +12,7 @@ export const DeletedData = ({ children }: { children?: React.ReactNode }) => (
     <li>deine eigenen Lebensmittel, deine Rezepte mit ihren Fotos, die Einkaufsliste, alles Gegessene und Getrunkene und deine Ziele dafür</li>
     <li>alle Gewichtsmessungen, Umfänge und Fotos</li>
     <li>dein Profil mit Benutzernamen und Bild, deine Freundschaften und offenen Anfragen</li>
-    <li>deine Mitgliedschaft in allen Gruppen, dort sieht niemand mehr etwas von dir</li>
+    <li>deine Mitgliedschaft in allen Gruppen und Challenges, dort sieht niemand mehr etwas von dir</li>
     <li>alle Übertragungen</li>
     <li>deine gewählte Uhr und die Auswahl für „Heute“</li>
     <li>deine Erinnerung und die Geräte dafür</li>

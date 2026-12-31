@@ -18,7 +18,7 @@ export default function PrivacyPage() {
       <ul className={styles.points}>
         <li><strong>Dein Konto:</strong> E-Mail-Adresse und Passwort, das Passwort nur als Prüfsumme. Dazu Benutzername und Bild, wenn du sie angibst, und wann du eingewilligt hast.</li>
         <li><strong>Deine Gesundheitsdaten:</strong> alles, was du einträgst, importierst oder von deinem iPhone senden lässt, zum Beispiel Schlaf, Puls, Gewicht, Training, Ernährung, Stimmung, Notizen und Fotos, auch die zu deinen Rezepten.</li>
-        <li><strong>Freunde und Gruppen:</strong> mit wem du befreundet bist und in welchen Gruppen du bist.</li>
+        <li><strong>Freunde und Gruppen:</strong> mit wem du befreundet bist, in welchen Gruppen du bist und bei welchen Challenges du mitmachst.</li>
         <li><strong>Technisches:</strong> wann du dich angemeldet hast, deine Schlüssel und Übertragungen, und bei eingeschalteter Erinnerung die Adresse, unter der dein Gerät Mitteilungen bekommt.</li>
         <li><strong>Auf deinem Gerät:</strong> ein Cookie für die Anmeldung, angefangene oder noch nicht gesendete Trainings und ein paar Einstellungen. Löschst du dein Konto, merkt sich dieses Gerät noch eine Stunde lang dessen interne Nummer, damit eine alte Anmeldung nicht wieder auftaucht.</li>
       </ul>
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
       <h2>Wer es sehen kann</h2>
       <ul className={styles.points}>
         <li><strong>Leandro und Justin</strong> betreiben die App und <strong>könnten technisch alles lesen</strong>, auch Tagebuch und Fotos.</li>
-        <li><strong>Mitglieder deiner Gruppen</strong> sehen nur die Messwerte, die bei der Gruppe stehen: meist als Schnitt, beim Gewicht die neueste Zahl mit Datum, beim Gym die Trainingstage. Dein Tagebuch und deine Fotos sieht dort niemand.</li>
+        <li><strong>Mitglieder deiner Gruppen</strong> sehen nur die Messwerte, die bei der Gruppe stehen: meist als Schnitt, beim Gewicht die neueste Zahl mit Datum, beim Gym die Trainingstage. Machst du bei einer Challenge mit, sehen die anderen dort auch deine Summe seit dem Start und können daraus ablesen, wie viel an einem Tag dazukam. Dein Tagebuch und deine Fotos sieht dort niemand.</li>
         <li><strong>Alle mit Konto</strong> können deinen Benutzernamen finden. Dein Bild sehen Freunde, Mitglieder deiner Gruppen und Personen mit offener Anfrage oder Einladung.</li>
         <li><strong>Programme mit Lesezugang</strong> können den größten Teil deiner Einträge lesen, auch dein Tagebuch, aber keine Fotos. Es gibt sie nur, wenn du selbst einen Zugang erstellst.</li>
       </ul>
