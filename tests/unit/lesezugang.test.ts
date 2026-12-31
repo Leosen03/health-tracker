@@ -200,6 +200,7 @@ const allFor = (reason: string, columns: string[]) => Object.fromEntries(columns
 const LEFT_OUT: Record<string, Record<string, string>> = {
   ingest_keys: allFor("Schlüssel und Prüfsummen", ["key_hash", "created_at", "revoked_at"]),
   read_keys: allFor("Schlüssel und Prüfsummen", ["key_hash", "created_at", "revoked_at", "last_read_at", "window_start", "window_count"]),
+  garmin_connections: allFor("Schlüssel, dazu nur Technik: wann zuletzt geholt wurde. Die Werte selbst stehen in daily_metrics", ["id", "encrypted_key", "time_zone", "connected_at", "last_try_at", "last_success_at", "error"]),
   push_devices: allFor("Adressen der Geräte, damit ließen sich Mitteilungen schicken", ["id", "endpoint", "created_at"]),
   invite_codes: allFor("gehört zum Zugang und ist kein Messwert", ["code_hash", "created_at", "expires_at", "used_at"]),
   consents: allFor("gehört zum Zugang und ist kein Messwert", ["version", "agreed_at"]),

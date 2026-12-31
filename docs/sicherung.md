@@ -3,7 +3,7 @@
 Für Leandro. Der Gratis-Tarif von Supabase sichert nicht selbst. Deshalb holt ein Skript einmal pro Woche alle Werte aus `health-echt` und legt sie verschlüsselt auf Leandros PC ab.
 
 - **Enthalten:** Tageswerte, Schlafphasen, Übertragungen, Tagebuch, Gewicht mit Umfängen und Fotos, gewählte Uhr, Uhrzeit der Erinnerung, Gewohnheiten mit ihren Haken, selbst angelegte Lebensmittel, Rezepte mit ihren Fotos, die Einkaufsliste, was gegessen und getrunken wurde mit den Tageszielen, Trainings, eigene Trainingspläne und Trainingsziele, das Profil mit Benutzernamen und Bild, Zeitpunkt und Fassung der Einwilligung, dazu Kennung und E-Mail der Konten. Daten von beiden Personen.
-- **Nicht enthalten:** Passwörter der Konten und Schlüssel, weder für den Kurzbefehl noch für den Lesezugang. Nach einem Verlust legt sie jeder neu an. Auch die Geräte für die Erinnerung fehlen, jedes wird neu eingeschaltet. Einladungscodes fehlen ebenfalls, sonst gälte ein benutzter oder zurückgezogener nach dem Zurückspielen wieder.
+- **Nicht enthalten:** Passwörter der Konten und Schlüssel, weder für den Kurzbefehl noch für den Lesezugang. Nach einem Verlust legt sie jeder neu an. Auch die Geräte für die Erinnerung fehlen, jedes wird neu eingeschaltet, und mit Garmin verbindet man sich neu. Einladungscodes fehlen ebenfalls, sonst gälte ein benutzter oder zurückgezogener nach dem Zurückspielen wieder.
 - **Ohne das Passwort der Sicherung sind die Dateien wertlos, auch für uns.** Es gehört in den Passwortmanager, nicht nur auf diesen PC.
 
 ## Einrichten

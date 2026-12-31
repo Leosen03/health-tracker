@@ -8,7 +8,7 @@ Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Sta
 
 **Umfang, 30.12.2026:** Gebaut wird vorerst nur bis Stufe 6. Die Stufen 7 bis 9 sind zurückgestellt, von beiden entschieden. Vielleicht greifen wir sie in zwei bis drei Monaten wieder auf. Bis beide sie freigeben, fängt niemand eine Aufgabe daraus an.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6, 1.1, 1.2 und 1.13 sind seit dem 25.12.2026 ebenfalls erledigt, 6.6 seit dem 27.12.2026. Gebaut, aber noch nicht abgenommen sind 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3, 5.4, 6.1, 6.3, 6.7, 6.8 und 6.9. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 1.11, sobald die Uhr da ist. 6.1 und 6.3 sind vorgezogen und gebaut, Justin holt den eigenen Angriffstest (6.2) nach.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6, 1.1, 1.2 und 1.13 sind seit dem 25.12.2026 ebenfalls erledigt, 6.6 seit dem 27.12.2026. Gebaut, aber noch nicht abgenommen sind 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3, 5.4, 6.1, 6.3, 6.7, 6.8 und 6.9. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 1.11, Block B. 6.1 und 6.3 sind vorgezogen und gebaut, Justin holt den eigenen Angriffstest (6.2) nach.
 
 ## Stufe 0: Techniktest
 
@@ -81,7 +81,9 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
 - [ ] **1.10 · Beide · Sieben Tage Probebetrieb.** Justin vergleicht täglich drei Werte, Leandro prüft mit Testdaten, bis die Uhr da ist. *Braucht: 1.7, 1.8, 1.9*
   - Prüfen: Sieben Tage in Folge vollständig, keine doppelten Datensätze.
 - [ ] **1.11 · Leandro · Garmin anbinden.** Server holt täglich Schlaf, Puls, HRV und Schritte, soweit Garmin sie liefert. *Braucht: 1.6 und die Uhr*
-  - Stand 30.12.2026: Die Uhr ist da. Der Plan steht in `garmin/plan-1.11.md`, freigegeben von Leandro. Als Nächstes: Block A, Aufgabe 1 (Probe mit dem echten Schlüssel), auf dem Branch `l/1.11-garmin`.
+  - Stand 31.12.2026: Block A ist gebaut und automatisch getestet, auf dem Branch `l/1.11-garmin`. Die Uhr liefert alle vier Werte, die Liste liegt Justin als eigener Pull Request für `contracts/README.md` vor (Branch `l/1.11-vertrag`). Der Plan steht in `garmin/plan-1.11.md`. Mit dem echten Garmin lief bisher nur die Probe, der neue Abruf erst mit nachgestellten Antworten.
+  - Offen: `20270127000000_garmin.sql` nach einer Sicherung erst in `health-test`, dann in `health-echt` ausführen (`docs/supabase-einrichten.md`, Abschnitt 40), vor dem Veröffentlichen von Block B. Als Nächstes: Block B ab Aufgabe 4. Dafür legt Justin `GARMIN_SCHLUESSEL` in Vercel an.
+  - Für Block B beachten: Die Zeitzone kommt beim Verbinden vom Gerät. Vor dem Senden prüfen, ob die Eingabe wie ein Schlüssel aussieht. Garmin kann Schlaf, Schritte und Ruhepuls nachträglich ändern, wenn die Uhr spät synchronisiert, darauf beim Vergleich achten.
   - Beachten: Vor dem Erstellen des Schlüssels Garmins Zusatzbedingungen lesen. Zusätzlich zum täglichen Lauf beim Öffnen der App abrufen.
   - Prüfen: Liste, welche Werte Garmin liefert, steht in `contracts/README.md`. Drei Tage mit Garmin Connect vergleichen. Fehlende Werte zeigt die App als nicht verfügbar. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
 - [ ] **1.12 · Leandro · Lesezugang.** Ein eigenes Programm, etwa ein Dashboard, liest die eigenen Werte. Eigener Schlüssel, nur lesen, sperrbar. *Braucht: 1.6 und 1.5, Teil 2 von Leandro*

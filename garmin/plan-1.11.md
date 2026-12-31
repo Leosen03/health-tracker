@@ -1,10 +1,10 @@
 # Plan 1.11: Garmin anbinden
 
-**Status:** Freigegeben von Leandro am 30.12.2026. Aufgabe 1 ist erledigt: Alle vier Werte kommen an, die Liste steht in `contracts/README.md`. Aufgabe 3 ist gebaut (`garmin/abrufen.ts`), Aufgabe 2 läuft.
+**Status:** Freigegeben von Leandro am 30.12.2026. Block A ist gebaut (Stand 31.12.2026), die SQL-Datei ist noch nirgends ausgeführt. Als Nächstes kommt Block B mit Aufgabe 4.
 
 **Ziel:** Leandros Garmin-Uhr füllt die App jeden Tag von selbst mit Schlaf, Ruhepuls, HRV und Schritten.
 
-**Quellen:** Garmins [FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) und [Schnittstelle](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/), Stand Dezember 2026. Mit echten Daten ist noch nichts geprüft.
+**Quellen:** Garmins [FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) und [Schnittstelle](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/), Stand Dezember 2026. Die Felder sind am 31.12.2026 mit der echten Uhr geprüft (Liste auf dem Branch `l/1.11-vertrag`).
 
 ## So fühlt es sich an
 
@@ -26,7 +26,7 @@
 **Beachten:**
 
 - **Ruhepuls nicht aus der Tagesübersicht nehmen.** Fehlt er dort, setzt Garmin laut Doku den niedrigsten Puls des Tages ein. Das wäre ein geschätzter Wert.
-- **Schlaf ohne Wachzeit:** Die Doku sagt nur „gemessene Schlafzeit ohne Nickerchen“. Aufgabe 1 vergleicht das mit der Summe der Phasen.
+- **Schlaf ohne Wachzeit:** Die Doku sagt nur „gemessene Schlafzeit ohne Nickerchen“. In der Probe war sie gleich der Summe aus tief, leicht und REM, also ohne Wachzeit. Geprüft ist das erst an einer Nacht.
 - **Phasen nur als Summe je Nacht.** Ein Verlauf mit Uhrzeiten fehlt in der Schnittstelle. Der Mond unter „Schlaf“ zeigt für Garmin deshalb keine Phasen, und die App sagt das.
 - **Schritte nur für abgeschlossene Tage**, sonst stünde mittags eine halbe Zahl da.
 - Fehlt ein Wert, speichern wir nichts. 0 zählt als fehlend.

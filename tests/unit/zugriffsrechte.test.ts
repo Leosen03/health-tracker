@@ -7,12 +7,16 @@ const PERSON_A = "00000000-0000-4000-8000-00000000000a";
 const PERSON_B = "00000000-0000-4000-8000-00000000000b";
 const PERSON_C = "00000000-0000-4000-8000-00000000000c";
 const OWN_EXERCISE = "eigen-00000000-0000-4000-8000-0000000000aa-dr-lm-n";
+const GARMIN_KEY = Buffer.from("erfundener verschlüsselter Schlüssel").toString("base64");
 const signedIn = (sub: string) => ({ sub, role: "authenticated", aal: "aal1" });
 
 type Row = Record<string, unknown>;
 
-/** Für jede Tabelle eine gültige Zeile und eine Änderung. Neue Tabellen müssen hier stehen, sonst scheitert der erste Test. */
-const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; change: string }> = {
+/**
+ * Für jede Tabelle eine gültige Zeile und eine Änderung. Neue Tabellen müssen hier stehen, sonst scheitert der erste Test.
+ * `columns` nennt die lesbaren Spalten, wenn es nicht alle sind.
+ */
+const TABLES: Record<string, { readable: boolean; columns?: string; row: (person: string) => Row; change: string }> = {
   daily_metrics: {
     readable: true,
     row: (person_id) => ({ person_id, day: "2026-01-15", metric: "steps", source: "apple", value: 100, time_zone: "Europe/Berlin" }),
@@ -92,6 +96,12 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     readable: true,
     row: (person_id) => ({ person_id, id: person_id, name: "Milch" }),
     change: "name = 'x'", // Das Abhaken prüft ein eigener Test.
+  },
+  garmin_connections: {
+    readable: true,
+    columns: "id, person_id, time_zone, connected_at, last_try_at, last_success_at, error", // Den Schlüssel liest nur der Server.
+    row: (person_id) => ({ person_id, encrypted_key: GARMIN_KEY, time_zone: "Europe/Berlin" }),
+    change: "last_try_at = null",
   },
   habits: {
     readable: true,
@@ -281,6 +291,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     entry_fields: "INSERT SELECT",
     food_log: "INSERT SELECT",
     foods: "INSERT SELECT",
+    garmin_connections: "SELECT",
     habit_checks: "INSERT SELECT",
     habits: "INSERT SELECT",
     health_requests: "INSERT SELECT UPDATE",
@@ -313,7 +324,15 @@ test("ein angemeldetes Konto darf ganze Tabellen nur lesen und löschen, ohne An
   const { rows } = await db.query(`
     select grantee || ' ' || table_name || ' ' || string_agg(privilege_type, ' ' order by privilege_type) as rights
     from information_schema.role_table_grants where table_schema = 'public' and grantee in ('authenticated', 'anon', 'PUBLIC') group by grantee, table_name order by table_name`);
-  expect(rows).toEqual(Object.keys(TABLES).sort().map((table) => ({ rights: `authenticated ${table} DELETE SELECT` })));
+  expect(rows).toEqual(Object.keys(TABLES).sort().map((table) => ({ rights: `authenticated ${table} ${TABLES[table]!.columns ? "DELETE" : "DELETE SELECT"}` })));
+});
+
+test("wo eine Tabelle nicht ganz lesbar ist, stehen die lesbaren Spalten hier, und `select *` scheitert", async () => {
+  for (const [table, { columns }] of Object.entries(TABLES).filter(([, { columns }]) => columns)) {
+    const { rows } = await db.query<{ name: string }>("select column_name as name from information_schema.column_privileges where table_schema = 'public' and table_name = $1 and grantee = 'authenticated' and privilege_type = 'SELECT'", [table]);
+    expect(rows.map(({ name }) => name).sort(), table).toEqual(columns!.split(", ").sort());
+    await expect(queryAs(db, "authenticated", signedIn(PERSON_A), `select * from public.${table}`), table).rejects.toThrow("permission denied");
+  }
 });
 
 test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
@@ -329,6 +348,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "answer_invite", ...person },
     { name: "ask_health_values", ...server },
     { name: "compare_group", ...person },
+    { name: "connect_garmin", ...person },
     { name: "create_challenge", ...person },
     { name: "create_group", ...person },
     { name: "current_person", ...person },
@@ -358,6 +378,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "remove_member", ...person },
     { name: "rename_group", ...person },
     { name: "request_friend", ...person },
+    { name: "save_garmin", ...server },
     { name: "save_health_values", ...server },
     { name: "save_ingest", ...server },
     { name: "save_recipe", ...person },
@@ -368,6 +389,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "set_username", ...person },
     { name: "share_item", ...person },
     { name: "take_due_reminders", ...server },
+    { name: "take_garmin_connections", ...server },
     { name: "take_shared_item", ...person },
     { name: "withdraw_shared_item", ...person },
   ]);
@@ -389,6 +411,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated food_log UPDATE", columns: "amount occurred_at time_zone" },
     { right: "authenticated foods INSERT", columns: food.replace("fiber", "fiber id") },
     { right: "authenticated foods UPDATE", columns: food },
+    { right: "authenticated garmin_connections INSERT", columns: "encrypted_key time_zone" },
     { right: "authenticated habit_checks INSERT", columns: "day habit_id" },
     { right: "authenticated habits INSERT", columns: "id name symbol weekly_goal" },
     { right: "authenticated habits UPDATE", columns: "archived_at name symbol weekly_goal" },
@@ -438,6 +461,13 @@ test("der Server darf an Erinnerungen nur den Tag vermerken", async () => {
     select string_agg(column_name, ' ' order by column_name) as columns from information_schema.column_privileges
     where table_schema = 'public' and table_name = 'reminders' and grantee = 'service_role' and privilege_type = 'UPDATE'`);
   expect(rows).toEqual([{ columns: "last_day" }]);
+});
+
+test("der Server darf an der Verbindung mit Garmin nur Versuch und Ergebnis vermerken", async () => {
+  const { rows } = await db.query(`
+    select string_agg(column_name, ' ' order by column_name) as columns from information_schema.column_privileges
+    where table_schema = 'public' and table_name = 'garmin_connections' and grantee = 'service_role' and privilege_type <> 'SELECT'`);
+  expect(rows).toEqual([{ columns: "error last_success_at last_try_at" }]);
 });
 
 describe("Funktionen mit den Rechten ihres Besitzers", () => {
@@ -1723,7 +1753,9 @@ describe("alle eigenen Daten", () => {
     const { data } = await exportOf(PERSON_A);
     expect(Object.keys(data).sort()).toEqual([...EXPORTED].sort());
     for (const [table, { row }] of Object.entries(ALL_TABLES)) {
-      const { person_id, ...own } = row(PERSON_A);
+      // Den Garmin-Schlüssel bekommt auch die eigene Person nicht zurück.
+      const { person_id, encrypted_key, ...own } = row(PERSON_A);
+      if (encrypted_key) expect(JSON.stringify(data)).not.toContain(encrypted_key);
       expect(data[table]).toHaveLength(1);
       expect(Object.keys(data[table]![0]!)).toEqual(expect.arrayContaining(Object.keys(own)));
       expect(JSON.stringify(data)).not.toContain(PERSON_B);
@@ -1917,7 +1949,7 @@ describe("Konto löschen", () => {
     test.each(Object.keys(TABLES))("%s: nichts zu lesen, zu speichern, zu ändern oder zu löschen", async (table) => {
       const { rows } = await db.query<{ name: string; right: string }>("select column_name as name, privilege_type as right from information_schema.column_privileges where table_schema = 'public' and table_name = $1 and grantee = 'authenticated'", [table]);
       const allowed = (right: string) => rows.filter((column) => column.right === right).map(({ name }) => name);
-      expect((await as(PERSON_A, `select * from public.${table}`)).rows).toEqual([]);
+      expect((await as(PERSON_A, `select ${TABLES[table]!.columns ?? "*"} from public.${table}`)).rows).toEqual([]);
       expect((await as(PERSON_A, `delete from public.${table}`)).affectedRows).toBe(0);
       for (const column of allowed("UPDATE")) expect((await as(PERSON_A, `update public.${table} set ${column} = ${column}`)).affectedRows).toBe(0);
       // So wie die App es schickt: nur erlaubte Spalten, ohne Person. Was sie nie selbst anlegt, geht ohnehin nicht.
@@ -1935,6 +1967,7 @@ describe("Konto löschen", () => {
       answer_friend: [`'${id}', true`, false],
       answer_invite: [`'${GROUP}', true, '{steps}'`, false],
       compare_group: [`'${GROUP}'`, null],
+      connect_garmin: [`'${GARMIN_KEY}', 'Europe/Berlin'`, "42501"], // abgelehnt von der Zugriffsregel
       create_challenge: [`'${ALONE}', '${GROUP}', 'race', 'steps', 7, 70000`, "gone"],
       create_group: [`'${ALONE}', 'Neu', '{steps}'`, "no_name"],
       current_person: ["", null],
@@ -1991,8 +2024,8 @@ describe("Konto löschen", () => {
   });
 });
 
-describe.each(Object.entries(TABLES))("%s", (table, { readable, row, change }) => {
-  const read = `select * from public.${table}`;
+describe.each(Object.entries(TABLES))("%s", (table, { readable, columns, row, change }) => {
+  const read = `select ${columns ?? "*"} from public.${table}`;
 
   test(readable ? "eigene Zeilen sind lesbar, fremde nicht" : "auch eigene Zeilen sind nicht lesbar", async () => {
     const own = queryAs(db, "authenticated", signedIn(PERSON_A), read);
