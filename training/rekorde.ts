@@ -9,7 +9,9 @@ export type Best = { exercise: string; top: Top; /** Der beste Wert davor. Beim 
 export type RecordOf = Best & { day: string };
 
 export function topOf(exercise: string, sets: DoneSet[]): Top | null {
-  if (!exerciseOf(exercise)) return null;
+  const known = exerciseOf(exercise);
+  // Aufwärmen, Dehnen und Ausdauer zählen nicht zur Kraft.
+  if (!known || known.group) return null;
   const measure = measureOf(exercise);
   let top: Top | null = null;
   for (const { weight, reps, seconds } of sets) {

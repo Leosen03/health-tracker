@@ -123,13 +123,13 @@ export const getTrainingGoals = cache(() => orNull("Trainingsziele", async (): P
   return row ? { goal: row.goal, steps: row.steps, runs: row.runs, runMinutes: row.run_minutes } : null;
 }));
 
-/** Ein Jahr und etwas Luft. Mehr als 1000 Trainings liest die Datenbank nicht auf einmal. */
+/** Ein Jahr und etwas Luft. Mehr als 1000 Trainings liest die Datenbank nicht auf einmal. Das reicht bei fünf pro Woche fast vier Jahre zurück. */
 const HISTORY = 372;
 /** Der Verlauf jeder Übung. Gerechnet wird hier, damit nicht jeder Satz eines Jahres aufs Handy muss. */
 const getAllProgress = cache(() => orNull("Verlauf der Übungen", async (): Promise<Progress[]> => {
   const supabase = await getAuthClient();
   const { data, error } = await answerInTime(Promise.resolve(
-    supabase.from("workouts").select("started_at, time_zone, sets").order("started_at", { ascending: false }).limit(1000),
+    supabase.from("workouts").select("started_at, time_zone, sets").neq("program", RUN).order("started_at", { ascending: false }).limit(1000),
   ));
   if (error) throw error;
   return progressOf(data.map(({ started_at, time_zone, sets }) => ({ startedAt: new Date(started_at).toISOString(), timeZone: time_zone, sets })));

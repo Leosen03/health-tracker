@@ -66,10 +66,10 @@ function Dumbbell({ weight }: { weight: number }) {
   );
 }
 
-/** Der Gewichtsblock einer Maschine: Je zehn Kilo hebt eine Platte mit. */
+/** Der Gewichtsblock einer Maschine: Je zwanzig Kilo hebt eine Platte mit. */
 function Stack({ weight }: { weight: number }) {
   const id = useId();
-  const lifted = Math.min(Math.max(Math.round(weight / 10), 1), 10);
+  const lifted = Math.min(Math.max(Math.round(weight / 20), 1), 10);
   return (
     <svg viewBox="0 0 220 104">
       <Metal id={id} />

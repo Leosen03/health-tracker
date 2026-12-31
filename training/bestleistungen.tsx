@@ -51,12 +51,12 @@ export function Records({ records, today }: { records: RecordOf[]; today: string
   if (!newest) return null;
   const year = today.slice(0, 4);
   const dateOf = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("de-DE", { day: "numeric", month: "long", ...(day.slice(0, 4) !== year && { year: "numeric" }), timeZone: "UTC" });
-  const recent = cutOff(today, 14);
+  const recent = cutOff(today, 7);
   // Beim ersten Mal ist jeder Satz der beste. „Neu“ ist erst, was einen früheren Wert schlägt.
   const isNew = ({ day, before }: RecordOf) => before !== null && day >= recent;
   const barbell = records.some(({ exercise, top }) => top.weight && exerciseOf(exercise)?.equipment === "barbell");
   return (
-    <Section title="Bestleistungen" footnote={`Bei Gewichten zählt der Satz mit dem höchsten geschätzten Maximum, auch aus älteren Trainings.${barbell ? ` Auf der Langhantel liegen die Scheiben, die du auflegen musst, bei einer Stange von ${BAR} kg.` : ""}`}>
+    <Section title="Bestleistungen" footnote={`Bei Gewichten zählt der Satz mit dem höchsten geschätzten Maximum, auch aus älteren Trainings.${barbell ? ` Die Scheiben auf der Langhantel gelten für eine Stange von ${BAR} kg. Was sich damit nicht genau auflegen lässt, ist abgerundet.` : ""}`}>
       <div className={styles.records}>
         <Link className={styles.hero} href={`${PATH}/uebungen/${newest.exercise}`}>
           <p className={styles.when}><span>{dateOf(newest.day)}</span>{isNew(newest) && <em>Neu</em>}</p>

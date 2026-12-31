@@ -306,6 +306,7 @@ test("Fortschritt: Muskeln je Woche, Bestleistungen und der Moment nach einem Re
     await page.getByLabel("Wiederholungen", { exact: true }).fill("8");
     await button(page, "Pause beenden").click();
     await button(page, "Satz geschafft").click();
+    await button(page, "Training abschließen").click();
   };
   // Besser als zuletzt, aber nicht besser als je zuvor.
   await train("70");
@@ -322,6 +323,45 @@ test("Fortschritt: Muskeln je Woche, Bestleistungen und der Moment nach einem Re
   // Einmal feiern reicht, auch nach dem Neuladen.
   await page.reload();
   await expect(heading(page, "Geschafft!")).toBeVisible();
+});
+
+test("der letzte Satz wird abgefragt, und auch wer dabei die Seite verlässt, verliert nichts", async ({ page, request }) => {
+  const own = await data(request, await signIn(page));
+  const plan = crypto.randomUUID();
+  await own.bench(7, 60, 8);
+  await own.post("training_plans", { id: plan, name: "Kurz", days: JSON.stringify([{ name: "Kurz", items: [{ exercise: "bankdruecken", sets: 1, from: 5, to: 8, rest: 60 }] }]) });
+  await page.goto(`${PATH}/start?plan=${plan}&tag=1`);
+  await button(page, "Los").click();
+  await button(page, "Satz geschafft").click();
+  await expect(heading(page, "Stimmt das so?")).toBeFocused();
+  // Vorausgefüllt wie zuletzt. Geschafft waren heute weniger, also gibt es auch keinen Rekord.
+  const reps = page.getByLabel("Wiederholungen", { exact: true });
+  await expect(reps).toHaveValue("8");
+  await reps.fill("6");
+  await page.reload();
+  await expect(heading(page, "Geschafft!")).toBeVisible();
+  await expect(page.getByText("Training gespeichert.")).toBeVisible();
+  const saved = await own.read("workouts?select=sets&order=started_at.desc");
+  expect(saved).toHaveLength(2);
+  expect(saved[0].sets).toEqual([{ exercise: "bankdruecken", set: 1, reps: 6, weight: 60 }]);
+});
+
+test("Fortschritt: wer über die Säulen zieht, wechselt die Woche", async ({ page, request }) => {
+  const own = await data(request, await signIn(page));
+  await own.bench(14, 60, 8);
+  await page.goto(`${PATH}/fortschritt`);
+  const slider = page.getByRole("slider", { name: "Woche" });
+  const before = await slider.getAttribute("aria-valuetext");
+  // In die Mitte, damit die Leiste unten nichts verdeckt.
+  await slider.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const box = (await slider.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 4, box.y + 20);
+  await page.mouse.down();
+  // Aufsetzen allein wählt noch nichts, sonst verstellt jedes Rollen die Woche.
+  await expect(slider).toHaveAttribute("aria-valuetext", before!);
+  await page.mouse.move(box.x + 4, box.y + 20, { steps: 4 });
+  await page.mouse.up();
+  await expect(slider).toHaveValue("0");
 });
 
 test("bei einer Störung bleiben die fertigen Programme benutzbar", async ({ page, request }) => {

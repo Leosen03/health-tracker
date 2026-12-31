@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type PointerEvent, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Section } from "../ui/bausteine";
 import { Icon } from "../ui/symbole";
 import { Body } from "./figur";
@@ -27,19 +27,22 @@ export function MuscleWeeks({ progress, today, days }: { progress: Progress[]; t
   const weeks = useMemo(() => muscleWeeks(progress, today, days), [progress, today, days]);
   const last = weeks.length - 1;
   // Am Montag wäre die laufende Woche noch leer. Dann steht zuerst die letzte mit Training da.
-  const [chosen, setChosen] = useState(() => Math.max(weeks.findLastIndex(({ sets }) => sets > 0), 0));
+  const [chosen, setChosen] = useState<string>();
   const [picked, setPicked] = useState<Muscle | null>(null);
   const [all, setAll] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const index = Math.min(chosen, last);
+  const found = weeks.findIndex(({ week }) => week === chosen);
+  const index = found >= 0 ? found : Math.max(weeks.findLastIndex(({ sets }) => sets > 0), 0);
+  const drag = useRef<{ from: number; on: boolean }>(null);
   const week = weeks[index]!;
 
   useEffect(() => {
     if (!playing) return;
-    // Der ganze Zeitraum läuft in etwa sieben Sekunden durch.
-    const timer = setTimeout(() => (index >= last ? setPlaying(false) : setChosen(index + 1)), Math.max(7000 / weeks.length, 130));
+    // Höchstens drei Wechsel je Sekunde, sonst flackert die Figur. Bei weniger Bewegung springt sie und braucht mehr Ruhe.
+    const pace = matchMedia("(prefers-reduced-motion: reduce)").matches ? 900 : Math.max(7000 / weeks.length, 340);
+    const timer = setTimeout(() => (index >= last ? setPlaying(false) : setChosen(weeks[index + 1]!.week)), pace);
     return () => clearTimeout(timer);
-  }, [playing, index, last, weeks.length]);
+  }, [playing, index, last, weeks]);
 
   const amount = (one: MuscleWeek, muscle: Muscle | null) => (muscle ? one.muscles[muscle] ?? 0 : one.sets);
   // Alle Wochen haben denselben Maßstab, damit eine schwache Woche auch schwach glüht.
@@ -56,7 +59,7 @@ export function MuscleWeeks({ progress, today, days }: { progress: Progress[]; t
   const when = week.week === now ? "diese Woche" : index === last - 1 && weeks[last]!.week === now ? "letzte Woche" : `Woche ab ${long.format(at(week.week))}`;
   const choose = (next: number) => {
     setPlaying(false);
-    setChosen(Math.min(Math.max(next, 0), last));
+    setChosen(weeks[Math.min(Math.max(next, 0), last)]!.week);
   };
   const slide = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -68,12 +71,17 @@ export function MuscleWeeks({ progress, today, days }: { progress: Progress[]; t
       <section className={styles.weeks} aria-label="Muskeln je Woche">
         <div className={styles.head}>
           <p><span>{picked ? `${muscles[picked]}, ${when}` : when[0]!.toUpperCase() + when.slice(1)}</span><strong>{setsText(amount(week, picked))}</strong></p>
-          <button type="button" aria-label={playing ? "Anhalten" : "Wochen abspielen"} onClick={() => { if (!playing && index >= last) setChosen(0); setPlaying(!playing); }}><Icon name={playing ? "pause" : "play"} /></button>
+          <button type="button" aria-label={playing ? "Anhalten" : "Wochen abspielen"} onClick={() => { if (!playing && index >= last) setChosen(weeks[0]!.week); setPlaying(!playing); }}><Icon name={playing ? "pause" : "play"} /></button>
         </div>
         <div className={styles.body}><Body load={load} onPick={pick} /></div>
         <div className={styles.slider} data-many={weeks.length > 20 || undefined}
-          onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); slide(event); }}
-          onPointerMove={(event) => event.currentTarget.hasPointerCapture(event.pointerId) && slide(event)}>
+          onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { from: event.clientX, on: false }; }}
+          onPointerMove={(event) => {
+            // Erst seitwärts wird gezogen. Wer hier nur die Seite rollt, behält seine Woche.
+            if (drag.current && (drag.current.on ||= Math.abs(event.clientX - drag.current.from) > 6)) slide(event);
+          }}
+          onPointerUp={(event) => { if (drag.current) slide(event); drag.current = null; }}
+          onPointerCancel={() => { drag.current = null; }}>
           <input type="range" aria-label="Woche" min={0} max={last} value={index} onChange={(event) => choose(Number(event.target.value))} aria-valuetext={`${when}: ${setsText(amount(week, picked))}`} />
           <Bars values={weeks.map((one) => amount(one, picked))} chosen={index} />
         </div>

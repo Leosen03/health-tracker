@@ -11,6 +11,7 @@ test("der beste Satz ist der mit dem höchsten geschätzten Maximum, nicht der s
   expect(topOf("bankdruecken", [lift("bankdruecken", 1, 80), lift("bankdruecken", 8, 70)])).toMatchObject({ weight: 70, reps: 8 });
   expect(topOf("bankdruecken", [lift("bankdruecken", 8), lift("bankdruecken", 0, 80)])).toBeNull();
   expect(topOf("liegestuetze", [lift("liegestuetze", 12), lift("liegestuetze", 15)])).toEqual({ value: 15, reps: 15 });
+  expect(topOf("armkreisen", [{ exercise: "armkreisen", set: 1, seconds: 45 }])).toBeNull();
   expect(topOf("gibt-es-nicht", [lift("bankdruecken", 8, 70)])).toBeNull();
 });
 
