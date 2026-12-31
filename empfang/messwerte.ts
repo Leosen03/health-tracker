@@ -61,16 +61,19 @@ function toNumber(written: string, unit: string) {
 
 export type HourValue = { hour: number; samples: number; total: number; minimum: number; maximum: number };
 
+/** Eine einzelne Messung in der festen Einheit, Zeiten in Millisekunden. */
+export type Reading = { start: number; end: number; hour: number; value: number; watch: boolean };
+
 /**
  * Rechnet die Messungen eines Tages je Stunde zusammen. Maßgeblich ist, wann eine Messung am Ort begann.
- * Bei unbekannten Einheiten oder unlesbaren Zahlen fehlt etwas. Dann darf das Ergebnis keinen gespeicherten Tag ersetzen.
+ * `readings` sind die Messungen selbst, für den Puls im Training. Bei unbekannten Einheiten oder unlesbaren Zahlen fehlt etwas. Dann darf das Ergebnis keinen gespeicherten Tag ersetzen.
  */
-export function hoursOf({ unit, sum, min, max }: HealthMetric, { day, timeZone, samples }: Samples): { hours: HourValue[]; unknownUnits: string[]; unreadable: number } {
+export function hoursOf({ unit, sum, min, max }: HealthMetric, { day, timeZone, samples }: Samples): { hours: HourValue[]; readings: Reading[]; unknownUnits: string[]; unreadable: number } {
   const clock = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
   const unknown = new Set<string>();
   const seen = new Set<string>();
   let unreadable = 0;
-  const usable = samples.flatMap((sample) => {
+  const usable = samples.flatMap((sample): Reading[] => {
     const [start, end] = [Date.parse(sample.start), Date.parse(sample.end)];
     const [date, hour] = clock.format(start).split(" ");
     const key = `${start} ${end} ${sample.value} ${sample.source}`;
@@ -92,5 +95,5 @@ export function hoursOf({ unit, sum, min, max }: HealthMetric, { day, timeZone, 
       ? { hour, samples: before.samples + 1, total: before.total + value, minimum: Math.min(before.minimum, value), maximum: Math.max(before.maximum, value) }
       : { hour, samples: 1, total: value, minimum: value, maximum: value });
   }
-  return { hours: [...hours.values()].sort((a, b) => a.hour - b.hour), unknownUnits: [...unknown], unreadable };
+  return { hours: [...hours.values()].sort((a, b) => a.hour - b.hour), readings: usable, unknownUnits: [...unknown], unreadable };
 }

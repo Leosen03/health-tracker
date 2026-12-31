@@ -33,5 +33,13 @@ export async function saveRoutes(supabase: Awaited<ReturnType<typeof getAuthClie
   // Bricht es genau hier ab, findet der nächste Versuch die Läufe wieder und ergänzt die Strecken.
   const missing = plans.filter(({ id }) => !drawn.has(id));
   if (missing.length) check(await answerInTime(Promise.resolve(supabase.from("workout_routes").insert(missing.map(({ id, route: { climb, points } }) => ({ workout_id: id, climb, points }))))));
+
+  // Auch bei Läufen, deren Strecke schon da war: Früher hat der Import den Puls nicht gelesen.
+  const beating = plans.filter(({ route }) => route.pulse);
+  if (beating.length) {
+    const have = new Set((check(await answerInTime(Promise.resolve(supabase.from("workout_pulse").select("workout_id").in("workout_id", beating.map(({ id }) => id))))) ?? []).map(({ workout_id }) => workout_id));
+    const fresh = beating.filter(({ id }) => !have.has(id));
+    if (fresh.length) check(await answerInTime(Promise.resolve(supabase.from("workout_pulse").insert(fresh.map(({ id, route }) => ({ workout_id: id, ...route.pulse! }))))));
+  }
   return routes.length - missing.length;
 }

@@ -151,7 +151,7 @@ export function tableFetch(db: PGlite, secretKey: string, users: object[]): type
   };
 }
 
-/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen, welche Tage da sind, wann Schlafphasen begonnen haben und wonach schon gefragt wurde. */
+/** Nimmt Aufrufe des Servers wie Supabase entgegen: POST /rest/v1/rpc/<Funktion>, Tageswerte mit Überschreiben, die letzten Übertragungen, welche Tage da sind, wann Schlafphasen und Trainings begonnen haben und wonach schon gefragt wurde. */
 export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
   return async (input, init) => {
     const { pathname, searchParams } = new URL(String(input));
@@ -162,7 +162,8 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
     const phases = pathname === "/rest/v1/sleep_segments" && reads;
     const nights = pathname === "/rest/v1/sleep_segments" && init?.method === "POST";
     const asked = pathname === "/rest/v1/health_requests" && reads;
-    if (!counts && !asked && !saved && !phases && !nights && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
+    const trainings = pathname === "/rest/v1/workouts" && reads;
+    if (!trainings && !counts && !asked && !saved && !phases && !nights && ((!name && pathname !== "/rest/v1/daily_metrics") || init?.method !== "POST")) return new Response(null, { status: 404 });
     const headers = new Headers(init?.headers);
     // Die neuen Schlüssel (sb_secret_…) gehören laut Supabase nur in „apikey“.
     if (headers.get("apikey") !== secretKey || headers.has("authorization")) return new Response(null, { status: 401 });
@@ -172,6 +173,14 @@ export function supabaseFetch(db: PGlite, secretKey: string): typeof fetch {
       return db.transaction(async (tx) => {
         await tx.exec("set local role service_role");
         const { rows } = await tx.query("select id from public.sync_runs where person_id = $1 and received_at >= $2 limit $3", [value("person_id", "eq"), value("received_at", "gte"), searchParams.get("limit")]);
+        return Response.json(rows);
+      });
+    }
+    if (trainings) {
+      const [from, to] = searchParams.getAll("started_at").map((text) => text.replace(/^[gl]te\./, ""));
+      return db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        const { rows } = await tx.query("select id, started_at, seconds from public.workouts where person_id = $1 and started_at between $2 and $3 order by started_at desc limit $4", [searchParams.get("person_id")!.replace("eq.", ""), from, to, searchParams.get("limit")]);
         return Response.json(rows);
       });
     }

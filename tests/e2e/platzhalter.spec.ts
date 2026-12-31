@@ -77,9 +77,15 @@ test("auch bei Tabs ohne eigene Werte bleibt eine Störung beim Vorladen nicht h
     expect(preloaded, path).toBe(true);
     await page.unrouteAll();
     await setBroken(request, email, false);
+    // Erst weiter, wenn die Antwort da ist. Bricht der nächste Aufruf sie ab, lädt Next.js in WebKit ersatzweise die ganze Seite und kommt ihm dazwischen.
+    const answered = page.waitForEvent("requestfinished", (request) => {
+      const headers = request.headers();
+      return new URL(request.url()).pathname === path && !!headers.rsc && !headers["next-router-prefetch"];
+    });
     await page.locator(`nav a[href="${path}"]:visible`).click();
     await expect(page).toHaveURL(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    await answered;
   }
 });
 

@@ -98,6 +98,11 @@
   background: rgba(255, 255, 255, 0.24);
 }
 
+.slider[data-free] {
+  display: block;
+  height: auto;
+}
+
 .slider[data-many] {
   gap: 2px;
 }

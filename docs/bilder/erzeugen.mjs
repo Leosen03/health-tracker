@@ -35,7 +35,7 @@ const svg = (h, title, t, body, style = "") =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>${title}</title>${style}<rect width="${W}" height="${h}" rx="40" fill="${t.card}"/>${body}</svg>\n`;
 
 const check = (x, y, color, scale = 1) => `<path transform="translate(${x} ${y}) scale(${scale})" d="M-8 0.500L-2.500 6L8 -5.500" fill="none" stroke="${color}" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>`;
-const contents = ["Weg von der Uhr in die App", "Konto, Heute, Sicherung", "Trends und alte Health-Daten", "Alles, was die Uhr nicht misst", "Pläne, Sätze, Bestwerte", "Barcode, Makros, Rezepte", "Teilen und Challenges", "Fragen zu eigenen Daten", "Zurückgestellt", "Jahresrückblick und Widgets"];
+const contents = ["Weg von der Uhr in die App", "Konto, Heute, Sicherung", "Trends und alte Health-Daten", "Alles, was die Uhr nicht misst", "Pläne, Puls, Laufstrecken", "Barcode, Makros, Rezepte", "Teilen und Challenges", "Fragen zu eigenen Daten", "Zurückgestellt", "Jahresrückblick und Widgets"];
 
 /** Drei Blöcke: ganz abgenommene Stufen, angefangene Stufen und der Rest. */
 function roadmap(t) {

@@ -2,7 +2,9 @@
 
 /** Meter nach Osten und Norden ab dem Start, dazu gelaufene Meter und Sekunden ohne Pausen. */
 export type RoutePoint = [east: number, north: number, meters: number, seconds: number];
-export type Route = { startedAt: string; timeZone: string; seconds: number; meters: number; /** Höhenmeter bergauf. `null` heißt: keine Höhe in der Datei. */ climb: number | null; points: RoutePoint[] };
+import type { Pulse } from "../training/puls";
+
+export type Route = { startedAt: string; timeZone: string; seconds: number; meters: number; /** Höhenmeter bergauf. `null` heißt: keine Höhe in der Datei. */ climb: number | null; points: RoutePoint[]; /** Nur, wenn die Uhr ihn durchgehend gemessen hat. */ pulse?: Pulse };
 export type Pause = [from: number, to: number];
 
 /** So viele Punkte reichen für eine glatte Linie auf dem Handy. */
@@ -36,7 +38,7 @@ const away = (from: Fix, to: Fix) => [radians(((to.lon - from.lon + 540) % 360) 
 const tooFast = (from: Fix, to: Fix) => Math.hypot(...away(from, to)) / ((to.time - from.time) / 1000) > FASTEST;
 
 /** Alle Dateien eines Laufs als eine Strecke. `null`, wenn nichts Brauchbares darin steht. */
-export function routeOf(gpx: string[], pauses: Pause[] = [], timeZone = "Europe/Berlin"): Route | null {
+export function routeOf(gpx: string[], pauses: Pause[] = [], timeZone = "Europe/Berlin"): (Route & { /** Mit allen Pausen, in Millisekunden. */ endedAt: number }) | null {
   const fixes = gpx.flatMap((text) => [...fixesOf(text)]).sort((a, b) => a.time - b.time).filter(({ time }, index, all) => time !== all[index - 1]?.time);
   // Der erste Punkt liegt oft daneben, bevor das Signal steht. Alles hinge an ihm, deshalb muss er zum nächsten passen.
   while (fixes.length > 1 && tooFast(fixes[0]!, fixes[1]!)) fixes.shift();
@@ -69,7 +71,7 @@ export function routeOf(gpx: string[], pauses: Pause[] = [], timeZone = "Europe/
     }
   }
   if (!first || all.length < LEAST_POINTS || meters < LEAST_METERS) return null;
-  return { startedAt: new Date(first.time).toISOString(), timeZone, seconds: Math.round(all.at(-1)![3]), meters: Math.round(meters), climb: low === Infinity ? null : Math.round(climb), points: thin(all, meters) };
+  return { endedAt: last!.time, startedAt: new Date(first.time).toISOString(), timeZone, seconds: Math.round(all.at(-1)![3]), meters: Math.round(meters), climb: low === Infinity ? null : Math.round(climb), points: thin(all, meters) };
 }
 
 type Span = Pick<Route, "startedAt" | "seconds">;
@@ -82,8 +84,8 @@ export function isAtOnce(a: Span, b: Span) {
 /** Haben Uhr und eine andere App denselben Lauf aufgezeichnet, zählt die Uhr, sonst die längere Strecke. */
 export function withoutDoubles(routes: (Route & { watch: boolean })[]): Route[] {
   const kept: Route[] = [];
-  for (const { startedAt, timeZone, seconds, meters, climb, points } of routes.toSorted((a, b) => Number(b.watch) - Number(a.watch) || b.meters - a.meters)) {
-    if (!kept.some((one) => isAtOnce(one, { startedAt, seconds }))) kept.push({ startedAt, timeZone, seconds, meters, climb, points });
+  for (const { startedAt, timeZone, seconds, meters, climb, points, pulse } of routes.toSorted((a, b) => Number(b.watch) - Number(a.watch) || b.meters - a.meters)) {
+    if (!kept.some((one) => isAtOnce(one, { startedAt, seconds }))) kept.push({ startedAt, timeZone, seconds, meters, climb, points, ...(pulse && { pulse }) });
   }
   return kept.sort((a, b) => a.startedAt.localeCompare(b.startedAt));
 }

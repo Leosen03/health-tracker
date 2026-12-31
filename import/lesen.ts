@@ -1,4 +1,5 @@
 /** Liest einen Export aus Apple Health Stück für Stück. Läuft nur im Browser, die Datei verlässt das Gerät nicht. */
+import { BEATS, pulseOf } from "../training/puls";
 import { type Found, attribute, collect, isWatchName, toTime } from "./rechnen";
 import { type Pause, type Route, routeOf, withoutDoubles } from "./strecken";
 
@@ -20,9 +21,9 @@ export async function readExport(file: Blob, onProgress: (share: number) => void
   try {
     const zipped = (await view(file, 0, 4)).getUint32(0) === 0x504b0304;
     const source: Source = zipped ? await unzip(file) : { packed: file };
-    const { runs, ...found } = await readRecords(source, onProgress);
+    const { runs, beats, ...found } = await readRecords(source, onProgress);
     if (!found.values.length) throw new ImportError("In der Datei stehen keine Werte, die die App kennt.");
-    return { ...found, ...(await readRoutes(file, source.routes, runs)) };
+    return { ...found, ...(await readRoutes(file, source.routes, runs, beats)) };
   } catch (error) {
     if (error instanceof ImportError) throw error;
     throw new ImportError((error as Error).name === "NotReadableError" ? "Der Browser kann die Datei nicht öffnen. Lade sie zuerst ganz auf dieses Gerät." : DAMAGED);
@@ -35,9 +36,11 @@ type Source = { packed: Blob; unpack?: boolean; size?: number; /** GPS-Dateien i
 export type Routes = { routes: Route[]; lost: number };
 /** Ein Lauf aus dem Export mit den Namen seiner GPS-Dateien. Nach einer Unterbrechung sind es mehrere. */
 type Run = { files: string[]; pauses: Pause[]; timeZone?: string; watch: boolean };
+/** Alle Messungen des Pulses, nach Stunde sortiert abgelegt: Beginn und Wert abwechselnd. So sucht ein Lauf nicht in allen Jahren. */
+type Beats = Map<number, number[]>;
 const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
-async function readRecords({ packed, unpack, size }: Source, onProgress: (share: number) => void) {
+async function readRecords({ packed, unpack, size, routes }: Source, onProgress: (share: number) => void) {
   let read = 0;
   const counted = packed.stream().pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
     transform(chunk, controller) {
@@ -54,6 +57,8 @@ async function readRecords({ packed, unpack, size }: Source, onProgress: (share:
   // GPS-Dateien gibt es auch zu Spaziergängen und Radfahrten. Gebraucht werden nur Läufe.
   const runs: Run[] = [];
   let run: Run | undefined;
+  // Der Puls steht im Export vor den Läufen. Deshalb bleiben bis zum Ende alle Messungen im Speicher, als nackte Zahlen.
+  const beats: Beats = new Map();
   let [text, length, started, ended, exported] = ["", 0, false, false, ""];
   try {
     for (let part = await reader.read(); !part.done; part = await reader.read()) {
@@ -63,7 +68,16 @@ async function readRecords({ packed, unpack, size }: Source, onProgress: (share:
       for (const match of text.matchAll(element)) {
         const [all, name, attributes] = match;
         end = match.index + all.length;
-        if (name === "Record") tally.add(attributes!);
+        if (name === "Record") {
+          tally.add(attributes!);
+          if (routes?.size && attributes!.includes('"HKQuantityTypeIdentifierHeartRate"')) {
+            const start = toTime(attribute(attributes!, "startDate"));
+            const hour = beats.get(hourOf(start));
+            const value = Number(attribute(attributes!, "value"));
+            if (hour) hour.push(start, value);
+            else beats.set(hourOf(start), [start, value]);
+          }
+        }
         else if (name === "ExportDate") exported = attributes!;
         else if (name === "HealthData") started = true;
         else if (name === "Workout") run = attributes!.includes('"HKWorkoutActivityTypeRunning"') && !attributes!.endsWith("/") ? { files: [], pauses: [], watch: isWatchName(attribute(attributes!, "device")) } : undefined;
@@ -93,11 +107,11 @@ async function readRecords({ packed, unpack, size }: Source, onProgress: (share:
   if (size !== undefined && length % 2 ** 32 !== size % 2 ** 32) throw new ImportError(DAMAGED);
   if (!ended) throw new ImportError(INCOMPLETE);
   onProgress(1);
-  return { ...tally.finish(exported), runs };
+  return { ...tally.finish(exported), runs, beats };
 }
 
 /** Eine beschädigte Strecke hält die Messwerte nicht auf, sie wird nur gezählt. */
-async function readRoutes(file: Blob, entries: Source["routes"], runs: Run[]): Promise<Routes> {
+async function readRoutes(file: Blob, entries: Source["routes"], runs: Run[], beats: Beats): Promise<Routes> {
   const found: (Route & { watch: boolean })[] = [];
   let lost = 0;
   for (const { files, pauses, timeZone, watch } of runs) {
@@ -105,13 +119,26 @@ async function readRoutes(file: Blob, entries: Source["routes"], runs: Run[]): P
       const texts = [];
       for (const name of new Set(files)) texts.push(await textOf(file, entries?.get(name)));
       const route = routeOf(texts, pauses, timeZone);
-      if (route) found.push({ ...route, watch });
+      if (route) found.push({ ...route, watch, pulse: pulseIn(beats, Date.parse(route.startedAt), route.endedAt) });
       else lost += 1;
     } catch {
       lost += 1;
     }
   }
   return { routes: withoutDoubles(found), lost };
+}
+
+const hourOf = (time: number) => Math.floor(time / 3_600_000);
+function pulseIn(beats: Beats, from: number, to: number) {
+  const inside = [];
+  for (let hour = hourOf(from); hour <= hourOf(to); hour++) {
+    const list = beats.get(hour) ?? [];
+    for (let index = 0; index < list.length; index += 2) {
+      const [start, value] = [list[index]!, list[index + 1]!];
+      if (start >= from && start <= to && value >= BEATS.least && value <= BEATS.most) inside.push({ start, value });
+    }
+  }
+  return pulseOf(inside, from, Math.ceil((to - from) / 1000), true) ?? undefined;
 }
 
 async function textOf(file: Blob, entry: Entry | undefined) {

@@ -10,8 +10,8 @@ export const NIGHT_PACKET = 4_500;
 export type Packet = { values: ImportValue[] } | { segments: SleepSegment[] } | { routes: Route[] };
 export const sizeOf = (packet: Packet) => ("values" in packet ? packet.values : "segments" in packet ? packet.segments : packet.routes).length;
 
-/** Läufe je Anfrage. Ein Lauf hat höchstens etwa 7 KB, das Paket bleibt damit unter der Grenze der Anfrage. */
-export const ROUTE_PACKET = 100;
+/** Läufe je Anfrage. Ein Lauf hat mit Puls höchstens etwa 10 KB, das Paket bleibt damit unter der Grenze der Anfrage. */
+export const ROUTE_PACKET = 80;
 
 /** Erst die Tageswerte, dann die Phasen, zuletzt die Läufe. Eine Nacht steht immer ganz in einem Paket, sonst bliebe nach einem Abbruch eine halbe zurück. */
 export function packetsOf({ values, nights, routes }: Pick<Found, "values" | "nights"> & { routes: Route[] }): Packet[] {

@@ -111,15 +111,15 @@ export function lastSets(workouts: Workout[], exercise: string): DoneSet[]; // d
 
 - [x] Startet die Aktion „Training starten“ vom iPhone aus das Training auf der Watch? Ja, von Justin am 26.12.2026 getestet
 - [x] Gibt es eine Automation für das Ende eines Trainings, die ohne Nachfrage läuft? Ja, „Ist beendet“. **Start und Automation bleiben getrennte Kurzbefehle:** Hängt die Startaktion an der Automation, startet nach jedem Ende sofort ein neues Training
-- [ ] Wie lange nach dem Ende stehen Puls und Kalorien vollständig in Health auf dem iPhone?
+- [x] Wie lange nach dem Ende stehen Puls und Kalorien vollständig in Health auf dem iPhone? Spielt keine Rolle mehr: „Health senden 5“ holt jeden Tag am nächsten Morgen und nach dem Mittag noch einmal
 
 **Danach:**
 
-- [ ] Vorschlag für den Puls: Spalte `pulse jsonb` in `workouts`, höchstens ein Wert je fünf Sekunden, nur der Server schreibt sie. Zugeordnet wird über die Zeit
-- [ ] Tests: Puls kommt vor dem Training an, danach, doppelt, mit Lücken, ohne passendes Training, vom anderen Konto
-- [ ] Ohne Watch oder ohne Kurzbefehl läuft das Training wie bisher, mit geschätzten Kalorien
+- [x] Eigene Tabelle `workout_pulse` statt einer Spalte, damit Listen und Summen die Kurve nicht mitladen. Höchstens 300 Punkte je Training, zugeordnet über die Zeit. Der Server schreibt sie aus den Tageswerten, die ohnehin ankommen. Ein eigener Kurzbefehl entfällt. Der Import legt sie für Läufe mit an
+- [x] Tests: Puls kommt vor dem Training an, danach, doppelt, mit Lücken, ohne passendes Training, vom anderen Konto
+- [x] Ohne Watch oder ohne Kurzbefehl läuft das Training wie bisher, mit geschätzten Kalorien
 
-**Grenze:** Der Puls erscheint nach dem Training in der App, währenddessen auf der Watch. Live in der App ginge nur mit einer eigenen iPhone- oder Uhren-App oder über den Server eines fremden Anbieters. Beides schließt `SPEC.md` bisher aus oder müsste neu besprochen werden.
+**Grenzen:** Eine Kurve gibt es nur, wenn auf der Watch ein Training läuft, sonst misst sie zu selten. Kommt das Training erst nach dem Mittag des nächsten Tages in der App an, oder geht es über Mitternacht, fehlt der Puls. Dasselbe gilt für Läufe, die deutlich später eingetragen werden, denn dann passt die Zeit nicht. Überschneiden sich zwei Trainings, zählen die Kalorien der gemeinsamen Zeit bei beiden. Der Puls erscheint nach dem Training in der App, währenddessen auf der Watch. Live in der App ginge nur mit einer eigenen iPhone- oder Uhren-App oder über den Server eines fremden Anbieters. Beides schließt `SPEC.md` bisher aus oder müsste neu besprochen werden.
 
 ## Aufgabe 6: Abschluss (Justin)
 

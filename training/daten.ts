@@ -16,6 +16,7 @@ import type { Body } from "./kalorien";
 import { lineOf } from "./linie";
 import { type Plan, type PlanDay, NAME, parseItem } from "./plaene";
 import { type PlanItem, RUN } from "./programme";
+import type { Pulse } from "./puls";
 import { type RecordOf, recordsOf } from "./rekorde";
 import type { Drawn } from "./strecke";
 import { type Kind, type Stored, rangeOf, totalsOf } from "./summen";
@@ -98,6 +99,21 @@ export async function getRoute(id: string): Promise<{ climb: number | null; poin
     return data as { climb: number | null; points: RoutePoint[] }[];
   });
   return found?.[0];
+}
+
+/** Puls eines Trainings, dazu der höchste der 90 Tage bis dahin. `undefined` heißt: gerade nicht zu laden. */
+export async function getPulse({ id, startedAt }: Workout): Promise<{ pulse?: Pulse & { kcal: number | null }; /** 0, wenn in der Zeit nichts gemessen wurde. */ top: number } | undefined> {
+  return (await orNull("Puls", async () => {
+    const supabase = await getAuthClient();
+    const day = (ago: number) => new Date(Date.parse(startedAt) - ago * 86_400_000).toISOString().slice(0, 10);
+    const [pulse, top] = await Promise.all([
+      answerInTime(Promise.resolve(supabase.from("workout_pulse").select("highest, points, kcal").eq("workout_id", id))),
+      answerInTime(Promise.resolve(supabase.from("health_values").select("maximum").eq("metric", "heart_rate").eq("hour", 24).gte("day", day(90)).lte("day", day(-1)).order("maximum", { ascending: false }).limit(1))),
+    ]);
+    if (pulse.error) throw pulse.error;
+    if (top.error) throw top.error;
+    return { pulse: pulse.data[0] as (Pulse & { kcal: number | null }) | undefined, top: Math.round(top.data[0]?.maximum ?? 0) };
+  })) ?? undefined;
 }
 
 /** Ein einzelnes Training, egal wie alt. Eine leere Liste heißt: Das gibt es nicht, oder es gehört jemand anderem. */

@@ -1,0 +1,178 @@
+/* Der Puls als leuchtende Kurve auf derselben dunklen Bühne wie die Laufstrecken, in hell und dunkel gleich. */
+.stage {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 30px;
+  background: radial-gradient(90% 70% at 60% 45%, #35182f 0%, transparent 100%), linear-gradient(#0f0c18, #15111f);
+  background-color: #15111f;
+  color: #ffffff;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 1.1875rem;
+}
+
+.head span,
+.axis {
+  color: #cfc8dd;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage .value {
+  padding: 2px 0 10px;
+  color: #cfc8dd;
+  font-size: 1.0625rem;
+}
+
+.value strong {
+  color: #ffffff;
+  font-size: 3rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+/* Rechts stehen die Zahlen der Skala, außerhalb der Fläche zum Ziehen. */
+.plot {
+  padding-right: 11%;
+}
+
+.curve {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.curve line {
+  stroke: rgba(255, 255, 255, 0.12);
+}
+
+.curve text {
+  fill: #cfc8dd;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  stroke-width: 3;
+}
+
+.glow {
+  stroke-width: 9;
+  opacity: 0.4;
+  filter: blur(6px);
+}
+
+.curve .now {
+  stroke: rgba(255, 255, 255, 0.55);
+}
+
+.curve circle {
+  fill: #ffffff;
+  stroke: #15111f;
+  stroke-width: 2;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0 14px;
+}
+
+.stage dl {
+  justify-content: space-between;
+}
+
+.stage dl dt {
+  color: #cfc8dd;
+}
+
+.stage + .foot {
+  padding: 8px 4px 0;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.zones {
+  margin-top: 24px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.zones h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.zones ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zones li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 7px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.zones li > span {
+  min-width: 4.75rem;
+}
+
+.zones li > span:last-child {
+  min-width: 3.75rem;
+  text-align: right;
+}
+
+.zones small {
+  display: block;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.zones i {
+  flex: 1 1 100px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--fill);
+}
+
+.zones b {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: #5aa8ff;
+}
+
+.zones [data-zone="high"] b {
+  background: #ff4d6d;
+}
+
+.zones [data-zone="middle"] b {
+  background: #c66bff;
+}
+
+.zones p {
+  padding-top: 8px;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
