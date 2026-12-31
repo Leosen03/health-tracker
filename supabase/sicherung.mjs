@@ -41,11 +41,11 @@ export const TABLES = [
   { name: "profiles", order: "person_id", alone: true },
 ];
 /**
- * Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet.
+ * Schlüssel erzeugt nach einem Verlust jeder neu, jedes Gerät für Mitteilungen wird neu eingeschaltet, und mit Garmin verbindet sich jeder neu.
  * Auch Freundschaften schließt und Gruppen gründet jeder neu, sonst machte das Zurückspielen ein Entfernen oder einen Austritt rückgängig. Challenges und geteilte Kopien gehören zu ihrer Gruppe.
  * Einladungscodes erstellt ebenfalls jeder neu, sonst gälte ein inzwischen benutzter oder zurückgezogener danach wieder.
  */
-export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members", "challenges", "challenge_people", "shared_items", "invite_codes"];
+export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members", "challenges", "challenge_people", "shared_items", "invite_codes", "garmin_connections"];
 
 /**
  * Nach so vielen Tagen löscht die nächste gelungene Sicherung eine alte. Gelöschte Konten sollen nach spätestens 30 Tagen auch hier weg sein,

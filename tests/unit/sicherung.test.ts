@@ -28,7 +28,7 @@ afterAll(() => Promise.all([source.close(), target.close()]));
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), "sicherung-"));
-  for (const db of [source, target]) await db.exec("truncate shared_items, challenge_people, challenges, group_members, groups, friendships, profiles, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workout_routes, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, reminders, push_devices, health_values, health_requests, consents, invite_codes");
+  for (const db of [source, target]) await db.exec("truncate shared_items, challenge_people, challenges, group_members, groups, friendships, profiles, daily_metrics, sleep_segments, sync_runs, ingest_keys, entries, entry_fields, weight_profile, weight_entries, weight_photos, settings, habits, habit_checks, foods, food_log, workout_routes, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, reminders, push_devices, health_values, health_requests, consents, invite_codes, garmin_connections");
   // Mehr Zeilen, als Supabase auf einmal liefert.
   await source.query("insert into daily_metrics (person_id, day, metric, source, value, time_zone) select $1, date '2020-01-01' + n, 'weight', 'manual', 70.1 + n / 7.0, 'Europe/Berlin' from generate_series(0, 1200) n", [PERSON_A]);
   await source.query("insert into sleep_segments (person_id, start_at, end_at, phase, source, time_zone) values ($1, '2026-03-28T23:30:00.123456Z', '2026-03-29T01:30:00Z', 'deep', 'apple', 'Europe/Berlin')", [PERSON_B]);
@@ -81,8 +81,8 @@ test("jede Tabelle ist gesichert oder bewusst ausgenommen", async () => {
 
 test("der Befehl zum Leeren von health-test in der Anleitung nennt jede Tabelle, sonst bricht er ab", async () => {
   const [command] = readFileSync(new URL("../../docs/sicherung.md", import.meta.url), "utf8").match(/truncate [^;]+;/)!;
-  // Schlüssel gehören zu den Geräten von health-test und dürfen bleiben.
-  const kept = ["ingest_keys", "read_keys"];
+  // Schlüssel gehören zu den Geräten von health-test und dürfen bleiben, auch der für Garmin.
+  const kept = ["ingest_keys", "read_keys", "garmin_connections"];
   expect(command.match(/(?<=public\.)\w+/g)!.sort()).toEqual([...TABLES.map(({ name }) => name), ...NOT_INCLUDED].filter((name) => !kept.includes(name)).sort());
   await target.exec(command);
 });
@@ -367,4 +367,13 @@ test("Geräte für Mitteilungen bleiben draußen, jedes wird neu eingeschaltet",
   const { file } = await backUp(SOURCE, folder);
   await restore(TARGET, file);
   expect((await target.query("select 1 from push_devices")).rows).toEqual([]);
+});
+
+test("die Verbindung mit Garmin bleibt draußen: In der Datei steht kein Schlüssel, danach verbindet man neu", async () => {
+  const key = Buffer.from("erfundener verschlüsselter Schlüssel").toString("base64");
+  await source.query("insert into garmin_connections (person_id, encrypted_key, time_zone) values ($1, $2, 'Europe/Berlin')", [PERSON_B, key]);
+  const { file } = await backUp(SOURCE, folder);
+  expect(JSON.stringify(decrypt(readFileSync(file), SOURCE.password))).not.toContain(key);
+  await restore(TARGET, file);
+  expect((await target.query("select 1 from garmin_connections")).rows).toEqual([]);
 });
