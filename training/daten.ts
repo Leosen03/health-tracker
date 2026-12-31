@@ -3,16 +3,21 @@ import { cache } from "react";
 import { type Period, localDay } from "../diagramme/zeitraum";
 import { getGoals } from "../ernaehrung/protokoll-daten";
 import { type DayValue, shiftDay } from "../heute/rechnen";
-import { getValues } from "../heute/werte";
+import { getValues, getValuesSince } from "../heute/werte";
+import type { RoutePoint } from "../import/strecken";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
 import { isId } from "../tagebuch/eintrag";
 import { type Own, readOwn } from "./eigene";
 import type { Workout } from "./eingabe";
-import { type Progress, progressOf } from "./fortschritt";
+import { type LoadWeek, firstDay, firstValue, loadWeeks } from "./belastung";
+import { type Progress, cutOff, progressOf, shift, since } from "./fortschritt";
 import type { Body } from "./kalorien";
+import { lineOf } from "./linie";
 import { type Plan, type PlanDay, NAME, parseItem } from "./plaene";
 import { type PlanItem, RUN } from "./programme";
+import { type RecordOf, recordsOf } from "./rekorde";
+import type { Drawn } from "./strecke";
 import { type Kind, type Stored, rangeOf, totalsOf } from "./summen";
 import type { TrainingGoals } from "./tagesziele";
 
@@ -47,11 +52,12 @@ type Row = Omit<Workout, "startedAt" | "timeZone" | "distance"> & { started_at: 
 const toWorkout = ({ id, started_at, time_zone, seconds, name, program, goal, kcal, sets, distance_m }: Row): Workout =>
   ({ id, startedAt: new Date(started_at).toISOString(), timeZone: time_zone, seconds, name, program, goal, kcal, sets, ...(distance_m !== null && { distance: distance_m }) });
 const COLUMNS = "id, started_at, time_zone, seconds, name, program, goal, kcal, sets, distance_m";
-/** Die letzten 50 Trainings, das neueste zuerst, auf Wunsch nur Läufe oder nur der Rest. Bei einer Störung `null`: Trainieren geht auch dann. Je Aufruf der Seite nur einmal. */
-export const getWorkouts = cache(async (kind?: Kind): Promise<Workout[] | null> => {
+/** Die letzten 50 Trainings, das neueste zuerst, auf Wunsch nur Läufe oder nur der Rest und nur ältere als `before`. Bei einer Störung `null`: Trainieren geht auch dann. Je Aufruf der Seite nur einmal. */
+export const getWorkouts = cache(async (kind?: Kind, before?: string): Promise<Workout[] | null> => {
   try {
     const supabase = await getAuthClient();
-    const query = supabase.from("workouts").select(COLUMNS);
+    const every = supabase.from("workouts").select(COLUMNS);
+    const query = before ? every.lte("started_at", new Date(Date.parse(before) - 1).toISOString()) : every;
     const { data, error } = await answerInTime(Promise.resolve(
       (kind === "runs" ? query.eq("program", RUN) : kind === "workouts" ? query.neq("program", RUN) : query).order("started_at", { ascending: false }).limit(50),
     ));
@@ -62,6 +68,37 @@ export const getWorkouts = cache(async (kind?: Kind): Promise<Workout[] | null> 
     return null;
   }
 });
+
+/** So viele Strecken zeigt die Übersicht: eine groß, der Rest darunter. */
+const SHOWN = 5;
+/** Die neuesten Strecken, schon als Linie. Aufs Handy gehen so keine einzelnen Punkte. Bei einer Störung fehlen nur sie. */
+export const getRoutes = async (runs: Workout[] | null): Promise<Drawn[]> => (runs?.length && await orNull("Laufstrecken", async (): Promise<Drawn[]> => {
+  const supabase = await getAuthClient();
+  const have = await answerInTime(Promise.resolve(supabase.from("workout_routes").select("workout_id").in("workout_id", runs.map(({ id }) => id))));
+  if (have.error) throw have.error;
+  const known = new Set(have.data.map(({ workout_id }) => workout_id));
+  const newest = runs.filter(({ id }) => known.has(id)).slice(0, SHOWN);
+  if (!newest.length) return [];
+  const { data, error } = await answerInTime(Promise.resolve(supabase.from("workout_routes").select("workout_id, points").in("workout_id", newest.map(({ id }) => id))));
+  if (error) throw error;
+  return newest.flatMap(({ id, startedAt, timeZone }, index) => {
+    const points = data.find(({ workout_id }) => workout_id === id)?.points as RoutePoint[] | undefined;
+    if (!points) return [];
+    const [, , meters, seconds] = points.at(-1)!;
+    return [{ id, startedAt, timeZone, meters, seconds, line: index ? lineOf(points, 165, 128, 22) : lineOf(points, 313, 200, 20) }];
+  });
+})) || [];
+
+/** Die Strecke eines Laufs. `undefined` heißt: Er hat keine, oder sie lässt sich gerade nicht laden. */
+export async function getRoute(id: string): Promise<{ climb: number | null; points: RoutePoint[] } | undefined> {
+  const found = await orNull("Laufstrecke", async () => {
+    const supabase = await getAuthClient();
+    const { data, error } = await answerInTime(Promise.resolve(supabase.from("workout_routes").select("climb, points").eq("workout_id", id)));
+    if (error) throw error;
+    return data as { climb: number | null; points: RoutePoint[] }[];
+  });
+  return found?.[0];
+}
 
 /** Ein einzelnes Training, egal wie alt. Eine leere Liste heißt: Das gibt es nicht, oder es gehört jemand anderem. */
 export const getWorkout = (id: string) => orNull("Training", async (): Promise<Workout[]> => {
@@ -122,17 +159,38 @@ export const getTrainingGoals = cache(() => orNull("Trainingsziele", async (): P
   return row ? { goal: row.goal, steps: row.steps, runs: row.runs, runMinutes: row.run_minutes } : null;
 }));
 
-/** Ein Jahr und etwas Luft. Mehr als 1000 Trainings liest die Datenbank nicht auf einmal. */
-const HISTORY = 372 * 86_400_000;
+/** Ein Jahr und etwas Luft. Mehr als 1000 Trainings liest die Datenbank nicht auf einmal. Das reicht bei fünf pro Woche fast vier Jahre zurück. */
+const HISTORY = 372;
 /** Der Verlauf jeder Übung. Gerechnet wird hier, damit nicht jeder Satz eines Jahres aufs Handy muss. */
-export const getProgress = (exercise?: string) => orNull("Verlauf der Übungen", async (): Promise<Progress[]> => {
+const getAllProgress = cache(() => orNull("Verlauf der Übungen", async (): Promise<Progress[]> => {
   const supabase = await getAuthClient();
   const { data, error } = await answerInTime(Promise.resolve(
-    supabase.from("workouts").select("started_at, time_zone, sets").gte("started_at", new Date(Date.now() - HISTORY).toISOString()).order("started_at", { ascending: false }).limit(1000),
+    supabase.from("workouts").select("started_at, time_zone, sets").neq("program", RUN).order("started_at", { ascending: false }).limit(1000),
   ));
   if (error) throw error;
-  const all = progressOf(data.map(({ started_at, time_zone, sets }) => ({ startedAt: new Date(started_at).toISOString(), timeZone: time_zone, sets })));
-  return exercise ? all.filter((one) => one.exercise === exercise) : all;
+  return progressOf(data.map(({ started_at, time_zone, sets }) => ({ startedAt: new Date(started_at).toISOString(), timeZone: time_zone, sets })));
+}));
+export async function getProgress(exercise?: string): Promise<Progress[] | null> {
+  const all = await getAllProgress();
+  return all && since(exercise ? all.filter((one) => one.exercise === exercise) : all, cutOff(new Date().toISOString().slice(0, 10), HISTORY));
+}
+/** Bestleistungen aus allen Trainings, auch aus älteren als einem Jahr. */
+export async function getRecords(): Promise<RecordOf[] | null> {
+  const all = await getAllProgress();
+  return all && recordsOf(all);
+}
+
+/** Trainingszeit und Erholung der letzten Wochen. Fehlen nur die Messwerte, bleibt die Trainingszeit. */
+export const getLoad = (today: string) => orNull("Belastung", async (): Promise<LoadWeek[]> => {
+  const supabase = await getAuthClient();
+  const start = firstValue(today);
+  const [{ data, error }, values] = await Promise.all([
+    // Einen Tag Luft, weil der Tag am Ort des Trainings zählt.
+    answerInTime(Promise.resolve(supabase.from("workouts").select("started_at, time_zone, seconds, program").gte("started_at", `${shift(firstDay(today), -1)}T00:00:00Z`).order("started_at", { ascending: false }).limit(1000))),
+    orNull("Erholung", () => getValuesSince(start, shift(start, 60))),
+  ]);
+  if (error) throw error;
+  return loadWeeks(data.map(({ started_at, time_zone, seconds, program }) => ({ startedAt: new Date(started_at).toISOString(), timeZone: time_zone, seconds, program })), values ?? { sleep: [], pulse: [], hrv: [], steps: [] }, today);
 });
 
 /** Ziele der Ernährung. `null` heißt Störung, einzelne leere Werte heißen: kein Ziel. */

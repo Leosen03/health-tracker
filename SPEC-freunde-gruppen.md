@@ -68,6 +68,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 - Pläne für „Zuhause“ zählen nicht als Gym. Zwei Trainings an einem Tag zählen einmal.
 - Wer keine Werte hat, erscheint mit „keine Angabe“ und nie mit 0. Beim Gym gilt 0 nur, wenn früher schon ein Gym-Training gespeichert wurde.
 - HRV von Apple und Garmin bleiben zwei getrennte Messwerte.
+- **Ausnahme Challenges (6.4, Nachtrag von Justin am 30.12.2026, Leandro prüft ihn im Pull Request):** Wer freiwillig mitmacht, zeigt den anderen Teilnehmenden die eigene Summe seit dem Start für diesen einen Messwert. Daraus lässt sich ablesen, wie viel an einem Tag dazukam. Das steht vor dem Mitmachen auf dem Bildschirm. Gezählt werden nur Schritte, Gym und, ohne Rangliste, Schlafdauer. Mit dem Aussteigen oder Austreten ist die Summe wieder weg.
 - **Neu gegenüber heute:** Jeder hat seinen eigenen Schnitt. Bisher zählten nur gemeinsame Tage, bei vier Personen blieben davon oft kaum welche.
 
 ### 5. Zugang
@@ -124,7 +125,7 @@ Gebaut wird in dieser Reihenfolge. Die Bausteine 1 bis 4 nutzen zuerst nur die b
 - **Mitteilungen für Anfragen:** vorerst reicht der Punkt am Symbol.
 - **Gewichte und Bestleistungen im Gym vergleichen:** erst einmal nur die Besuche.
 - **Garmin für andere Nutzer:** der geplante Zugang ist nur für die eigenen Daten gedacht ([Garmin, gelesen am 27.12.2026](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)). Andere tragen von Hand ein oder nutzen Apple Health.
-- **Challenges, geteilte Pläne und Rezepte:** bleiben die Aufgaben 6.4 und 6.5, künftig in Gruppen.
+- **Challenges, geteilte Pläne und Rezepte:** gebaut in 6.4 und 6.5, beides in Gruppen. Geteilt wird eine Kopie. Wer sie übernimmt, behält sie auch nach dem Zurückziehen.
 
 ## Offen
 

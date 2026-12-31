@@ -1,6 +1,8 @@
 /** Liest die Datei neben der Seite her, damit sie bedienbar bleibt. */
-import { ImportError, readExport } from "./lesen";
-import type { Found } from "./rechnen";
+import { ImportError, type Routes, readExport } from "./lesen";
+import type { Found as Values } from "./rechnen";
+
+export type Found = Values & Routes;
 
 export type Message = { percent: number } | { found: Found } | { error: string };
 const post = (message: Message) => self.postMessage(message);

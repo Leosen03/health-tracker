@@ -1,0 +1,663 @@
+/* Muskeln je Woche. Die Bühne ist wie überall im Training hell und dunkel gleich. */
+.weeks,
+.hero,
+.party {
+  overflow: hidden;
+  background-color: #15111f;
+  background-image: radial-gradient(90% 60% at 50% 38%, #2b2140 0%, transparent 100%), linear-gradient(#0f0c18, #15111f);
+  color: #ffffff;
+}
+
+.weeks {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 30px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.head p {
+  min-width: 0;
+}
+
+.head p span {
+  display: block;
+  color: #cfc8dd;
+  font-size: 0.9375rem;
+}
+
+.head strong {
+  display: block;
+  font-size: 2.125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.head button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: #332d42;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.head button:active {
+  background: #4a4360;
+}
+
+.head button svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.weeks button:focus-visible,
+.party button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.body {
+  height: min(290px, 50vh);
+  margin: 4px 0 12px;
+}
+
+.slider,
+.mini {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+/* Seitwärts wählt der Finger die Woche, nach oben und unten rollt die Seite. */
+.slider {
+  position: relative;
+  height: 58px;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.slider i,
+.mini i {
+  flex: 1;
+  min-height: 3px;
+  height: calc(var(--share) * 100%);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.slider[data-many] {
+  gap: 2px;
+}
+
+.slider[data-many] i {
+  border-radius: 2px;
+}
+
+.slider i[data-on] {
+  background: linear-gradient(#ffd27a, #ff7a3d);
+  box-shadow: 0 0 18px rgba(255, 122, 61, 0.6);
+}
+
+/* Für Tastatur und Screenreader. Der Finger zieht auf der ganzen Fläche. */
+.slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.slider:has(:focus-visible) {
+  outline: 3px solid #ffffff;
+  outline-offset: 4px;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  color: #cfc8dd;
+  font-size: 0.8125rem;
+}
+
+.list {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list li {
+  position: relative;
+}
+
+.list li::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 16px;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.list button:active,
+.list button[aria-pressed="true"] {
+  background: var(--fill);
+}
+
+.list button:focus-visible,
+.more:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.list button > span:first-child {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.list button[aria-pressed="true"] > span:first-child {
+  color: var(--accent-text);
+}
+
+.list strong {
+  margin-left: auto;
+  min-width: 1.75em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mini {
+  flex: none;
+  gap: 3px;
+  width: 98px;
+  height: 26px;
+}
+
+.mini[data-many] {
+  gap: 0;
+}
+
+.mini i {
+  border-radius: 2px;
+  background: var(--control-border);
+  opacity: 0.55;
+}
+
+.mini i[data-on] {
+  background: #f0642a;
+  opacity: 1;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.list .more,
+.more {
+  min-height: 52px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.records > .more {
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* Bei großer Schrift rutschen die Säulen unter den Namen, statt ihn zu zerlegen. */
+.list button > span:first-child {
+  flex: 1 1 6.5rem;
+}
+
+/* Bestleistungen */
+.records {
+  display: grid;
+  gap: 12px;
+}
+
+.hero {
+  display: block;
+  padding: 18px 20px 20px;
+  border-radius: 30px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.hero:focus-visible,
+.grid a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #cfc8dd;
+  font-size: 0.9375rem;
+}
+
+.when em,
+.name em {
+  flex: none;
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.when em {
+  background: #3a3350;
+  color: #ffffff;
+}
+
+.gear {
+  display: grid;
+  place-items: center;
+  height: 96px;
+}
+
+.gear > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gear[data-wide] {
+  height: auto;
+  min-height: 110px;
+  margin: 6px 0 12px;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+}
+
+.gear[data-wide] > svg {
+  max-height: 150px;
+}
+
+.gear[data-wide] > span {
+  zoom: 1.35;
+}
+
+.hero h3,
+.party h3 {
+  font-size: 1.625rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.hero dl,
+.party dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin: 12px 0 0;
+}
+
+.hero dl > div,
+.party dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.hero dt,
+.party dt {
+  color: #cfc8dd;
+  font-size: 0.8125rem;
+}
+
+.hero dd,
+.party dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.gain {
+  padding-top: 12px;
+  color: #7fe0a8;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.75rem, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid a {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.grid a:active {
+  background: var(--fill);
+}
+
+.grid .gear {
+  padding: 8px;
+  background: radial-gradient(80% 80% at 50% 45%, #2b2140, transparent), #110e1a;
+}
+
+.hero .gear > span,
+.party .gear > span,
+.grid .gear > span {
+  background: none;
+}
+
+.text {
+  display: grid;
+  padding: 10px 12px 12px;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.text strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.text small {
+  color: var(--label-2);
+  font-size: 0.875rem;
+}
+
+/* Der Moment nach dem Rekord */
+.party {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: min(620px, 74vh);
+  margin-top: 20px;
+  padding: 34px 20px 20px;
+  border-radius: 30px;
+  background-image: radial-gradient(90% 55% at 50% 38%, #44285e 0%, transparent 100%), linear-gradient(#0f0c18, #15111f);
+  text-align: center;
+}
+
+.party > p:first-child {
+  color: #cfc8dd;
+}
+
+.party h2 {
+  margin: 4px 0 20px;
+  font-size: min(2.125rem, 60px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  outline: 0;
+}
+
+.party .gear {
+  width: 100%;
+}
+
+.party dl {
+  justify-content: center;
+}
+
+.party dl > div:first-child dd {
+  font-size: 2.125rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.party dl > div {
+  justify-content: flex-start;
+}
+
+.party ul {
+  width: 100%;
+  margin: 22px 0 0;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: #2a2438;
+  list-style: none;
+}
+
+.party li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 13px 0;
+}
+
+.party li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.party button {
+  width: 100%;
+  min-height: 52px;
+  margin-top: auto;
+  border: 0;
+  border-radius: 999px;
+  background: #5856d6;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.party button:active {
+  background: #4745b8;
+}
+
+.party .gain {
+  padding-bottom: 24px;
+}
+
+/* Die Scheiben gleiten auf die Stange, von innen nach außen. */
+@media (prefers-reduced-motion: no-preference) {
+  .party .plate {
+    animation: load 0.55s calc(0.25s + var(--at) * 0.22s) cubic-bezier(0.2, 0.9, 0.3, 1.12) backwards;
+  }
+
+  .party .plate[data-side="left"] {
+    --from: -90px;
+  }
+
+  .party .plate[data-side="right"] {
+    --from: 90px;
+  }
+}
+
+@keyframes load {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+@media (forced-colors: active) {
+  .slider i,
+  .mini i {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .slider i[data-on],
+  .mini i[data-on] {
+    background: Highlight;
+  }
+}
+
+/* Belastung neben der Erholung */
+.head p .verdict {
+  padding-top: 2px;
+  color: #cfc8dd;
+  font-weight: 600;
+}
+
+.head p .verdict[data-more] {
+  color: #ffb45e;
+}
+
+.slider[data-tall] {
+  height: auto;
+  margin-top: 14px;
+}
+
+.slider svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.band {
+  fill: rgba(169, 163, 255, 0.18);
+}
+
+.bar {
+  fill: rgba(255, 255, 255, 0.26);
+}
+
+.bar[data-on] {
+  fill: url(#glut);
+  filter: drop-shadow(0 0 9px rgba(255, 122, 61, 0.7));
+}
+
+.link {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.24);
+  stroke-width: 2;
+}
+
+.feel[data-feel="good"],
+.key li[data-feel="good"] {
+  --feel: #7fe0a8;
+}
+
+.feel[data-feel="normal"],
+.key li[data-feel="normal"] {
+  --feel: #a9a3ff;
+}
+
+.feel[data-feel="low"],
+.key li[data-feel="low"] {
+  --feel: #ff8a7a;
+}
+
+.feel {
+  fill: var(--feel);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  color: #cfc8dd;
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.key li::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--feel);
+  content: "";
+}
+
+.weeks + .foot {
+  padding: 8px 4px 0;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.facts {
+  margin: 0;
+}
+
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 11px 0;
+}
+
+.facts > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

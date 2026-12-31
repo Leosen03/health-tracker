@@ -42,6 +42,7 @@ test("jeder Tab ist mit einem Tipp erreichbar und markiert, das Fenster heißt w
   await signIn(page);
   for (const area of areas.filter(({ tabs }) => tabs.length > 1)) {
     await tab(page, area.name).click();
+    await expect(page).toHaveURL(areaHref(area));
     for (const { name, href } of [...area.tabs, area.tabs[0]]) {
       // Mit dem Inhalt entstehen die Tabs neu. Ein Klick, der genau in diesen Tausch fällt, ginge verloren.
       await expect(page.getByText("Lädt", { exact: true })).toHaveCount(0);

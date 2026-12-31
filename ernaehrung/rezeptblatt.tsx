@@ -98,6 +98,7 @@ export function RecipeSheet({ recipe, tag, meal: wanted, first, eat, shop }: { r
       <Actions>
         <Button icon="clipboard" pending={pending && which === "shop"} aria-disabled={pending} onClick={() => run("shop")}>Auf die Einkaufsliste</Button>
         <ButtonLink look="plain" icon="pen" href={withPlace(`${PAGE}/rezept/${recipe.id}`, { tag, meal: wanted })}>Rezept ändern</ButtonLink>
+        {recipe.ingredients.length > 0 && <ButtonLink look="plain" icon="circles" href={`/wir/plaene/neu?was=${recipe.id}`}>Mit Gruppe teilen</ButtonLink>}
       </Actions>
     </div>
   );

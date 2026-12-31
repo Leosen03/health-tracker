@@ -8,7 +8,7 @@ export const packet = JSON.parse(readFileSync("contracts/fixtures/ingest-request
 export const send = (request: APIRequestContext, key: string) => request.post("/api/ingest", { data: packet, headers: { authorization: `Bearer ${key}` } });
 export const keyField = (page: Page) => page.getByLabel("Dein neuer Schlüssel");
 export const problem = (page: Page) => page.getByRole("main").getByRole("alert");
-export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten" | "entries" | "sleep_segments" | "workouts" | "training_plans" | "rpc/compare_group" | "rpc/save_recipe_photo") => request.post(`${API}/auth/v1/stoerung`, { data: { email, broken } });
+export const setBroken = (request: APIRequestContext, email: string, broken: boolean | "daten" | "entries" | "sleep_segments" | "workouts" | "workout_routes" | "training_plans" | "rpc/compare_group" | "rpc/my_challenges" | "rpc/my_shared_items" | "rpc/save_recipe_photo") => request.post(`${API}/auth/v1/stoerung`, { data: { email, broken } });
 
 /**
  * Ruft eine Adresse auf, gleich nachdem die App selbst die Seite gewechselt hat.

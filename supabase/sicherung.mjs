@@ -25,6 +25,7 @@ export const TABLES = [
   { name: "foods", order: "id" },
   { name: "food_log", order: "id" },
   { name: "workouts", order: "id" },
+  { name: "workout_routes", order: "workout_id" },
   { name: "training_plans", order: "id" },
   { name: "training_goals", order: "person_id" },
   { name: "training_exercises", order: "person_id,key" },
@@ -41,10 +42,10 @@ export const TABLES = [
 ];
 /**
  * Schlüssel erzeugt nach einem Verlust jeder neu, und jedes Gerät für Mitteilungen wird neu eingeschaltet.
- * Auch Freundschaften schließt und Gruppen gründet jeder neu, sonst machte das Zurückspielen ein Entfernen oder einen Austritt rückgängig.
+ * Auch Freundschaften schließt und Gruppen gründet jeder neu, sonst machte das Zurückspielen ein Entfernen oder einen Austritt rückgängig. Challenges und geteilte Kopien gehören zu ihrer Gruppe.
  * Einladungscodes erstellt ebenfalls jeder neu, sonst gälte ein inzwischen benutzter oder zurückgezogener danach wieder.
  */
-export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members", "invite_codes"];
+export const NOT_INCLUDED = ["ingest_keys", "read_keys", "push_devices", "friendships", "groups", "group_members", "challenges", "challenge_people", "shared_items", "invite_codes"];
 
 /**
  * Nach so vielen Tagen löscht die nächste gelungene Sicherung eine alte. Gelöschte Konten sollen nach spätestens 30 Tagen auch hier weg sein,
@@ -157,6 +158,9 @@ export async function backUp(access, folder) {
   const recipes = new Set(tables.recipes?.map((row) => /** @type {{ id: string }} */ (row).id));
   tables.recipe_items = tables.recipe_items?.filter((row) => recipes.has(/** @type {{ recipe_id: string }} */ (row).recipe_id)) ?? [];
   tables.recipe_photos = tables.recipe_photos?.filter((row) => recipes.has(/** @type {{ recipe_id: string }} */ (row).recipe_id)) ?? [];
+  // Und für einen neuen Lauf mit seiner Strecke.
+  const workouts = new Set(tables.workouts?.map((row) => /** @type {{ id: string }} */ (row).id));
+  tables.workout_routes = tables.workout_routes?.filter((row) => workouts.has(/** @type {{ workout_id: string }} */ (row).workout_id)) ?? [];
   const createdAt = new Date().toISOString();
   const bytes = encrypt({ createdAt, source: access.url, accounts: await readAccounts(access), tables }, access.password);
 

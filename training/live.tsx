@@ -7,6 +7,7 @@ import { checkTraining } from "../gewohnheiten/aktionen";
 import { Actions, Button, Card, Notice, Section } from "../ui/bausteine";
 import { Icon } from "../ui/symbole";
 import { type Session, type Step, addRest, begin, counts, doneOf, elapsed, finishSet, hasStrength, lengthOf, nextSet, pause, resume, skipExercise, stepsOf, stop, tick } from "./ablauf";
+import { Celebration } from "./bestleistungen";
 import { Body as BodyFigure } from "./figur";
 import { useSetup } from "./einstellungen";
 import { useRemembered } from "./gemerkt";
@@ -17,6 +18,7 @@ import { planLoad } from "./last";
 import { useNames } from "./namen";
 import { type Plan, toProgram } from "./plaene";
 import { type PlanItem, type Program, dayHref, daysOf, findDay, programs, startHref } from "./programme";
+import { type Best, type Bests, newBests, withWaiting } from "./rekorde";
 import { SetEntry } from "./satz";
 import { enter, fill, isWeighted, kilos, lastSets, setText, setsOf } from "./saetze";
 import { type Outbox, useOutbox } from "./senden";
@@ -29,7 +31,11 @@ import { type Goal, goals, isGoal } from "./ziel";
 
 type Saved = { /** Kennung des gespeicherten Trainings, damit es nie doppelt ankommt. */ id: string; plan: string; day: number; goal: Goal; minutes: number | null; session: Session;
   /** So stand der Plan beim Start. Ein geänderter oder gelöschter Plan stört das laufende Training nicht. */
-  items?: PlanItem[]; name?: string; title?: string };
+  items?: PlanItem[]; name?: string; title?: string;
+  /** Was dieses Training besser war als alle davor. Festgehalten am Ende, denn danach zählt es selbst zum Verlauf. Einmal gefeiert, ist die Liste leer. */
+  bests?: Best[];
+  /** Der letzte Satz ist geschafft, aber noch nicht bestätigt. Gespeichert wird erst danach, denn ein gespeichertes Training lässt sich nicht mehr ändern. */
+  check?: boolean };
 /** Länger bleibt ein angefangenes Training nicht liegen. */
 const STALE = 6 * 3600_000;
 const parseSaved = (value: unknown) => {
@@ -88,7 +94,7 @@ function useAwake(active: boolean) {
 }
 
 /** Ein Training von „Los“ bis zur Auswertung. Der Stand liegt auf dem Gerät und übersteht Neuladen und Funklöcher. */
-export function LiveTraining({ person, tab, workouts, plans, wanted, plan, tag }: { person: string; tab: Body | null; workouts: Workout[] | null; plans: Plan[] | null; wanted: Goal | null; plan?: string; tag?: string }) {
+export function LiveTraining({ person, tab, workouts, bests, plans, wanted, plan, tag }: { person: string; tab: Body | null; workouts: Workout[] | null; /** Bisher bester Wert je Übung. Bei einer Störung `null`, dann gibt es keine Rekorde. */ bests: Bests | null; plans: Plan[] | null; wanted: Goal | null; plan?: string; tag?: string }) {
   const nameOf = useNames();
   const { goal, minutes, setGoal, setMinutes } = useSetup(person, wanted);
   const [body, setBody] = useBody(person, tab);
@@ -110,12 +116,21 @@ export function LiveTraining({ person, tab, workouts, plans, wanted, plan, tag }
   const history = [...outbox.waiting.map(({ workout }) => workout), ...(workouts ?? [])];
   const set = (next: Session, id: string) => {
     const filled = fill(next, steps, items, history);
-    save({ id, plan: program.key, day, goal, minutes, session: filled, items, name, title: program.name });
-    if (filled.phase !== "done" || !filled.log.length) return;
+    const over = filled.phase === "done" && filled.log.length > 0;
+    // Nach dem letzten Satz kommt keine Pause, die nach Gewicht und Wiederholungen fragt.
+    const check = over && filled.log.length > (session?.log.length ?? 0) && !steps[filled.log.at(-1)!.step]!.seconds;
+    if (over && !check) return close(filled, id);
+    save({ id, plan: program.key, day, goal, minutes, session: filled, items, name, title: program.name, ...(check && { check }) });
+  };
+  const close = (filled: Session, id: string) => {
+    const sets = setsOf(filled, steps);
+    // Ein abgelehntes Training kommt nie an und zählt deshalb nicht als früherer Wert.
+    const waiting = outbox.waiting.flatMap(({ workout, refused }) => (refused || workout.id === id ? [] : [workout]));
+    save({ id, plan: program.key, day, goal, minutes, session: filled, items, name, title: program.name, ...(bests && { bests: newBests(sets, withWaiting(bests, waiting)) }) });
     outbox.put({
       id, startedAt: new Date(filled.started).toISOString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       seconds: Math.min(Math.max(Math.round((filled.ended! - filled.started) / 1000), 1), 43_200), name, program: program.own ? "eigen" : program.key, goal,
-      kcal: body && Math.min(burned(doneOf(filled, steps, 0), body).total, 5000), sets: setsOf(filled, steps),
+      kcal: body && Math.min(burned(doneOf(filled, steps, 0), body).total, 5000), sets,
     });
   };
   useAwake(!!session && session.phase !== "done" && session.paused === undefined);
@@ -148,8 +163,48 @@ export function LiveTraining({ person, tab, workouts, plans, wanted, plan, tag }
       </>
     );
   }
+  if (session.phase === "done" && saved!.check) return <LastSet session={session} steps={steps} history={history} onChange={(next) => save({ ...saved!, session: next })} onClose={() => close(session, saved!.id)} />;
+  if (session.phase === "done" && saved!.bests?.length) return <Celebration bests={saved!.bests} onNext={() => save({ ...saved!, bests: [] })} />;
   if (session.phase === "done") return <Summary id={saved!.id} outbox={outbox} session={session} steps={steps} items={items} body={body} onBody={setBody} name={name} back={dayHref(program.key, day)} onClose={() => save(null)} />;
   return <Running session={session} steps={steps} items={items} body={body} history={history} onChange={(next) => set(next, saved!.id)} wake={wake} beep={beep} />;
+}
+
+/** Der letzte Satz, vorausgefüllt zum Berichtigen. Wer die Seite einfach verlässt, bestätigt ihn so, damit kein Training verloren geht. */
+function LastSet({ session, steps, history, onChange, onClose }: { session: Session; steps: Step[]; history: Workout[]; onChange: (next: Session) => void; onClose: () => void }) {
+  const nameOf = useNames();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+  const leaving = useRef<number>(undefined);
+  const closed = useRef(false);
+  const finish = useCallback(() => {
+    if (closed.current) return;
+    closed.current = true;
+    close.current();
+  }, []);
+  useEffect(() => {
+    heading.current?.focus();
+    window.clearTimeout(leaving.current);
+    const hide = () => document.visibilityState === "hidden" && finish();
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      // Beim Entwickeln baut React jede Ansicht einmal ab und wieder auf. Das ist kein Verlassen.
+      leaving.current = window.setTimeout(finish);
+    };
+  }, [finish]);
+  const entry = session.log.at(-1)!;
+  const { exercise, set } = steps[entry.step]!;
+  return (
+    <section className={styles.stage} aria-labelledby="letzter">
+      <div className={styles.stageText}>
+        <p>Letzter Satz geschafft</p>
+        <h2 id="letzter" ref={heading} tabIndex={-1}>Stimmt das so?</h2>
+      </div>
+      <div className={styles.lastSet}><SetEntry title={`${nameOf(exercise)}, Satz ${set}`} entry={entry} weighted={isWeighted(exercise)} before={lastSets(history, exercise).at(-1)?.weight} onChange={(values) => onChange(enter(session, values))} /></div>
+      <button type="button" className={styles.go} onClick={finish}>Training abschließen</button>
+    </section>
+  );
 }
 
 function Running({ session, steps, items, body, history, onChange, wake, beep }: { session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; history: Workout[]; onChange: (next: Session) => void; wake: () => void; beep: (high: boolean) => void }) {
@@ -255,6 +310,8 @@ function targetText({ item, exercise, side, seconds }: Step, items: PlanItem[]) 
 
 function Summary({ id, outbox, session, steps, items, body, onBody, name, back, onClose }: { id: string; outbox: Outbox; session: Session; steps: Step[]; items: PlanItem[]; body: Body | null; onBody: (body: Body) => void; name: string; back: string; onClose: () => void }) {
   const { all, done, enough } = counts(session, steps, items);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
   const unit = hasStrength(steps, items) ? "Kraftsätze" : "Sätze";
   const minutes = Math.max(Math.round((session.ended! - session.started) / 60_000), 1);
   const kcal = body && burned(doneOf(session, steps, 0), body);
@@ -266,7 +323,7 @@ function Summary({ id, outbox, session, steps, items, body, onBody, name, back, 
         <div className={styles.figure}><BodyFigure load={load} /></div>
         <div className={styles.stageText}>
           <p>{name}</p>
-          <h2 id="fertig">{enough ? "Geschafft!" : "Training beendet"}</h2>
+          <h2 id="fertig" ref={heading} tabIndex={-1}>{enough ? "Geschafft!" : "Training beendet"}</h2>
         </div>
         {kcal && <p className={styles.kcal}><strong>{kcal.total}</strong> <span>kcal verbrannt</span></p>}
         {!kcal && <div className={styles.ask}><BodySheet onSave={onBody} /></div>}

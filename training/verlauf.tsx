@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useId, useState, useTransition } from "react";
 import { send } from "../gewohnheiten/haken";
-import { Actions, Button, Card, List, Notice, Row, Section, Tag } from "../ui/bausteine";
+import { Actions, Button, ButtonLink, Card, List, Notice, Row, Section, Tag } from "../ui/bausteine";
 import { deleteWorkout } from "./aktionen";
 import type { Workout } from "./eingabe";
 import { doneLoad } from "./heute";
@@ -16,11 +16,11 @@ import { setText } from "./saetze";
 import type { Outbox } from "./senden";
 import { type Kind, isKind, repCount, setCount } from "./summen";
 import styles from "./uebersicht.module.css";
-import { type Fact, Facts, clock, count, kilometres, pace, spoken } from "./zahlen";
+import { type Fact, Facts, clock, count, dayText, kilometres, pace, spoken } from "./zahlen";
 
 const FEW = 5;
-/** Der Tag am Ort des Trainings, auch nach Mitternacht oder auf Reisen. */
-const dayText = ({ startedAt, timeZone }: Workout) => new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "long", timeZone }).format(new Date(startedAt));
+/** So viele lädt die Datenbank auf einmal, siehe `getWorkouts`. */
+const PAGE_OF_RUNS = 50;
 const facts = ({ seconds, kcal, sets, distance }: Workout) => {
   const done = setCount(sets);
   return [`${Math.max(Math.round(seconds / 60), 1)} Min.`, distance !== undefined && `${kilometres(distance)} km`, distance !== undefined && `${pace(distance, seconds)} Min. je km`, kcal !== null && `${kcal} kcal`, done > 0 && count(done, "Satz", "Sätze")].filter(Boolean).join(" · ");
@@ -42,7 +42,7 @@ function Entry({ workout, waits }: { workout: Workout; waits: boolean }) {
     <>
       <span className={styles.entryHead}>
         {workout.program !== RUN && <MusclePicture load={doneLoad([workout])} />}
-        <span className={styles.text}><span className={styles.small} id={`${id}d`}>{dayText(workout)}</span><span className={styles.name} id={`${id}n`}>{workout.name}</span>{waits && <Tag>Wartet</Tag>}</span>
+        <span className={styles.text}><span className={styles.small} id={`${id}d`}>{dayText(workout, "short")}</span><span className={styles.name} id={`${id}n`}>{workout.name}</span>{waits && <Tag>Wartet</Tag>}</span>
       </span>
       <Facts facts={numbers} />
     </>
@@ -56,11 +56,11 @@ const texts = {
 } satisfies Record<Kind, object>;
 
 /** Die letzten Trainings oder Läufe, auch solche, die noch auf dem Gerät warten. `children` stehen neben der Überschrift. */
-export function History({ kind, outbox, workouts, children }: { kind: Kind; outbox: Outbox; workouts: Workout[] | null; children?: ReactNode }) {
+export function History({ kind, outbox, workouts, before, children }: { kind: Kind; outbox: Outbox; workouts: Workout[] | null; /** Nur bei Läufen: Gezeigt werden ältere als dieser Zeitpunkt. */ before?: string; children?: ReactNode }) {
   const id = useId();
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(before !== undefined);
   const { title, lost, empty } = texts[kind];
-  const waiting = outbox.waiting.filter(({ workout }) => isKind(workout, kind));
+  const waiting = outbox.waiting.filter(({ workout }) => before === undefined && isKind(workout, kind));
   const known = (workouts ?? []).filter(({ id }) => !waiting.some(({ workout }) => workout.id === id));
   const rows = [...waiting, ...known.map((workout) => ({ workout, refused: undefined }))].sort((a, b) => b.workout.startedAt.localeCompare(a.workout.startedAt));
   const refused = waiting.find((item) => item.refused);
@@ -68,20 +68,26 @@ export function History({ kind, outbox, workouts, children }: { kind: Kind; outb
     <section className={styles.section} aria-labelledby={id}>
       <Head id={id} title={title}>{children}</Head>
       {!workouts && <Notice>{lost}</Notice>}
-      {workouts && !rows.length && <Card><p>{empty}</p></Card>}
+      {workouts && !rows.length && <Card><p>{before ? "Ältere Läufe gibt es nicht." : empty}</p></Card>}
       {rows.length > 0 && (
         <ul role="list" className={styles.entries} aria-label={title}>
           {rows.slice(0, all ? undefined : FEW).map(({ workout }) => <Entry key={workout.id} workout={workout} waits={waiting.some((item) => item.workout.id === workout.id)} />)}
         </ul>
       )}
-      {refused && <><Notice tone="bad">„{refused.workout.name}“ vom {dayText(refused.workout)}: {refused.refused}</Notice><Actions><Button onClick={() => outbox.drop(refused.workout.id)}>Verwerfen</Button></Actions></>}
+      {refused && <><Notice tone="bad">„{refused.workout.name}“ vom {dayText(refused.workout, "short")}: {refused.refused}</Notice><Actions><Button onClick={() => outbox.drop(refused.workout.id)}>Verwerfen</Button></Actions></>}
       {!all && rows.length > FEW && <Actions><Button onClick={() => setAll(true)}>Alle anzeigen</Button></Actions>}
+      {kind === "runs" && all && (before || known.length === PAGE_OF_RUNS) && (
+        <Actions>
+          {known.length === PAGE_OF_RUNS && <ButtonLink href={`${RUNS}?vor=${encodeURIComponent(known.at(-1)!.startedAt)}`}>Ältere Läufe</ButtonLink>}
+          {before && <ButtonLink href={RUNS}>Neueste Läufe</ButtonLink>}
+        </Actions>
+      )}
     </section>
   );
 }
 
 /** Ein gespeichertes Training mit jedem Satz. */
-export function WorkoutView({ workout }: { workout: Workout }) {
+export function WorkoutView({ workout, children }: { workout: Workout; /** Ein Lauf mit Strecke zeigt sie statt der Zusammenfassung. */ children?: ReactNode }) {
   const nameOf = useNames();
   const router = useRouter();
   const [problem, setProblem] = useState<string>();
@@ -98,7 +104,7 @@ export function WorkoutView({ workout }: { workout: Workout }) {
   const groups = [...Map.groupBy(workout.sets, ({ exercise }) => exercise)];
   return (
     <>
-      <Section title={dayText(workout)} footnote={[workout.kcal !== null && "Kalorien geschätzt.", run && "Falsch eingetragen? Lösch den Lauf und trag ihn neu ein."].filter(Boolean).join(" ")}><Card><p>{facts(workout)}</p></Card></Section>
+      {children ?? <Section title={dayText(workout, "short")} footnote={[workout.kcal !== null && "Kalorien geschätzt.", run && "Falsch eingetragen? Lösch den Lauf und trag ihn neu ein."].filter(Boolean).join(" ")}><Card><p>{facts(workout)}</p></Card></Section>}
       {!run && <Section title="Sätze">
         <List label="Sätze">
           {groups.map(([key, sets]) => <Row key={key} name={nameOf(key)} detail={sets.map((set) => `${setText(set)}${set.side ? ` ${set.side}` : ""}`).join("\n")} />)}

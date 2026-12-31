@@ -273,6 +273,128 @@ test("Fortschritt: 90 und 365 Tage, der Trend, die Kurve und die Empfehlung im T
   await expect(entry.getByLabel("Gewicht", { exact: true })).toHaveValue("62,5");
 });
 
+test("Fortschritt: Muskeln je Woche, Bestleistungen und der Moment nach einem Rekord", async ({ page, request }) => {
+  test.slow();
+  const own = await data(request, await signIn(page));
+  for (const [ago, weight] of [[400, 90], [21, 60], [14, 62.5]] as const) await own.bench(ago, weight, 8);
+  const plan = crypto.randomUUID();
+  await own.post("training_plans", { id: plan, name: "Kurz", days: JSON.stringify([{ name: "Kurz", items: [{ exercise: "bankdruecken", sets: 2, from: 5, to: 8, rest: 60 }] }]) });
+  await page.goto(`${PATH}/fortschritt`);
+  const weeks = page.getByRole("region", { name: "Muskeln je Woche" });
+  // Die laufende Woche ist leer, deshalb steht die letzte mit Training da.
+  await expect(weeks).toContainText("4 Sätze");
+  const slider = weeks.getByRole("slider", { name: "Woche" });
+  await slider.press("End");
+  await expect(weeks).toContainText("Diese Woche0 Sätze");
+  await slider.press("ArrowLeft");
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", /4 Sätze$/);
+  const muscles = page.getByRole("list", { name: "Muskeln" });
+  await expect(muscles.getByRole("listitem")).toHaveCount(5);
+  await muscles.getByRole("button", { name: /^Trizeps/ }).click();
+  await expect(weeks).toContainText(/^Trizeps, .*2 Sätze/);
+  await button(page, "Alle 16 Muskeln").click();
+  await expect(muscles.getByRole("listitem")).toHaveCount(16);
+  // Der Rekord von vor über einem Jahr zählt weiter.
+  await expect(page.getByRole("region", { name: "Bestleistungen" })).toContainText("90 kg × 8");
+
+  const train = async (weight: string) => {
+    await page.goto(`${PATH}/start?plan=${plan}&tag=1`);
+    await button(page, "Los").click();
+    await button(page, "Satz geschafft").click();
+    await page.getByLabel("Gewicht", { exact: true }).fill(weight);
+    await page.getByLabel("Wiederholungen", { exact: true }).fill("8");
+    await button(page, "Pause beenden").click();
+    await button(page, "Satz geschafft").click();
+    await button(page, "Training abschließen").click();
+  };
+  // Besser als zuletzt, aber nicht besser als je zuvor.
+  await train("70");
+  await expect(heading(page, "Geschafft!")).toBeVisible();
+  await page.getByRole("link", { name: "Fertig", exact: true }).click();
+  // Erst wenn die Seite wirklich steht, sonst bricht der Wechsel den nächsten Aufruf ab.
+  await expect(page.getByRole("link", { name: "Training starten" })).toBeVisible();
+  await train("95");
+  await expect(heading(page, "Neue Bestleistung")).toBeFocused();
+  const party = page.getByRole("region", { name: "Neue Bestleistung" });
+  await expect(party).toContainText("95 kg × 8");
+  await expect(party).toContainText("6,3 kg mehr als vorher");
+  await button(page, "Weiter").click();
+  await expect(heading(page, "Geschafft!")).toBeVisible();
+  // Einmal feiern reicht, auch nach dem Neuladen.
+  await page.reload();
+  await expect(heading(page, "Geschafft!")).toBeVisible();
+});
+
+test("der letzte Satz wird abgefragt, und auch wer dabei die Seite verlässt, verliert nichts", async ({ page, request }) => {
+  const own = await data(request, await signIn(page));
+  const plan = crypto.randomUUID();
+  await own.bench(7, 60, 8);
+  await own.post("training_plans", { id: plan, name: "Kurz", days: JSON.stringify([{ name: "Kurz", items: [{ exercise: "bankdruecken", sets: 1, from: 5, to: 8, rest: 60 }] }]) });
+  await page.goto(`${PATH}/start?plan=${plan}&tag=1`);
+  await button(page, "Los").click();
+  await button(page, "Satz geschafft").click();
+  await expect(heading(page, "Stimmt das so?")).toBeFocused();
+  // Vorausgefüllt wie zuletzt. Geschafft waren heute weniger, also gibt es auch keinen Rekord.
+  const reps = page.getByLabel("Wiederholungen", { exact: true });
+  await expect(reps).toHaveValue("8");
+  await reps.fill("6");
+  await page.reload();
+  await expect(heading(page, "Geschafft!")).toBeVisible();
+  await expect(page.getByText("Training gespeichert.")).toBeVisible();
+  const saved = await own.read("workouts?select=sets&order=started_at.desc");
+  expect(saved).toHaveLength(2);
+  expect(saved[0].sets).toEqual([{ exercise: "bankdruecken", set: 1, reps: 6, weight: 60 }]);
+});
+
+test("Fortschritt: wer über die Säulen zieht, wechselt die Woche", async ({ page, request }) => {
+  const own = await data(request, await signIn(page));
+  await own.bench(14, 60, 8);
+  await page.goto(`${PATH}/fortschritt`);
+  const slider = page.getByRole("slider", { name: "Woche" });
+  const before = await slider.getAttribute("aria-valuetext");
+  // In die Mitte, damit die Leiste unten nichts verdeckt.
+  await slider.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const box = (await slider.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 4, box.y + 20);
+  await page.mouse.down();
+  // Aufsetzen allein wählt noch nichts, sonst verstellt jedes Rollen die Woche.
+  await expect(slider).toHaveAttribute("aria-valuetext", before!);
+  await page.mouse.move(box.x + 4, box.y + 20, { steps: 4 });
+  await page.mouse.up();
+  await expect(slider).toHaveValue("0");
+});
+
+test("Belastung: Trainingszeit je Woche neben der Erholung", async ({ page, request }) => {
+  const own = await data(request, await signIn(page));
+  await page.goto(`${PATH}/belastung`);
+  await expect(page.getByRole("main")).toContainText("Kein Training in den letzten zwölf Wochen");
+  // Neun Wochen je eine Stunde, in der letzten vollen Woche fünf. Alles erfunden.
+  const weekday = (new Date().getUTCDay() + 6) % 7;
+  const lastWeek = weekday + 5;
+  for (let back = 0; back < 9; back++) await own.bench(lastWeek + 7 * back, 60, 8);
+  for (let more = 0; more < 4; more++) await own.bench(lastWeek, 60, 8);
+  const claims = JSON.parse(Buffer.from((await own.headers()).authorization.split(".")[1]!, "base64url").toString());
+  const values = Array.from({ length: 50 }, (_, ago) => {
+    const bad = ago > weekday && ago <= weekday + 7;
+    const day = new Date(Date.now() - ago * DAY).toISOString().slice(0, 10);
+    return [["sleep_minutes", bad ? 280 : 430 + (ago % 3) * 10], ["resting_hr", bad ? 70 : 54 + (ago % 3)]].map(([metric, value]) => ({ person_id: claims.sub, day, metric, value, source: "apple", time_zone: "Europe/Berlin" }));
+  }).flat();
+  const stored = await request.post(`${API}/rest/v1/daily_metrics?on_conflict=person_id,day,metric,source`, { headers: { apikey: "sb_secret_test", prefer: "resolution=merge-duplicates" }, data: values });
+  expect(stored.ok(), await stored.text()).toBe(true);
+
+  await page.goto(PATH);
+  await page.getByRole("link", { name: /^Belastung/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Belastung" })).toBeVisible();
+  const slider = page.getByRole("slider", { name: "Woche" });
+  await expect(slider).toHaveAttribute("aria-valuetext", /^Diese Woche: 0 Min., Bisher weniger/);
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Letzte Woche: 5 Std., Deutlich mehr als sonst, Erholung Niedrig");
+  const facts = page.getByRole("region", { name: "Letzte Woche", exact: true });
+  await expect(facts).toContainText("5 Mal, 5 Std.");
+  await expect(facts).toContainText("ErholungNiedrig");
+});
+
 test("bei einer Störung bleiben die fertigen Programme benutzbar", async ({ page, request }) => {
   const email = await signIn(page);
   await setBroken(request, email, "daten");
@@ -282,7 +404,7 @@ test("bei einer Störung bleiben die fertigen Programme benutzbar", async ({ pag
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  for (const [name, path, atLeast] of [["Kacheln", `${WORKOUT}?plan=gym&tag=1`, 40], ["Fortschritt", `${PATH}/fortschritt`, 10], ["Übung", `${PATH}/uebungen/bankdruecken`, 15], ["Vorschlag", `${PATH}/vorschlag`, 30], ["Baukasten", `${PATH}/plan/neu`, 12]] as const) {
+  for (const [name, path, atLeast] of [["Kacheln", `${WORKOUT}?plan=gym&tag=1`, 40], ["Fortschritt", `${PATH}/fortschritt`, 10], ["Belastung", `${PATH}/belastung`, 10], ["Übung", `${PATH}/uebungen/bankdruecken`, 15], ["Vorschlag", `${PATH}/vorschlag`, 30], ["Baukasten", `${PATH}/plan/neu`, 12]] as const) {
     test(`gut lesbar auf kleinen Bildschirmen und mit größter Schrift: ${name}, ${colorScheme}`, async ({ page, request }) => {
       test.slow();
       await page.emulateMedia({ colorScheme });

@@ -37,7 +37,7 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 /** Geht das ganze Training im Zeitraffer durch, 20 Sekunden je Satz und Pause. */
 async function train(page: Page) {
   const done = page.getByRole("link", { name: "Fertig", exact: true });
-  const next = page.getByRole("button", { name: /^(Satz geschafft|Früher fertig|Pause beenden)$/ });
+  const next = page.getByRole("button", { name: /^(Satz geschafft|Früher fertig|Pause beenden|Training abschließen|Weiter)$/ });
   for (;;) {
     await next.or(done).waitFor();
     if (await done.isVisible()) return;

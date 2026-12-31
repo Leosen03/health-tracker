@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import type { Period } from "../diagramme/zeitraum";
 import { useToday } from "../gewohnheiten/haken";
-import { Actions, ButtonLink, Loading, Notice, Skeleton } from "../ui/bausteine";
+import { Actions, ButtonLink, List, Loading, Notice, Row, Skeleton } from "../ui/bausteine";
 import { SheetBox } from "../ui/blatt";
 import { Icon } from "../ui/symbole";
 import { NewPlan, SetupForm, useSetup } from "./einstellungen";
@@ -65,6 +65,8 @@ export function Overview({ person, today: first, period, stored, workouts, plans
     <>
       <TotalsView period={period} today={today} totals={stored && withWaiting(stored, outbox.waiting, period, "workouts")} facts={workoutFacts} />
 
+      <div className={styles.load}><List><Row name="Belastung" detail="Deine Trainingszeit neben der Erholung" badge={{ icon: "pulse", color: "var(--accent)" }} href={`${PATH}/belastung`} /></List></div>
+
       <section className={styles.section} aria-labelledby={`${id}w`}>
         <div ref={title}><Head id={`${id}w`} title="Deine Workouts"><NewPlan label="Erstellen" /></Head></div>
         {!plans && <Notice>Deine eigenen Pläne lassen sich gerade nicht laden. Die fertigen Programme gehen trotzdem.</Notice>}
@@ -80,7 +82,7 @@ export function Overview({ person, today: first, period, stored, workouts, plans
       )}
       <SheetBox ref={dialog} title={menu.name} onClose={back}>
         <SetupForm {...setup} own={menu.own && { name: menu.name, count: menu.days.length }} />
-        {menu.own && <Actions><ButtonLink icon="pen" href={`${PATH}/plan/${menu.key}`}>Plan bearbeiten</ButtonLink></Actions>}
+        {menu.own && <Actions><ButtonLink icon="pen" href={`${PATH}/plan/${menu.key}`}>Plan bearbeiten</ButtonLink><ButtonLink look="plain" icon="circles" href={`/wir/plaene/neu?was=${menu.key}`}>Mit Gruppe teilen</ButtonLink></Actions>}
       </SheetBox>
 
       <History kind="workouts" outbox={outbox} workouts={workouts} />

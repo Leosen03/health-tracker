@@ -9,6 +9,7 @@ import { TotalsView } from "./kopf";
 import { useBody } from "./koerperdaten";
 import { RunSheet } from "./lauf";
 import { useOutbox } from "./senden";
+import { type Drawn, Routes } from "./strecke";
 import { type Stored, type Totals, withWaiting } from "./summen";
 import type { TrainingGoals } from "./tagesziele";
 import { History } from "./verlauf";
@@ -28,17 +29,20 @@ function note({ count, known }: Totals) {
 }
 
 /** Summen und Liste der eigenen Läufe. Laufen am Ende eines Krafttrainings gehört zum Workout. */
-export function Runs({ person, today: first, period, stored, runs, tab, goals }: {
-  person: string; today: string; period: Period; stored: Stored | null; runs: Workout[] | null; tab: Body | null; goals: TrainingGoals | null;
+export function Runs({ person, today: first, period, stored, runs, routes, before, tab, goals }: {
+  person: string; today: string; period: Period; stored: Stored | null; runs: Workout[] | null; routes: Drawn[]; before?: string; tab: Body | null; goals: TrainingGoals | null;
 }) {
   const today = useToday(first);
   const outbox = useOutbox(person, stored && [...stored.saved, ...(runs ?? []).map(({ id }) => id)]);
   const { goal } = useSetup(person, goals?.goal);
   const [body] = useBody(person, tab);
+  // Der Knopf steht immer beim ersten Abschnitt, damit niemand an den Strecken vorbei suchen muss.
+  const sheet = <RunSheet usual={goals?.runMinutes ?? null} body={body} goal={goal} outbox={outbox} />;
   return (
     <>
       <TotalsView period={period} today={today} totals={stored && withWaiting(stored, outbox.waiting, period, "runs")} facts={facts} note={note} />
-      <History kind="runs" outbox={outbox} workouts={runs}><RunSheet usual={goals?.runMinutes ?? null} body={body} goal={goal} outbox={outbox} /></History>
+      <Routes routes={routes}>{sheet}</Routes>
+      <History key={before} kind="runs" before={before} outbox={outbox} workouts={runs}>{!routes.length && sheet}</History>
     </>
   );
 }

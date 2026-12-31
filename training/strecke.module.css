@@ -1,0 +1,175 @@
+/* Laufstrecken als leuchtende Linien auf dunkler Bühne, in hell und dunkel gleich. */
+.routes {
+  margin-top: 32px;
+}
+
+.stage,
+.tile .line {
+  background-color: #15111f;
+  background-image: radial-gradient(90% 70% at 50% 50%, #2b2140 0%, transparent 100%), linear-gradient(#0f0c18, #15111f);
+}
+
+.stage {
+  display: block;
+  padding: 18px 20px;
+  border-radius: 30px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+section.stage {
+  margin-top: 16px;
+}
+
+.routes .stage {
+  margin-top: 12px;
+}
+
+.when {
+  display: block;
+  color: #cfc8dd;
+  font-size: 0.9375rem;
+}
+
+.big {
+  display: block;
+  font-size: 2.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.line {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stage .line {
+  max-height: 60vh;
+}
+
+.line circle {
+  fill: #ffffff;
+}
+
+.glow {
+  opacity: 0.32;
+}
+
+.draw {
+  stroke: #ffffff;
+  stroke-dasharray: 1;
+  animation: draw 1.8s var(--ease) both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw {
+    animation: none;
+  }
+}
+
+.stage dl {
+  justify-content: space-between;
+}
+
+.stage dl dt {
+  color: #cfc8dd;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 22px;
+  background-color: var(--surface);
+  color: var(--label);
+  text-decoration: none;
+}
+
+.text {
+  display: grid;
+  padding: 10px 14px 12px;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.text strong {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+.text small {
+  color: var(--label-2);
+  font-size: 0.875rem;
+}
+
+.tile:active {
+  background-color: var(--fill);
+}
+
+.tile:focus-visible,
+a.stage:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.stage + .foot {
+  padding: 8px 4px 0;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.splits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.splits li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.splits i {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #5856d6, #a06ac0);
+}
+
+.splits [data-fastest] i {
+  background: linear-gradient(90deg, #5856d6, #ff7a3d);
+}
+
+.splits b {
+  font-weight: 500;
+}
+
+.splits [data-fastest] b {
+  font-weight: 700;
+}

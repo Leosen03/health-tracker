@@ -62,7 +62,7 @@ const invited = async (metrics: GroupMetric[] = ["steps", "weight"]) => {
 beforeAll(async () => void (state.db = await createDatabase()));
 afterAll(() => state.db.close());
 beforeEach(async () => {
-  await state.db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members");
+  await state.db.exec("truncate public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items");
   state.broken = false;
   logged.length = 0;
   vi.spyOn(console, "error").mockImplementation((...args) => void logged.push(args));

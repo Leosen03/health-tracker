@@ -1,6 +1,8 @@
 import { type DailyMetric, parseIngest, splitMetrics, splitSegments } from "../../../empfang/pruefen";
 import { StorageError } from "../../../empfang/speichern";
-import { PACKET } from "../../../import/paket";
+import { parseRoute } from "../../../import/laeufe";
+import { saveRoutes } from "../../../import/laeufe-speichern";
+import { PACKET, ROUTE_PACKET } from "../../../import/paket";
 import { TIME_ZONE } from "../../../import/rechnen";
 import { saveImport, saveNights } from "../../../import/speichern";
 import { hasConsent } from "../../../konto/einwilligung";
@@ -11,7 +13,7 @@ import { answerInTime } from "../../../konto/supabase";
 const CONTRACT_LIMIT = 500;
 
 /**
- * Nimmt Tageswerte oder Schlafphasen aus dem Import an, nur mit Anmeldung. Das Cookie schicken Browser von fremden Seiten nicht mit (SameSite).
+ * Nimmt Tageswerte, Schlafphasen oder Läufe aus dem Import an, nur mit Anmeldung. Das Cookie schicken Browser von fremden Seiten nicht mit (SameSite).
  * `person` ist das Konto, das beim Öffnen der Seite angemeldet war. Hat es gewechselt, wird nichts gespeichert.
  */
 export async function POST(request: Request) {
@@ -24,7 +26,7 @@ export async function POST(request: Request) {
 
     const text = await request.text();
     if (text.length > 1_000_000) return reply(413, { error: "Das Paket ist zu groß." });
-    let body: { person?: unknown; values?: unknown; segments?: unknown } | null;
+    let body: { person?: unknown; values?: unknown; segments?: unknown; routes?: unknown } | null;
     try {
       body = JSON.parse(text);
     } catch {
@@ -32,7 +34,14 @@ export async function POST(request: Request) {
     }
     if (body?.person !== personId) return reply(409, { error: "Ein anderes Konto ist angemeldet." });
 
-    const { values, segments } = body;
+    const { values, segments, routes } = body;
+    if (routes !== undefined) {
+      if (!Array.isArray(routes) || !routes.length || routes.length > ROUTE_PACKET) return reply(422, { error: "Falsche Form." });
+      const now = new Date();
+      const accepted = routes.map((route) => parseRoute(route, now)).filter((route) => route !== null);
+      const known = accepted.length ? await saveRoutes(supabase, personId, accepted) : 0;
+      return reply(200, { saved: accepted.length, refused: routes.length - accepted.length, known });
+    }
     if (segments !== undefined) {
       const parsed = parseIngest({ schemaVersion: 1, source: "apple", timeZone: TIME_ZONE, dailyMetrics: [], sleepSegments: segments });
       if ("error" in parsed || !parsed.data.sleepSegments!.length) return reply(422, { error: "Falsche Form." });

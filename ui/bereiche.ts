@@ -83,18 +83,7 @@ export const areas: Area[] = [
   },
   {
     name: "Wir", icon: "circles", tabs: [
-      {
-        name: "Wir", href: "/wir", modules: [
-          {
-            slug: "challenges", name: "Challenges", short: "Gegeneinander und zusammen", icon: "trophy", color: "#b25e00", stage: 6, source: "Werte, die eure Gruppe teilt",
-            points: ["Bestenliste", "Gemeinsame Ziele"],
-          },
-          {
-            slug: "plaene", name: "Pläne und Rezepte", short: "Kopien für deine Gruppen", icon: "copy", color: "#2b7a4f", stage: 6, source: "Eigene Pläne und Rezepte",
-            points: ["Trainingspläne und Rezepte als Kopie teilen", "Das Original bleibt unverändert"],
-          },
-        ],
-      },
+      { name: "Wir", href: "/wir", modules: [] },
     ],
   },
 ];

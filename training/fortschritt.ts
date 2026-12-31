@@ -1,26 +1,27 @@
 import { localDay } from "../diagramme/zeitraum";
 import type { DoneSet, Workout } from "./eingabe";
+import { type Top, topOf } from "./rekorde";
 import { isWeighted } from "./saetze";
 import { oneRep } from "./steigerung";
 import { exerciseOf } from "./uebungen";
 import { weekdayOf } from "./woche";
 
 /** Eine Übung an einem Tag. `best` ist das geschätzte Maximum, `volume` Gewicht mal Wiederholungen. Unbekanntes ist null, nie 0. */
-export type Point = { day: string; weight: number | null; best: number | null; reps: number | null; seconds: number | null; volume: number };
+export type Point = { day: string; weight: number | null; best: number | null; reps: number | null; seconds: number | null; volume: number; /** Kraftsätze. Links und rechts sind zusammen einer. */ sets: number; top: Top | null };
 export type Progress = { exercise: string; /** Ältere zuerst. */ points: Point[] };
 
 const most = (values: (number | null | undefined)[]) => values.reduce<number | null>((top, value) => (value == null ? top : top === null ? value : Math.max(top, value)), null);
 
 /** Alle benutzten Übungen mit ihrem Verlauf, die häufigste zuerst. Aufwärmen, Dehnen und Läufe zählen nicht. */
 export function progressOf(workouts: Pick<Workout, "startedAt" | "timeZone" | "sets">[]): Progress[] {
-  const found = new Map<string, Map<string, DoneSet[]>>();
-  for (const { startedAt, timeZone, sets } of workouts) {
+  const found = new Map<string, Map<string, (DoneSet & { workout: number })[]>>();
+  for (const [workout, { startedAt, timeZone, sets }] of workouts.entries()) {
     const day = localDay(new Date(startedAt), timeZone);
     for (const set of sets) {
       const known = exerciseOf(set.exercise);
       if (!known || known.group) continue;
       const days = found.get(set.exercise) ?? found.set(set.exercise, new Map()).get(set.exercise)!;
-      days.set(day, [...(days.get(day) ?? []), set]);
+      days.set(day, [...(days.get(day) ?? []), { ...set, workout }]);
     }
   }
   return [...found].map(([exercise, days]) => ({
@@ -32,6 +33,8 @@ export function progressOf(workouts: Pick<Workout, "startedAt" | "timeZone" | "s
       reps: most(sets.map(({ reps }) => reps)),
       seconds: most(sets.map(({ seconds }) => seconds)),
       volume: sets.reduce((sum, { weight = 0, reps = 0 }) => sum + weight * reps, 0),
+      sets: new Set(sets.map(({ workout, set }) => `${workout} ${set}`)).size,
+      top: topOf(exercise, sets),
     })),
   })).sort((a, b) => b.points.length - a.points.length);
 }
@@ -54,7 +57,7 @@ export function trendOf(values: number[]): Trend | null {
   return { change, share: start ? change / start : 0, level: Math.abs(change) <= start * 0.02 ? "flat" : change > 0 ? "up" : "down" };
 }
 
-const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
+export const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 /** Der erste Tag eines Zeitraums, der heute endet. */
 export const cutOff = (today: string, days: number) => shift(today, 1 - days);
 export const since = (list: Progress[], first: string): Progress[] =>
@@ -63,13 +66,13 @@ export const since = (list: Progress[], first: string): Progress[] =>
     return kept.length ? [{ exercise, points: kept }] : [];
   });
 
-const monday = (day: string) => shift(day, -weekdayOf(day));
+export const mondayOf = (day: string) => shift(day, -weekdayOf(day));
 /** Bewegtes Gewicht je Woche. Eine Woche ohne Training ist wirklich 0. */
 export function volumeOf(list: Progress[], today: string, days: number) {
   const sums = new Map<string, number>();
-  for (let week = monday(cutOff(today, days)); week <= today; week = shift(week, 7)) sums.set(week, 0);
+  for (let week = mondayOf(cutOff(today, days)); week <= today; week = shift(week, 7)) sums.set(week, 0);
   for (const { points } of list) for (const { day, volume } of points) {
-    const week = monday(day);
+    const week = mondayOf(day);
     if (sums.has(week)) sums.set(week, sums.get(week)! + volume);
   }
   return [...sums].map(([week, value]) => ({ week, value }));

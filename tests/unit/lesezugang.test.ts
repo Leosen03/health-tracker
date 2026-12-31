@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, health_values, settings, reminders, push_devices, health_requests");
+  await db.exec("truncate read_keys, ingest_keys, sync_runs, daily_metrics, sleep_segments, weight_entries, weight_profile, weight_photos, entries, entry_fields, habits, habit_checks, foods, food_log, workout_routes, workouts, training_plans, training_goals, training_exercises, nutrition_goals, recipes, recipe_items, recipe_photos, shopping_items, health_values, settings, reminders, push_devices, health_requests");
   await db.query("insert into read_keys (key_hash, person_id) values ($1, $2), ($3, $4)", [hash(KEY_A), PERSON_A, hash(KEY_B), PERSON_B]);
   await db.query("insert into ingest_keys (key_hash, person_id) values ($1, $2)", [hash(SENDING_KEY), PERSON_A]);
   vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
@@ -209,6 +209,9 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   friendships: allFor("gehört zu den Freunden und ist kein Messwert", ["person_a", "person_b", "requested_by", "created_at", "accepted_at"]),
   groups: allFor("gehört zu den Gruppen und ist kein Messwert", ["id", "name", "metrics", "created_at"]),
   group_members: allFor("gehört zu den Gruppen und ist kein Messwert", ["group_id", "slot", "invited_by", "invited_at", "joined_at"]),
+  challenges: allFor("gehört zu den Gruppen und ist kein Messwert", ["id", "group_id", "kind", "metric", "start_day", "days", "goal", "created_by", "created_at"]),
+  shared_items: allFor("gehört zu den Gruppen und ist kein Messwert", ["id", "group_id", "kind", "source", "name", "content", "shared_at"]),
+  challenge_people: allFor("gehört zu den Gruppen und ist kein Messwert", ["challenge_id", "group_id", "joined_at"]),
   weight_photos: allFor("Fotos bleiben draußen, entschieden von Leandro am 26.12.2026", ["id", "created_at", "content"]),
   recipe_photos: allFor("Fotos bleiben draußen, wie die beim Gewicht", ["recipe_id", "id", "created_at", "content"]),
   daily_metrics: { time_zone: "der Tag steht schon fest", updated_at: "nur Technik" },
@@ -219,6 +222,7 @@ const LEFT_OUT: Record<string, Record<string, string>> = {
   foods: { created_at: "nur Technik" },
   food_log: { created_at: "nur Technik, wann es gegessen wurde, steht in occurred_at" },
   recipe_items: { id: "nur Technik, die Zutat steht in ihrem Rezept", position: "steckt in der Reihenfolge von ingredients" },
+  workout_routes: allFor("neu mit 4.4, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["workout_id", "climb", "points", "created_at"]),
   workouts: allFor("neu mit 4.2, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "started_at", "time_zone", "seconds", "name", "program", "goal", "kcal", "sets", "created_at", "distance_m"]),
   training_plans: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["id", "name", "days", "created_at"]),
   training_goals: allFor("neu mit 4.1, kommt dazu, sobald beide der Änderung am Vertrag zugestimmt haben", ["goal", "steps", "runs", "run_minutes"]),

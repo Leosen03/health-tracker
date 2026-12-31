@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getAuthClient } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
-import type { DayValue, Values } from "./rechnen";
+import { type DayValue, type Values, shiftDay } from "./rechnen";
 
 /** Eine Zeile aus `daily_metrics`. */
 export type StoredValue = { day: string; metric: string; source: string; value: number };
@@ -49,3 +49,14 @@ export const getValues = cache(async (): Promise<Values> => {
   if (error) throw new Error(`Werte nicht lesbar: ${error.code}`);
   return valuesFrom(data);
 });
+
+/** Was für die Erholung zählt, ab einem Tag. In zwei Hälften bis und nach `middle`, denn mehr als 1000 Zeilen liefert die Datenbank nicht auf einmal. */
+export async function getValuesSince(first: string, middle: string): Promise<Values> {
+  const supabase = await getAuthClient();
+  const part = () => supabase.from("daily_metrics").select("day, metric, source, value").in("metric", METRICS.filter((metric) => metric !== "steps"));
+  const answers = await Promise.all([part().gte("day", first).lte("day", middle).limit(1000), part().gte("day", shiftDay(middle, 1)).limit(1000)].map((query) => answerInTime(Promise.resolve(query))));
+  return valuesFrom(answers.flatMap(({ data, error }) => {
+    if (error) throw new Error(`Werte nicht lesbar: ${error.code}`);
+    return data;
+  }));
+}

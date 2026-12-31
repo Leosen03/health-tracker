@@ -689,3 +689,54 @@ Der Speicher für alle Fotos zusammen, statt der Abfrage in Abschnitt 31:
 select pg_size_pretty(pg_database_size(current_database())) as gesamt, (select pg_size_pretty(sum(size)::bigint) from (
     select octet_length(content) as size from public.weight_photos union all select octet_length(content) from public.recipe_photos) fotos) as fotos, (select count(*) from auth.users) as konten;
 ```
+
+## 37. Challenges (6.4)
+
+**In `health-test` und `health-echt` am 30.12.2026 ausgeführt, nicht noch einmal ausführen.** Nach den Dateien aus den Abschnitten 27 und 31 und vor dem Veröffentlichen der App, sonst steht unter „Wir“ bei den Challenges „Gerade nicht erreichbar“. Alles andere läuft ohne sie weiter, und die jetzige App läuft vorher und nachher. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270124000000_challenges.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte. Den Abschnitten 32 bis 36 greift sie nicht vor.
+
+Kontrolle, erwartet wird genau eine Zeile mit `2`, `0`, `false`, `4`, `true`:
+
+```sql
+select (select count(*) from pg_class where oid in ('public.challenges'::regclass, 'public.challenge_people'::regclass) and relrowsecurity) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename in ('challenges', 'challenge_people')) as anzahl,
+  (select bool_or(has_any_column_privilege(r, t, 'select, insert, update') or has_table_privilege(r, t, 'delete, truncate'))
+    from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['public.challenges', 'public.challenge_people']) t) as offen,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""']
+    and proname in ('my_challenges', 'create_challenge', 'join_challenge', 'delete_challenge')
+    and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.my_challenges()%' as herunterladen;
+```
+
+In der Sicherung stehen Challenges so wenig wie die Gruppen, zu denen sie gehören.
+
+## 38. Pläne und Rezepte teilen (6.5)
+
+**In `health-test` und `health-echt` am 31.12.2026 ausgeführt, nicht noch einmal ausführen.** Nach den Dateien aus den Abschnitten 34 und 37 und vor dem Veröffentlichen der App, sonst steht unter „Wir“ bei den Plänen und Rezepten „Gerade nicht erreichbar“. Alles andere läuft ohne sie weiter, und die jetzige App läuft vorher und nachher. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270125000000_teilen.sql` im SQL Editor ausführen. Die Datei löscht nichts und ändert keine gespeicherten Werte.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `0`, `false`, `4`, `true`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.shared_items'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'shared_items') as anzahl,
+  (select bool_or(has_any_column_privilege(r, 'public.shared_items', 'select, insert, update') or has_table_privilege(r, 'public.shared_items', 'delete, truncate'))
+    from unnest(array['anon', 'authenticated', 'service_role']) r) as offen,
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and proconfig = array['search_path=""']
+    and proname in ('my_shared_items', 'share_item', 'take_shared_item', 'withdraw_shared_item')
+    and has_function_privilege('authenticated', oid, 'execute') and not has_function_privilege('anon', oid, 'execute')) as funktionen,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.my_shared_items()%' as herunterladen;
+```
+
+In der Sicherung steht nicht, was gerade geteilt ist. Übernommene Kopien sind normale eigene Pläne und Rezepte und stehen darin.
+
+## 39. Laufstrecken (4.4)
+
+**In beiden Projekten ausgeführt und kontrolliert am 31.12.2026.** Muss vor dem Veröffentlichen der App laufen, sonst scheitert der Import von Läufen. Alles andere geht auch ohne, und die alte App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270126000000_laufstrecken.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `false`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.workout_routes'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'workout_routes') as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.workout_routes%' and pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.workout_routes%' as eigene_daten,
+  has_table_privilege('anon', 'public.workout_routes', 'select') or has_column_privilege('authenticated', 'public.workout_routes', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.workout_routes', 'points', 'update') as zu_viel;
+```
