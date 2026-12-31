@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import type { Period } from "../diagramme/zeitraum";
 import { useToday } from "../gewohnheiten/haken";
-import { Actions, ButtonLink, Loading, Notice, Skeleton } from "../ui/bausteine";
+import { Actions, ButtonLink, List, Loading, Notice, Row, Skeleton } from "../ui/bausteine";
 import { SheetBox } from "../ui/blatt";
 import { Icon } from "../ui/symbole";
 import { NewPlan, SetupForm, useSetup } from "./einstellungen";
@@ -64,6 +64,8 @@ export function Overview({ person, today: first, period, stored, workouts, plans
   return (
     <>
       <TotalsView period={period} today={today} totals={stored && withWaiting(stored, outbox.waiting, period, "workouts")} facts={workoutFacts} />
+
+      <div className={styles.load}><List><Row name="Belastung" detail="Deine Trainingszeit neben der Erholung" badge={{ icon: "pulse", color: "var(--accent)" }} href={`${PATH}/belastung`} /></List></div>
 
       <section className={styles.section} aria-labelledby={`${id}w`}>
         <div ref={title}><Head id={`${id}w`} title="Deine Workouts"><NewPlan label="Erstellen" /></Head></div>

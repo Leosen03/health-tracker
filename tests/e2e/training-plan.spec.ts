@@ -365,6 +365,36 @@ test("Fortschritt: wer über die Säulen zieht, wechselt die Woche", async ({ pa
   await expect(slider).toHaveValue("0");
 });
 
+test("Belastung: Trainingszeit je Woche neben der Erholung", async ({ page, request }) => {
+  const own = await data(request, await signIn(page));
+  await page.goto(`${PATH}/belastung`);
+  await expect(page.getByRole("main")).toContainText("Kein Training in den letzten zwölf Wochen");
+  // Neun Wochen je eine Stunde, in der letzten vollen Woche fünf. Alles erfunden.
+  const weekday = (new Date().getUTCDay() + 6) % 7;
+  const lastWeek = weekday + 5;
+  for (let back = 0; back < 9; back++) await own.bench(lastWeek + 7 * back, 60, 8);
+  for (let more = 0; more < 4; more++) await own.bench(lastWeek, 60, 8);
+  const claims = JSON.parse(Buffer.from((await own.headers()).authorization.split(".")[1]!, "base64url").toString());
+  const values = Array.from({ length: 50 }, (_, ago) => {
+    const bad = ago > weekday && ago <= weekday + 7;
+    const day = new Date(Date.now() - ago * DAY).toISOString().slice(0, 10);
+    return [["sleep_minutes", bad ? 280 : 430 + (ago % 3) * 10], ["resting_hr", bad ? 70 : 54 + (ago % 3)]].map(([metric, value]) => ({ person_id: claims.sub, day, metric, value, source: "apple", time_zone: "Europe/Berlin" }));
+  }).flat();
+  const stored = await request.post(`${API}/rest/v1/daily_metrics?on_conflict=person_id,day,metric,source`, { headers: { apikey: "sb_secret_test", prefer: "resolution=merge-duplicates" }, data: values });
+  expect(stored.ok(), await stored.text()).toBe(true);
+
+  await page.goto(PATH);
+  await page.getByRole("link", { name: /^Belastung/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Belastung" })).toBeVisible();
+  const slider = page.getByRole("slider", { name: "Woche" });
+  await expect(slider).toHaveAttribute("aria-valuetext", /^Diese Woche: 0 Min., Bisher weniger/);
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Letzte Woche: 5 Std., Deutlich mehr als sonst, Erholung Niedrig");
+  const facts = page.getByRole("region", { name: "Letzte Woche", exact: true });
+  await expect(facts).toContainText("5 Mal, 5 Std.");
+  await expect(facts).toContainText("ErholungNiedrig");
+});
+
 test("bei einer Störung bleiben die fertigen Programme benutzbar", async ({ page, request }) => {
   const email = await signIn(page);
   await setBroken(request, email, "daten");
@@ -374,7 +404,7 @@ test("bei einer Störung bleiben die fertigen Programme benutzbar", async ({ pag
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  for (const [name, path, atLeast] of [["Kacheln", `${WORKOUT}?plan=gym&tag=1`, 40], ["Fortschritt", `${PATH}/fortschritt`, 10], ["Übung", `${PATH}/uebungen/bankdruecken`, 15], ["Vorschlag", `${PATH}/vorschlag`, 30], ["Baukasten", `${PATH}/plan/neu`, 12]] as const) {
+  for (const [name, path, atLeast] of [["Kacheln", `${WORKOUT}?plan=gym&tag=1`, 40], ["Fortschritt", `${PATH}/fortschritt`, 10], ["Belastung", `${PATH}/belastung`, 10], ["Übung", `${PATH}/uebungen/bankdruecken`, 15], ["Vorschlag", `${PATH}/vorschlag`, 30], ["Baukasten", `${PATH}/plan/neu`, 12]] as const) {
     test(`gut lesbar auf kleinen Bildschirmen und mit größter Schrift: ${name}, ${colorScheme}`, async ({ page, request }) => {
       test.slow();
       await page.emulateMedia({ colorScheme });

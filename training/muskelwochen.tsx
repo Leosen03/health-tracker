@@ -1,12 +1,13 @@
 "use client";
 
-import { type CSSProperties, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Section } from "../ui/bausteine";
 import { Icon } from "../ui/symbole";
 import { Body } from "./figur";
 import { type Progress, mondayOf } from "./fortschritt";
 import { type Load, type Muscle, muscleKeys, muscles } from "./muskeln";
 import styles from "./rekorde.module.css";
+import { WeekSlider } from "./wochenwahl";
 import { type MuscleWeek, muscleWeeks } from "./wochen";
 
 const FIRST = 5;
@@ -33,7 +34,6 @@ export function MuscleWeeks({ progress, today, days }: { progress: Progress[]; t
   const [playing, setPlaying] = useState(false);
   const found = weeks.findIndex(({ week }) => week === chosen);
   const index = found >= 0 ? found : Math.max(weeks.findLastIndex(({ sets }) => sets > 0), 0);
-  const drag = useRef<{ from: number; on: boolean }>(null);
   const week = weeks[index]!;
 
   useEffect(() => {
@@ -59,11 +59,7 @@ export function MuscleWeeks({ progress, today, days }: { progress: Progress[]; t
   const when = week.week === now ? "diese Woche" : index === last - 1 && weeks[last]!.week === now ? "letzte Woche" : `Woche ab ${long.format(at(week.week))}`;
   const choose = (next: number) => {
     setPlaying(false);
-    setChosen(weeks[Math.min(Math.max(next, 0), last)]!.week);
-  };
-  const slide = (event: PointerEvent<HTMLElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    choose(Math.floor(((event.clientX - box.left) / box.width) * weeks.length));
+    setChosen(weeks[next]!.week);
   };
   const pick = (muscle: Muscle) => setPicked(picked === muscle ? null : muscle);
   return (
@@ -74,17 +70,7 @@ export function MuscleWeeks({ progress, today, days }: { progress: Progress[]; t
           <button type="button" aria-label={playing ? "Anhalten" : "Wochen abspielen"} onClick={() => { if (!playing && index >= last) setChosen(weeks[0]!.week); setPlaying(!playing); }}><Icon name={playing ? "pause" : "play"} /></button>
         </div>
         <div className={styles.body}><Body load={load} onPick={pick} /></div>
-        <div className={styles.slider} data-many={weeks.length > 20 || undefined}
-          onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { from: event.clientX, on: false }; }}
-          onPointerMove={(event) => {
-            // Erst seitwärts wird gezogen. Wer hier nur die Seite rollt, behält seine Woche.
-            if (drag.current && (drag.current.on ||= Math.abs(event.clientX - drag.current.from) > 6)) slide(event);
-          }}
-          onPointerUp={(event) => { if (drag.current) slide(event); drag.current = null; }}
-          onPointerCancel={() => { drag.current = null; }}>
-          <input type="range" aria-label="Woche" min={0} max={last} value={index} onChange={(event) => choose(Number(event.target.value))} aria-valuetext={`${when}: ${setsText(amount(week, picked))}`} />
-          <Bars values={weeks.map((one) => amount(one, picked))} chosen={index} />
-        </div>
+        <WeekSlider count={weeks.length} index={index} text={`${when}: ${setsText(amount(week, picked))}`} onChoose={choose}><Bars values={weeks.map((one) => amount(one, picked))} chosen={index} /></WeekSlider>
         <p className={styles.axis} aria-hidden="true"><span>{short.format(at(weeks[0]!.week))}</span><span>{weeks[last]!.week === now ? "Diese Woche" : short.format(at(weeks[last]!.week))}</span></p>
       </section>
       <Section title="Deine Muskeln" footnote="Je heller ein Muskel glüht, desto mehr Sätze waren es in der gewählten Woche. Für helfende Muskeln zählt ein Satz halb.">

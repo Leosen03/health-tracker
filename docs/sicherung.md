@@ -41,7 +41,7 @@ In `health-test`, einmal vor dem Abhaken von 1.9. Das Skript überschreibt nie e
 
 1. `health-test` leeren. **Vorher oben links prüfen, dass wirklich `health-test` ausgewählt ist:**
 
-   `truncate public.daily_metrics, public.sync_runs, public.sleep_segments, public.entries, public.entry_fields, public.weight_profile, public.weight_entries, public.weight_photos, public.settings, public.habits, public.habit_checks, public.foods, public.food_log, public.workouts, public.training_plans, public.training_goals, public.training_exercises, public.nutrition_goals, public.recipes, public.recipe_items, public.recipe_photos, public.shopping_items, public.health_values, public.health_requests, public.reminders, public.push_devices, public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items, public.consents, public.invite_codes;`
+   `truncate public.daily_metrics, public.sync_runs, public.sleep_segments, public.entries, public.entry_fields, public.weight_profile, public.weight_entries, public.weight_photos, public.settings, public.habits, public.habit_checks, public.foods, public.food_log, public.workout_routes, public.workouts, public.training_plans, public.training_goals, public.training_exercises, public.nutrition_goals, public.recipes, public.recipe_items, public.recipe_photos, public.shopping_items, public.health_values, public.health_requests, public.reminders, public.push_devices, public.profiles, public.friendships, public.groups, public.group_members, public.challenges, public.challenge_people, public.shared_items, public.consents, public.invite_codes;`
 2. Zurückspielen, mit Adresse und Secret Key von `health-test`:
 
    ```powershell

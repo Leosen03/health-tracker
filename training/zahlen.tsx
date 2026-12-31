@@ -15,6 +15,13 @@ export function spoken(seconds: number) {
   return parts.filter(([value]) => value).map(([value, unit]) => count(value, unit, `${unit}n`)).join(", ") || "0 Minuten";
 }
 
+/** Der Tag am Ort des Trainings, auch nach Mitternacht oder auf Reisen. Das Jahr steht nur da, wenn es nicht das laufende ist. */
+export function dayText({ startedAt, timeZone }: { startedAt: string; timeZone: string }, weekday?: "short" | "long") {
+  const [day, now] = [new Date(startedAt), new Date()];
+  const year = (date: Date) => date.toLocaleDateString("en-CA", { year: "numeric", timeZone });
+  return new Intl.DateTimeFormat("de-DE", { weekday, day: "numeric", month: "long", ...(year(day) !== year(now) && { year: "numeric" }), timeZone }).format(day);
+}
+
 /** „6,2“: höchstens zwei Stellen, wie auf der Uhr. */
 export const kilometres = (meters: number) => (meters / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 /** Minuten je Kilometer, „5:31“. */

@@ -41,6 +41,11 @@ const TABLES: Record<string, { readable: boolean; row: (person: string) => Row; 
     }),
     change: "name = 'x'",
   },
+  workout_routes: {
+    readable: true,
+    row: (person_id) => ({ person_id, workout_id: person_id, climb: 40, points: JSON.stringify([[0, 0, 0, 0], [30, 40, 50, 15]]) }),
+    change: "climb = 1",
+  },
   training_plans: {
     readable: true,
     row: (person_id) => ({ person_id, id: person_id, name: "Mein Plan", days: JSON.stringify([{ name: "Tag 1", items: [{ exercise: "bankdruecken", sets: 3, from: 8, to: 12, rest: 90 }] }]) }),
@@ -237,6 +242,29 @@ test("jede Zeile hängt am Konto ihrer Person: Ohne Konto entsteht sie nicht, un
   expect(rows).toEqual([...Object.keys(ALL_TABLES), ...members].sort().map((name) => ({ name, target: members.includes(name) ? "profiles cascade" : "auth.users cascade" })));
 });
 
+test("eine Strecke hängt nur am eigenen Training, verschwindet mit ihm und hat Grenzen", async () => {
+  const good = JSON.stringify([[0, 0, 0, 0], [30, 40, 50, 15]]);
+  const run = "00000000-0000-4000-8000-0000000000fe";
+  const as = (sql: string, params?: unknown[]) => queryAs(db, "authenticated", signedIn(PERSON_A), sql, params);
+  const add = (workout_id: string, points = good, climb: number | null = 40) => as("insert into public.workout_routes (workout_id, climb, points) values ($1, $2, $3)", [workout_id, climb, points]);
+  const stored = async () => (await db.query("select person_id from public.workout_routes where workout_id = $1", [run])).rows;
+  await db.query(...insertSql("workouts", { ...TABLES.workouts!.row(PERSON_A), id: run }));
+  try {
+    // Dieselbe Antwort, ob es das Training bei jemand anderem gibt oder gar nicht. Die Strecke von B muss dafür weg, sonst fiele nur ihre Kennung auf.
+    await db.query("delete from public.workout_routes where person_id = $1", [PERSON_B]);
+    for (const id of [PERSON_B, "00000000-0000-4000-8000-0000000000ff"]) await expect(add(id)).rejects.toThrow("workout_routes_workout_id_person_id_fkey");
+    for (const points of ["[]", '"x"', JSON.stringify(Array.from({ length: 301 }, () => [0, 0, 0, 0]))]) await expect(add(run, points), points.slice(0, 20)).rejects.toThrow("workout_routes_points_check");
+    await expect(add(run, good, -1)).rejects.toThrow("workout_routes_climb_check");
+    await add(run, good, null);
+    expect(await stored()).toEqual([{ person_id: PERSON_A }]);
+    await as("delete from public.workouts where id = $1", [run]);
+    expect(await stored()).toEqual([]);
+  } finally {
+    await db.query("delete from public.workouts where id = $1", [run]);
+    await db.query(...insertSql("workout_routes", TABLES.workout_routes!.row(PERSON_B))).catch(() => {});
+  }
+});
+
 test("es gibt keine Sichten, die Zugriffsregeln umgehen könnten", async () => {
   const { rows } = await db.query("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('v', 'm', 'f')");
   expect(rows).toEqual([]);
@@ -276,6 +304,7 @@ test("der Server hat nur die Rechte, die er braucht", async () => {
     weight_entries: "INSERT SELECT",
     weight_photos: "INSERT SELECT",
     weight_profile: "INSERT SELECT",
+    workout_routes: "INSERT SELECT",
     workouts: "INSERT SELECT",
   });
 });
@@ -392,6 +421,7 @@ test("ein angemeldetes Konto darf nur diese Spalten schreiben, nie die Person", 
     { right: "authenticated weight_photos INSERT", columns: "content id" },
     { right: "authenticated weight_profile INSERT", columns: "age goal goal_is_normal height" },
     { right: "authenticated weight_profile UPDATE", columns: "age goal goal_is_normal height" },
+    { right: "authenticated workout_routes INSERT", columns: "climb points workout_id" },
     { right: "authenticated workouts INSERT", columns: "distance_m goal id kcal name program seconds sets started_at time_zone" },
   ]);
 });

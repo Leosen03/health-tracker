@@ -289,3 +289,7 @@ a.entry:focus-visible {
     column-gap: 12px;
   }
 }
+
+.load {
+  padding-top: 20px;
+}

@@ -727,3 +727,16 @@ select (select relrowsecurity from pg_class where oid = 'public.shared_items'::r
 ```
 
 In der Sicherung steht nicht, was gerade geteilt ist. Übernommene Kopien sind normale eigene Pläne und Rezepte und stehen darin.
+
+## 39. Laufstrecken (4.4)
+
+**In beiden Projekten ausgeführt und kontrolliert am 31.12.2026.** Muss vor dem Veröffentlichen der App laufen, sonst scheitert der Import von Läufen. Alles andere geht auch ohne, und die alte App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270126000000_laufstrecken.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `false`:
+
+```sql
+select (select relrowsecurity from pg_class where oid = 'public.workout_routes'::regclass) as regeln,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'workout_routes') as anzahl,
+  pg_get_functiondef('public.export_my_data()'::regprocedure) like '%public.workout_routes%' and pg_get_functiondef('public.delete_my_data()'::regprocedure) like '%public.workout_routes%' as eigene_daten,
+  has_table_privilege('anon', 'public.workout_routes', 'select') or has_column_privilege('authenticated', 'public.workout_routes', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.workout_routes', 'points', 'update') as zu_viel;
+```
