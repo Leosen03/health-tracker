@@ -743,7 +743,7 @@ select (select relrowsecurity from pg_class where oid = 'public.workout_routes':
 
 ## 40. Puls im Training (4.2)
 
-**Noch in keinem Projekt ausgeführt.** Muss vor dem Veröffentlichen der App laufen. Fehlt die Tabelle, zeigt die App Trainings ohne Puls, nur der Import von Läufen mit Puls scheitert. Die alte App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270127000000_puls.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts.
+**Noch in keinem Projekt ausgeführt.** Muss vor dem Veröffentlichen der App laufen. Fehlt die Tabelle, zeigt die App Trainings ohne Puls, nur der Import von Läufen mit Puls scheitert. Die alte App läuft danach unverändert weiter. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270127000000_puls.sql` im SQL Editor. Es kommt eine leere Tabelle dazu, kein Wert ändert sich. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts. Danach die wöchentliche Sicherung auf dem PC neu einrichten (`docs/sicherung.md`), sonst fehlt der Puls darin.
 
 Kontrolle, erwartet wird genau eine Zeile mit `true`, `3`, `true`, `false`, `true`:
 

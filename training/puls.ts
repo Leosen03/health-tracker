@@ -11,10 +11,18 @@ const SPARSE = 30;
 /** Dichter misst die Uhr nicht. */
 const DENSE = 5;
 
-/** `null`, wenn die Uhr in dieser Zeit kein Training aufgezeichnet hat. `from` und `start` in Millisekunden. */
-export function pulseOf(samples: { start: number; value: number }[], from: number, seconds: number): Pulse | null {
+/** In so vielen Minuten muss gemessen worden sein. Sonst lag das Training woanders, etwa bei einem Lauf, der erst später eingetragen wurde. */
+const COVERED = 0.9;
+
+/**
+ * `null`, wenn die Uhr in dieser Zeit kein Training aufgezeichnet hat. `from` und `start` in Millisekunden.
+ * `exact` heißt: Die Zeit kommt aus der Aufzeichnung selbst. Dann dürfen Pausen Lücken lassen.
+ */
+export function pulseOf(samples: { start: number; value: number }[], from: number, seconds: number, exact = false): Pulse | null {
   const inside = samples.filter(({ start }) => start >= from && start < from + seconds * 1000);
   if (seconds / inside.length > SPARSE) return null;
+  const minutes = new Set(inside.map(({ start }) => Math.floor((start - from) / 60_000)));
+  if (!exact && minutes.size < COVERED * Math.ceil(seconds / 60)) return null;
   const width = Math.max(DENSE, Math.ceil(seconds / MOST_PULSE));
   const groups = Map.groupBy(inside, ({ start }) => Math.floor((start - from) / 1000 / width));
   if (groups.size < LEAST_PULSE) return null;
@@ -28,9 +36,9 @@ export function pulseOf(samples: { start: number; value: number }[], from: numbe
 }
 
 /** So viel vom Training muss die Uhr abdecken, sonst wäre die Summe zu klein. */
-const ENOUGH = 0.8;
+const ENOUGH = 0.95;
 
-/** Gemessene Kalorien der Uhr in dieser Zeit. Was über Anfang oder Ende ragt, zählt anteilig. `null`, wenn zu viel fehlt. */
+/** Gemessene aktive Kalorien der Uhr in dieser Zeit, ohne Ruheumsatz. Was über Anfang oder Ende ragt, zählt anteilig. `null`, wenn zu viel fehlt. */
 export function kcalOf(samples: { start: number; end: number; value: number; watch: boolean }[], from: number, seconds: number): number | null {
   const to = from + seconds * 1000;
   let [sum, covered, last] = [0, 0, from];
@@ -46,10 +54,24 @@ export function kcalOf(samples: { start: number; end: number; value: number; wat
   return covered >= ENOUGH * seconds * 1000 && kcal >= 1 && kcal <= 5000 ? kcal : null;
 }
 
-export const averageOf = (points: PulsePoint[]) => Math.round(points.reduce((sum, [, beats]) => sum + beats, 0) / points.length);
-
 /** Üblicher Abstand zweier Punkte in Sekunden. */
 const stepOf = (points: PulsePoint[]) => points.slice(1).map(([second], index) => second - points[index]![0]).sort((a, b) => a - b)[Math.floor((points.length - 1) / 2)]!;
+/** Ab diesem Abstand in Sekunden fehlt etwas. */
+const gapOf = (points: PulsePoint[]) => Math.max(60, stepOf(points) * 3);
+
+/** Wie lange jeder Punkt gilt: bis zum nächsten. Vor einer Lücke und am Ende nur so lange wie üblich. */
+function lengthsOf(points: PulsePoint[]) {
+  const [step, gap] = [stepOf(points), gapOf(points)];
+  return points.map(([second], index) => {
+    const next = points[index + 1]?.[0];
+    return next !== undefined && next - second <= gap ? next - second : step;
+  });
+}
+
+export function averageOf(points: PulsePoint[]) {
+  const lengths = lengthsOf(points);
+  return Math.round(points.reduce((sum, [, beats], index) => sum + beats * lengths[index]!, 0) / lengths.reduce((sum, length) => sum + length, 0));
+}
 
 /** Ab diesem Anteil am höchsten Puls gilt er als mittel oder hoch. Das ist eine Einteilung zum Vergleichen, keine Empfehlung. */
 const [MIDDLE, HIGH] = [0.65, 0.8];
@@ -57,15 +79,15 @@ export const zones = ["high", "middle", "low"] as const;
 export type Zone = (typeof zones)[number];
 export function zonesOf(points: PulsePoint[], top: number) {
   const from: Record<Zone, number> = { high: Math.round(HIGH * top), middle: Math.round(MIDDLE * top), low: 0 };
-  const step = stepOf(points);
+  const lengths = lengthsOf(points);
   const seconds: Record<Zone, number> = { high: 0, middle: 0, low: 0 };
-  for (const [, beats] of points) seconds[zones.find((zone) => beats >= from[zone])!] += step;
+  for (const [index, [, beats]] of points.entries()) seconds[zones.find((zone) => beats >= from[zone])!] += lengths[index]!;
   return zones.map((zone) => ({ zone, from: from[zone], seconds: seconds[zone] }));
 }
 
 /** Zusammenhängende Stücke. Wo die Uhr länger nichts gemessen hat, bleibt eine Lücke statt einer erfundenen Linie. */
 export function piecesOf(points: PulsePoint[]): PulsePoint[][] {
-  const gap = Math.max(60, stepOf(points) * 3);
+  const gap = gapOf(points);
   const pieces: PulsePoint[][] = [];
   for (const point of points) {
     const before = pieces.at(-1)?.at(-1);

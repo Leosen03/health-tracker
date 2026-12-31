@@ -15,6 +15,7 @@ async function train(page: Page, request: APIRequestContext, email: string) {
   const session = await (await request.post(`${API}/auth/v1/token?grant_type=password`, { headers: { apikey: "sb_publishable_test" }, data: { email, password: "richtiges-passwort" } })).json();
   const id = crypto.randomUUID();
   const headers = { apikey: "sb_publishable_test", authorization: `Bearer ${session.access_token}` };
+  await request.post(`${API}/rest/v1/weight_entries`, { headers, data: { day: "2026-01-10", weight: 90 } });
   const added = await request.post(`${API}/rest/v1/workouts`, { headers, data: { id, started_at: time(0), time_zone: "Europe/Berlin", seconds: SECONDS, name: "Oberkörper A", program: "gym", goal: "build", kcal: 210, sets: [{ exercise: "bankdruecken", set: 1, reps: 8, weight: 60 }] } });
   expect(added.ok(), await added.text()).toBe(true);
   await page.goto(`/eintragen/training/verlauf/${id}`);
@@ -39,10 +40,10 @@ test("der Puls kommt von der Uhr dazu, die Kurve lässt sich durchziehen, und ge
 
   await sendDay(request, key);
   await page.reload();
-  await expect(stage(page).getByRole("definition")).toContainText(["140", "180", "40:00", "320"]);
+  await expect(stage(page).getByRole("definition")).toContainText(["140", "180", "40:00", "380"]);
   await expect(page.getByText("Kalorien geschätzt.")).toHaveCount(0);
   await expect(zones(page).getByRole("listitem")).toContainText([/Hoch.*ab 144.*10 Min/, /Mittel.*ab 117.*20 Min/, /Ruhig.*unter 117.*10 Min/]);
-  await expect(zones(page)).toContainText("höchsten Puls der letzten 90 Tage: 180");
+  await expect(zones(page)).toContainText("höchsten Puls in den 90 Tagen bis zu diesem Training: 180");
 
   const slider = page.getByRole("slider", { name: "Zeitpunkt im Training" });
   await slider.focus();

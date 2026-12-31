@@ -36,8 +36,8 @@ type Source = { packed: Blob; unpack?: boolean; size?: number; /** GPS-Dateien i
 export type Routes = { routes: Route[]; lost: number };
 /** Ein Lauf aus dem Export mit den Namen seiner GPS-Dateien. Nach einer Unterbrechung sind es mehrere. */
 type Run = { files: string[]; pauses: Pause[]; timeZone?: string; watch: boolean };
-/** Alle Messungen des Pulses, Beginn und Wert unter derselben Nummer. */
-type Beats = { starts: number[]; values: number[] };
+/** Alle Messungen des Pulses, nach Stunde sortiert abgelegt: Beginn und Wert abwechselnd. So sucht ein Lauf nicht in allen Jahren. */
+type Beats = Map<number, number[]>;
 const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 async function readRecords({ packed, unpack, size, routes }: Source, onProgress: (share: number) => void) {
@@ -58,7 +58,7 @@ async function readRecords({ packed, unpack, size, routes }: Source, onProgress:
   const runs: Run[] = [];
   let run: Run | undefined;
   // Der Puls steht im Export vor den Läufen. Deshalb bleiben bis zum Ende alle Messungen im Speicher, als nackte Zahlen.
-  const beats: Beats = { starts: [], values: [] };
+  const beats: Beats = new Map();
   let [text, length, started, ended, exported] = ["", 0, false, false, ""];
   try {
     for (let part = await reader.read(); !part.done; part = await reader.read()) {
@@ -71,8 +71,11 @@ async function readRecords({ packed, unpack, size, routes }: Source, onProgress:
         if (name === "Record") {
           tally.add(attributes!);
           if (routes?.size && attributes!.includes('"HKQuantityTypeIdentifierHeartRate"')) {
-            beats.starts.push(toTime(attribute(attributes!, "startDate")));
-            beats.values.push(Number(attribute(attributes!, "value")));
+            const start = toTime(attribute(attributes!, "startDate"));
+            const hour = beats.get(hourOf(start));
+            const value = Number(attribute(attributes!, "value"));
+            if (hour) hour.push(start, value);
+            else beats.set(hourOf(start), [start, value]);
           }
         }
         else if (name === "ExportDate") exported = attributes!;
@@ -125,13 +128,17 @@ async function readRoutes(file: Blob, entries: Source["routes"], runs: Run[], be
   return { routes: withoutDoubles(found), lost };
 }
 
-function pulseIn({ starts, values }: Beats, from: number, to: number) {
+const hourOf = (time: number) => Math.floor(time / 3_600_000);
+function pulseIn(beats: Beats, from: number, to: number) {
   const inside = [];
-  for (let index = 0; index < starts.length; index++) {
-    const [start, value] = [starts[index]!, values[index]!];
-    if (start >= from && start <= to && value >= BEATS.least && value <= BEATS.most) inside.push({ start, value });
+  for (let hour = hourOf(from); hour <= hourOf(to); hour++) {
+    const list = beats.get(hour) ?? [];
+    for (let index = 0; index < list.length; index += 2) {
+      const [start, value] = [list[index]!, list[index + 1]!];
+      if (start >= from && start <= to && value >= BEATS.least && value <= BEATS.most) inside.push({ start, value });
+    }
   }
-  return pulseOf(inside, from, Math.ceil((to - from) / 1000)) ?? undefined;
+  return pulseOf(inside, from, Math.ceil((to - from) / 1000), true) ?? undefined;
 }
 
 async function textOf(file: Blob, entry: Entry | undefined) {

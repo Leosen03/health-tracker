@@ -2,10 +2,11 @@
 
 import { useId, useState } from "react";
 import type { Workout } from "./eingabe";
+import { RUN } from "./programme";
 import { type Pulse, type Zone, averageOf, piecesOf, zonesOf } from "./puls";
 import styles from "./puls.module.css";
 import { WeekSlider } from "./wochenwahl";
-import { type Fact, Facts, Said, clock, count, dayText, spoken } from "./zahlen";
+import { type Fact, Facts, Said, clock, count, dayText, kilometres, pace, spoken } from "./zahlen";
 
 const [WIDTH, TOP, FLOOR] = [290, 12, 150];
 /** So fein lässt sich durch das Training ziehen, auch mit den Pfeiltasten. */
@@ -35,10 +36,10 @@ export function PulseView({ workout, pulse: { highest, points, kcal }, top, whol
   const facts: Fact[] = [
     { label: "Schnitt", value: String(averageOf(points)), said: perMinute(averageOf(points)) },
     { label: "Höchster", value: String(highest), said: perMinute(highest) },
+    ...(whole && workout.distance !== undefined ? [{ label: "km", value: kilometres(workout.distance) }, { label: "pro km", value: pace(workout.distance, workout.seconds), said: spoken(Math.round(workout.seconds / (workout.distance / 1000))) }] : []),
     ...(whole ? [{ label: "Dauer", value: clock(workout.seconds), said: spoken(workout.seconds) }] : []),
     ...(whole && workout.kcal !== null ? [{ label: "kcal", value: workout.kcal.toLocaleString("de-DE") }] : []),
   ];
-  const measured = kcal !== null && kcal === workout.kcal;
 
   return (
     <>
@@ -67,7 +68,7 @@ export function PulseView({ workout, pulse: { highest, points, kcal }, top, whol
         </div>
         <Facts facts={facts} />
       </section>
-      <p className={styles.foot}>Zieh über die Kurve, um jeden Moment zu sehen. Gemessen von deiner Uhr.{measured ? " Die Kalorien auch." : whole && workout.kcal !== null && " Kalorien geschätzt."}</p>
+      <p className={styles.foot}>Zieh über die Kurve, um jeden Moment zu sehen. {kcal !== null ? " Die Kalorien sind gemessen, dein Ruheumsatz ist dabei." : whole && workout.kcal !== null && " Kalorien geschätzt."}{whole && workout.program === RUN && " Falsch eingetragen? Lösch den Lauf und trag ihn neu ein."}</p>
       <section className={styles.zones} aria-labelledby={`${id}-zones`}>
         <h2 id={`${id}-zones`}>Wie hoch dein Puls war</h2>
         <ul role="list">
@@ -79,7 +80,7 @@ export function PulseView({ workout, pulse: { highest, points, kcal }, top, whol
             </li>
           ))}
         </ul>
-        <p>Verglichen mit deinem höchsten Puls der letzten 90 Tage: {Math.max(top, highest)}.</p>
+        <p>{top ? `Verglichen mit deinem höchsten Puls in den 90 Tagen bis zu diesem Training: ${Math.max(top, highest)}.` : `Verglichen mit dem höchsten Puls dieses Trainings: ${highest}.`}</p>
       </section>
     </>
   );

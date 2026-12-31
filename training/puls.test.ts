@@ -27,9 +27,27 @@ test("ohne Training auf der Uhr gibt es keine Kurve", () => {
 });
 
 test("Lücken bleiben Lücken und zählen in keinem Bereich", () => {
-  const { points } = pulseOf(every(5, 1200).filter(({ start }) => start < FROM + 300_000 || start >= FROM + 900_000), FROM, 1200)!;
+  const { points } = pulseOf(every(5, 1200).filter(({ start }) => start < FROM + 300_000 || start >= FROM + 900_000), FROM, 1200, true)!;
   expect(piecesOf(points).map((piece) => piece.length)).toEqual([60, 60]);
   expect(zonesOf(points, 200).reduce((sum, { seconds }) => sum + seconds, 0)).toBe(600);
+});
+
+test("ein Training, das die Uhr nur zum Teil aufgezeichnet hat, bekommt keine Kurve", () => {
+  // Der Lauf ging von 17:00 bis 17:30 und wurde erst um 17:45 eingetragen. Danach misst die Uhr nur noch alle fünf Minuten.
+  const samples = [...every(5, 1800), ...every(300, 3600).filter(({ start }) => start >= FROM + 1_800_000)];
+  expect(pulseOf(samples, FROM + 900_000, 1800)).toBeNull();
+  expect(pulseOf(samples, FROM + 60_000, 1800)).not.toBeNull();
+});
+
+test("die Minuten stimmen auch, wenn die Uhr ungleichmäßig misst", () => {
+  for (const steps of [[8], [7.5], [4, 9, 6, 5], [4, 6]]) for (const seconds of [1200, 1500, 2400, 3600]) {
+    const samples = [];
+    for (let at = 0, turn = 0; at < seconds; at += steps[turn++ % steps.length]!) samples.push({ start: FROM + at * 1000, value: at < seconds / 2 ? 100 : 180 });
+    const { points } = pulseOf(samples, FROM, seconds)!;
+    const [high, , low] = zonesOf(points, 180);
+    expect(Math.abs(high!.seconds - seconds / 2), `${steps} ${seconds}`).toBeLessThan(20);
+    expect(Math.abs(low!.seconds - seconds / 2), `${steps} ${seconds}`).toBeLessThan(20);
+  }
 });
 
 test("Bereiche richten sich nach dem höchsten Puls", () => {
@@ -44,7 +62,7 @@ test("Kalorien zählen nur von der Uhr, anteilig am Rand, und nur wenn genug da 
   // Eine halbe Minute steht vorn über, hinten fehlt eine halbe.
   expect(kcalOf(hour, FROM + 30_000, 3600)).toBe(357);
   expect(kcalOf([...hour, ...hour, minute(5, 90, false)], FROM, 3600)).toBe(360);
-  expect(kcalOf(hour.slice(0, 40), FROM, 3600)).toBeNull();
+  expect(kcalOf(hour.slice(0, 55), FROM, 3600)).toBeNull();
   expect(kcalOf(hour.map((sample) => ({ ...sample, watch: false })), FROM, 3600)).toBeNull();
 });
 

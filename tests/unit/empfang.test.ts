@@ -652,21 +652,23 @@ describe("alle Messwerte", () => {
 
   describe("im Training", () => {
     const WORKOUT = "00000000-0000-4000-8000-0000000000c1";
-    const train = (person = PERSON_A) => db.query("insert into workouts (id, person_id, started_at, time_zone, seconds, name, program, goal, kcal, sets) values ($1, $2, '2026-01-15T17:00:00Z', 'Europe/Berlin', 600, 'Oberkörper A', 'gym', 'build', 90, $3)", [WORKOUT, person, JSON.stringify([{ exercise: "bankdruecken", set: 1, reps: 8 }])]);
+    const weigh = () => db.query("insert into weight_entries (person_id, day, weight) values ($1, '2026-01-10', 60)", [PERSON_A]);
+    const train = (person = PERSON_A) => db.query("insert into workouts (id, person_id, started_at, time_zone, seconds, name, program, goal, kcal, sets) values ($1, $2, '2026-01-15T17:00:00Z', 'Europe/Berlin', 600, 'Oberkörper A', 'gym', 'build', 70, $3)", [WORKOUT, person, JSON.stringify([{ exercise: "bankdruecken", set: 1, reps: 8 }])]);
     const time = (second: number) => new Date(Date.parse("2026-01-15T17:00:00Z") + second * 1000).toISOString().replace(".000Z", "+00:00");
     /** Alle fünf Sekunden ein Wert, auch eine Minute davor und danach. */
     const beats = (step = 5) => Array.from({ length: 720 / step }, (_, index) => [time(index * step - 60), time(index * step - 60), index * step < 60 || index * step >= 660 ? "190" : "140", "count/min", "Uhr von Test"].join("\t"));
     const burned = Array.from({ length: 10 }, (_, index) => [time(index * 60), time(index * 60 + 60), "8", "kcal", "Apple Watch von Test"].join("\t"));
     const pulse = async () => (await db.query("select person_id, highest, jsonb_array_length(points) as points, kcal from workout_pulse")).rows;
-    afterEach(() => db.exec("truncate workouts cascade"));
+    afterEach(() => db.exec("truncate workouts, weight_entries cascade"));
 
     test("bleibt der Puls, davor und danach nicht, und doppeltes Senden ändert nichts", async () => {
       await train();
+      await weigh();
       for (let turn = 0; turn < 2; turn++) expect((await answer("Heart Rate", beats())).status).toBe(200);
       expect(await pulse()).toEqual([{ person_id: PERSON_A, highest: 140, points: 120, kcal: null }]);
       expect((await answer("Active Calories", burned)).status).toBe(200);
-      expect(await pulse()).toMatchObject([{ kcal: 80 }]);
-      expect((await db.query("select kcal from workouts")).rows).toEqual([{ kcal: 80 }]);
+      expect(await pulse()).toMatchObject([{ kcal: 90 }]);
+      expect((await db.query("select kcal from workouts")).rows).toEqual([{ kcal: 90 }]);
     });
 
     test("ohne Training auf der Uhr bleibt alles, wie es war", async () => {
@@ -674,7 +676,7 @@ describe("alle Messwerte", () => {
       await answer("Heart Rate", beats(120));
       await answer("Active Calories", burned);
       expect(await pulse()).toEqual([]);
-      expect((await db.query("select kcal from workouts")).rows).toEqual([{ kcal: 90 }]);
+      expect((await db.query("select kcal from workouts")).rows).toEqual([{ kcal: 70 }]);
     });
 
     test("das Training des anderen bekommt nichts", async () => {

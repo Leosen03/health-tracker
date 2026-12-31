@@ -119,7 +119,7 @@ export function lastSets(workouts: Workout[], exercise: string): DoneSet[]; // d
 - [x] Tests: Puls kommt vor dem Training an, danach, doppelt, mit Lücken, ohne passendes Training, vom anderen Konto
 - [x] Ohne Watch oder ohne Kurzbefehl läuft das Training wie bisher, mit geschätzten Kalorien
 
-**Grenzen:** Eine Kurve gibt es nur, wenn auf der Watch ein Training läuft, sonst misst sie zu selten. Kommt das Training erst nach dem Mittag des nächsten Tages in der App an, oder geht es über Mitternacht, fehlt der Puls ganz oder zum Teil. Der Puls erscheint nach dem Training in der App, währenddessen auf der Watch. Live in der App ginge nur mit einer eigenen iPhone- oder Uhren-App oder über den Server eines fremden Anbieters. Beides schließt `SPEC.md` bisher aus oder müsste neu besprochen werden.
+**Grenzen:** Eine Kurve gibt es nur, wenn auf der Watch ein Training läuft, sonst misst sie zu selten. Kommt das Training erst nach dem Mittag des nächsten Tages in der App an, oder geht es über Mitternacht, fehlt der Puls. Dasselbe gilt für Läufe, die deutlich später eingetragen werden, denn dann passt die Zeit nicht. Überschneiden sich zwei Trainings, zählen die Kalorien der gemeinsamen Zeit bei beiden. Der Puls erscheint nach dem Training in der App, währenddessen auf der Watch. Live in der App ginge nur mit einer eigenen iPhone- oder Uhren-App oder über den Server eines fremden Anbieters. Beides schließt `SPEC.md` bisher aus oder müsste neu besprochen werden.
 
 ## Aufgabe 6: Abschluss (Justin)
 

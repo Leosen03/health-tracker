@@ -9,7 +9,7 @@ create table public.workout_pulse (
   highest smallint not null check (highest between 20 and 300),
   -- Liste aus [Sekunden ab dem Start, Schläge pro Minute].
   points jsonb not null check (case when jsonb_typeof(points) = 'array' then jsonb_array_length(points) between 10 and 300 and char_length(points::text) <= 10000 else false end),
-  -- Von der Uhr gemessen. Leer heißt: nicht genug angekommen. Dann gilt weiter die Schätzung in workouts.
+  -- Von der Uhr gemessen, dazu der Ruheumsatz dieser Zeit wie bei der Schätzung. Leer heißt: nicht genug angekommen. Dann gilt weiter die Schätzung in workouts.
   kcal integer check (kcal between 1 and 5000),
   created_at timestamptz not null default now(),
   -- Mit dem Training verschwindet auch sein Puls.
@@ -30,7 +30,8 @@ create policy "eigene Zeilen lesen" on public.workout_pulse for select to authen
 create policy "eigene Zeilen anlegen" on public.workout_pulse for insert to authenticated with check (person_id = (select public.current_person()));
 create policy "eigene Zeilen löschen" on public.workout_pulse for delete to authenticated using (person_id = (select public.current_person()));
 
--- p_pulse: [{ workout_id, highest, points }], p_kcal: [{ workout_id, kcal }], jedes Training höchstens einmal.
+-- p_pulse: [{ workout_id, highest, points }], p_kcal: [{ workout_id, kcal }] mit aktiven Kalorien ohne Ruheumsatz, jedes Training höchstens einmal.
+-- Trainings mit Strecke bleiben außen vor: Ihre Dauer zählt ohne Pausen, das Ende ist hier also unbekannt. Ihren Puls bringt der Import mit.
 -- Jeder Tag kommt mehrmals an. Eine lückenhafte Übertragung ersetzt keine vollere.
 -- Kalorien zählen nur, wenn es zu dem Training einen Puls gibt: Erst dann ist sicher, dass die Uhr es aufgezeichnet hat.
 -- Falsch, wenn der Schlüssel gesperrt ist.
@@ -50,13 +51,26 @@ begin
   select workouts.id, v_person, item.highest, item.points
   from jsonb_to_recordset(p_pulse) as item (workout_id uuid, highest smallint, points jsonb)
   join public.workouts on workouts.id = item.workout_id and workouts.person_id = v_person
+  where not exists (select from public.workout_routes where workout_routes.workout_id = workouts.id)
   order by workouts.id
   on conflict (workout_id) do update set highest = excluded.highest, points = excluded.points
     where jsonb_array_length(excluded.points) >= jsonb_array_length(saved.points);
 
-  with measured as (
-    update public.workout_pulse as saved set kcal = item.kcal
-    from jsonb_to_recordset(p_kcal) as item (workout_id uuid, kcal integer)
+  -- Die geschätzten Kalorien enthalten den Ruheumsatz, die Uhr nennt nur, was dazukam. Damit alle Summen dasselbe meinen, kommt er hier dazu,
+  -- gerechnet wie `restingRate` in training/kalorien.ts. Ohne Gewicht bleibt es bei dem, was da ist.
+  with body as (
+    select workouts.id, workouts.seconds, entry.weight, profile.height, profile.age
+    from public.workouts
+    cross join lateral (
+      select weight from public.weight_entries where person_id = v_person
+      order by day > (workouts.started_at at time zone workouts.time_zone)::date, abs(day - (workouts.started_at at time zone workouts.time_zone)::date) limit 1
+    ) as entry
+    left join public.weight_profile as profile on profile.person_id = v_person
+    where workouts.person_id = v_person and not exists (select from public.workout_routes where workout_routes.workout_id = workouts.id)
+  ), measured as (
+    update public.workout_pulse as saved
+    set kcal = least(5000, round(item.kcal + body.seconds / 60.0 * coalesce((10 * body.weight + 6.25 * body.height - 5 * body.age + 5) / 1440, body.weight / 60)))
+    from jsonb_to_recordset(p_kcal) as item (workout_id uuid, kcal integer) join body on body.id = item.workout_id
     where saved.workout_id = item.workout_id and saved.person_id = v_person
     returning saved.workout_id, saved.kcal
   )
