@@ -76,7 +76,9 @@ export function changeText(name: MetricName, { value, usual, effect }: Reading):
 
 /** Die Überschrift des Hinweises. Er erscheint nur für heute und gestern. */
 export const unusualTitle = (count: number, day: string, today: string) =>
-  `${dayName(day, today)} ${day === today ? "sind" : "waren"} ${count === 2 ? "zwei" : "drei"} Werte ungewöhnlich`;
+  count === 1
+    ? `${dayName(day, today)} ${day === today ? "ist" : "war"} ein Wert ungewöhnlich`
+    : `${dayName(day, today)} ${day === today ? "sind" : "waren"} ${count === 2 ? "zwei" : "drei"} Werte ungewöhnlich`;
 
 export const rangeText = (name: MetricName, { average, limit }: NonNullable<Reading["usual"]>) =>
   `Sonst ${valueText(name, average - limit)} bis ${valueText(name, average + limit)}`;

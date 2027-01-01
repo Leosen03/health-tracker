@@ -26,6 +26,7 @@ Vor der ersten Nutzung willigt jede Person ausdrücklich ein, gespeichert werden
 7. **Übermittlung in die USA.** Beide Firmen sitzen außerhalb der EU, gerechnet und gespeichert wird in Frankfurt. Reicht der Hinweis auf `/datenschutz`?
 8. **Alter.** Es wird nur per Häkchen bestätigt. Reicht das?
 9. **Open Food Facts.** Die Lizenz ODbL verlangt etwas, wenn man eine abgeleitete Datenbank öffentlich nutzt. Nutzer speichern einzelne Produkte als Kopie in ihrem Protokoll. Ändert sich mit bis zu 20 Personen etwas?
+10. **Medizinprodukt.** „Heute“ weist darauf hin, wenn Schlaf, Ruhepuls oder HRV weit vom eigenen Schnitt der letzten 30 Tage abweichen, mit dem Zusatz „kein Alarm und keine Diagnose“. Feste Grenzen gibt es nicht. Macht das die App zum Medizinprodukt (Verordnung (EU) 2017/745), und gilt die Verordnung für eine private, kostenlose App überhaupt? Was wir dazu gefunden haben, steht in `tasks/plan-2.9.md`.
 
 ## Antworten
 

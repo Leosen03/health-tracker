@@ -8,7 +8,7 @@ Ein Haken heißt gebaut und abgenommen. Steht unter einer offenen Aufgabe „Sta
 
 **Umfang, 30.12.2026:** Gebaut wird vorerst nur bis Stufe 6. Die Stufen 7 bis 9 sind zurückgestellt, von beiden entschieden. Vielleicht greifen wir sie in zwei bis drei Monaten wieder auf. Bis beide sie freigeben, fängt niemand eine Aufgabe daraus an.
 
-**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6, 1.1, 1.2 und 1.13 sind seit dem 25.12.2026 ebenfalls erledigt, 6.6 seit dem 27.12.2026. Gebaut, aber noch nicht abgenommen sind 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3, 5.4, 6.1, 6.3, 6.7, 6.8 und 6.9. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: 1.11 einrichten (`garmin/anleitung.md`), dann drei Tage mit Garmin Connect vergleichen. 6.1 und 6.3 sind vorgezogen und gebaut, Justin holt den eigenen Angriffstest (6.2) nach.
+**Aktuell:** Stufe 0, 0.1 bis 0.5 und 0.7 sind erledigt, vorgezogen auch 1.4 (Justin). 0.6, 1.1, 1.2 und 1.13 sind seit dem 25.12.2026 ebenfalls erledigt, 6.6 seit dem 27.12.2026. Gebaut, aber noch nicht abgenommen sind 1.3, 1.5, 1.7, 1.8, 1.12, 2.1, 2.3, 2.4, 2.5, 2.7, 3.2, 3.3, 3.4, 4.2, 5.1, 5.2, 5.3, 5.4, 6.1, 6.3, 6.7, 6.8 und 6.9. Leandro hat 1.2, 1.3, 1.6, 1.9, 2.2, 2.6, 3.1 und 3.5 vorgezogen. Als Nächstes für Justin: Puls von der Watch in 4.2, danach der Rest von 4.1. Als Nächstes für Leandro: den Vergleich mit Garmin Connect in 1.11 abschließen, frühestens am 03.01.2027. 6.1 und 6.3 sind vorgezogen und gebaut, Justin holt den eigenen Angriffstest (6.2) nach.
 
 ## Stufe 0: Techniktest
 
@@ -82,7 +82,8 @@ Eine App auf beiden Handys, die sich jeden Tag selbst mit Daten füllt.
   - Prüfen: Sieben Tage in Folge vollständig, keine doppelten Datensätze.
 - [ ] **1.11 · Leandro · Garmin anbinden.** Server holt täglich Schlaf, Puls, HRV und Schritte, soweit Garmin sie liefert. *Braucht: 1.6 und die Uhr*
   - Stand 31.12.2026: Block A und B sind gebaut und automatisch getestet: verbinden und trennen unter „Konto“, Abruf beim Öffnen und einmal am Tag. Die SQL-Datei ist seit dem 31.12.2026 in beiden Projekten ausgeführt. Sichtbar wird es erst, wenn `GARMIN_SCHLUESSEL` in Vercel steht (`garmin/anleitung.md`, Schritt 2). Offen: der Vergleich über drei Tage und die Hinweistexte in `heute`, `schlaf` und `herz`, die Justin prüft. Die Uhr liefert alle vier Werte, die Liste liegt Justin als eigener Pull Request für `contracts/README.md` vor (Branch `l/1.11-vertrag`). Der Plan steht in `garmin/plan-1.11.md`. Mit dem echten Garmin lief bisher nur die Probe, der neue Abruf erst mit nachgestellten Antworten.
-  - Als Nächstes: Justin legt `GARMIN_SCHLUESSEL` in Vercel an und veröffentlicht neu, danach verbindet Leandro die Uhr unter „Konto“.
+  - Stand 01.01.2027: Die Uhr ist in der echten App verbunden und liefert. Leandro hat die Werte vom 30.12.2026 bis 01.01.2027 mit Garmin Connect verglichen, alle stimmen. Vollständig mit allen vier Messwerten ist davon erst der 31.12.2026.
+  - Als Nächstes: ab dem 03.01.2027 die Schritte vom 01.01. und alle vier Werte vom 02.01. vergleichen, dann sind drei volle Tage geprüft.
   - Für Block B beachten: Die Zeitzone kommt beim Verbinden vom Gerät. Vor dem Senden prüfen, ob die Eingabe wie ein Schlüssel aussieht. Garmin kann Schlaf, Schritte und Ruhepuls nachträglich ändern, wenn die Uhr spät synchronisiert, darauf beim Vergleich achten.
   - Beachten: Vor dem Erstellen des Schlüssels Garmins Zusatzbedingungen lesen. Zusätzlich zum täglichen Lauf beim Öffnen der App abrufen.
   - Prüfen: Liste, welche Werte Garmin liefert, steht in `contracts/README.md`. Drei Tage mit Garmin Connect vergleichen. Fehlende Werte zeigt die App als nicht verfügbar. Schlüssel liegt verschlüsselt und steht in keinem Protokoll.
@@ -126,7 +127,7 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
 - [ ] **2.5 · Justin · Persönlicher Normalbereich.** Hinweis, wenn mehrere Werte gleichzeitig ungewöhnlich sind. Ohne Diagnose. *Braucht: 2.3, 2.4*
   - Stand 25.12.2026: Vorgezogen vor 2.3 und 2.4, mit Schlaf, Ruhepuls und HRV. „Heute“ zeigt einen Hinweis, wenn mindestens zwei davon am selben Tag zwei Standardabweichungen vom eigenen Schnitt abweichen, mindestens aber 45 Minuten, 3 Schläge oder 9 Millisekunden. Offen: Test auf dem iPhone und mit echten Werten.
   - Stand 01.01.2027: Weitere Messwerte kommen hier nicht dazu. Atmung, Temperatur und Blutsauerstoff treffen erst einen Tag nach dem Schlaf ein, zusammen auf einen Tag bezogen fehlten sie fast immer. Auffälligkeiten aus `health_values` gehören zu 2.9.
-  - Prüfen: Ein einzelner auffälliger Wert, veraltete Werte und weniger als 14 Vergleichstage lösen keinen Hinweis aus.
+  - Prüfen: Ein einzelner auffälliger Wert, veraltete Werte und weniger als 14 Vergleichstage lösen keinen Hinweis aus. Seit 2.9 reicht ein einzelner, wenn er sehr weit weg liegt.
 - [x] **2.6 · Leandro · Export und Löschen.** Jeder kann alle eigenen Daten herunterladen oder entfernen. *Braucht: 1.10*
   - Erledigt am 22.12.2026, vorgezogen vor 1.10: Migration in beiden Projekten ausgeführt und dort mit erfundenen Personen geprüft, das Herunterladen klappt auf dem iPhone. Steht auf der Seite „Konto“. Nach 1.4 den Download noch einmal als App vom Home-Bildschirm testen. Justins Werte aus Stufe 0 erreicht es erst, wenn sie zu Justins Konto gehören. Spätere Tabellen kommen mit ihrer Aufgabe dazu.
   - Prüfen: Die Datei enthält jede Tabelle mit persönlichen Daten. Nach dem Löschen ist nichts Eigenes übrig und vom anderen alles noch da.
@@ -138,7 +139,8 @@ Die komplette Vergangenheit importieren und Trends sichtbar machen.
   - Neu dazugekommen am 25.12.2026, Idee von Leandro. Erweitert den Hinweis aus 2.5, der erst bei mehreren auffälligen Tageswerten erscheint. „Heute“ gehört Justin, den Einbau dort sprechen wir ab.
   - Beachten: Puls in der Nacht und schnelle Schwankungen brauchen die Stundenwerte aus `health_values`. Ruhepuls, HRV und Schlaf gehen schon mit den Tageswerten.
   - Beachten: Die Werte kommen höchstens ein paar Mal am Tag an. Die App ist kein Notfallalarm und sagt das auch. Sie nennt Wert, Zeitpunkt und den eigenen Schnitt, keine Diagnose. Kein Hinweis heißt nicht, dass alles in Ordnung ist.
-  - Vor Beginn klären: Welche Grenzen gelten und woher sie stammen, und ob solche Hinweise die App rechtlich zum Medizinprodukt machen könnten.
+  - Geklärt am 01.01.2027: Grenzen und Rechtsfrage stehen in `tasks/plan-2.9.md`, die offene Frage auch in `docs/rechtsfragen.md` (Nr. 10). Leandro hat sich für die kleine Fassung entschieden: ohne Puls in der Nacht, feste Pulsgrenzen und schnelle Schwankungen.
+  - Stand 01.01.2027: Gebaut und automatisch getestet. Ein Wert allein löst einen Hinweis aus, wenn er drei Standardabweichungen vom eigenen Schnitt abweicht, mindestens aber 60 Minuten, 4 Schläge oder 12 Millisekunden. Keine neue Tabelle. Offen: Test auf dem iPhone, Justin prüft (Ordner `heute`, Regel aus 2.5). Bei Leandro erscheint frühestens Mitte Januar 2027 etwas, vorher fehlen die 14 Vergleichstage.
 
 **Fertig, wenn:** Justins Archiv ist am PC sichtbar. Fünf zufällige Tage stimmen mit Apple Health überein. Der Weight Tracker zeigt dieselben Werte wie das Original.
 

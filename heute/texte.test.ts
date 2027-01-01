@@ -59,6 +59,8 @@ test("Werte in deutscher Schreibweise", () => {
 });
 
 test("der Hinweis nennt Anzahl und Tag", () => {
+  expect(unusualTitle(1, "2026-12-25", TODAY)).toBe("Gestern war ein Wert ungewöhnlich");
+  expect(unusualTitle(1, TODAY, TODAY)).toBe("Heute ist ein Wert ungewöhnlich");
   expect(unusualTitle(2, "2026-12-25", TODAY)).toBe("Gestern waren zwei Werte ungewöhnlich");
   expect(unusualTitle(3, TODAY, TODAY)).toBe("Heute sind drei Werte ungewöhnlich");
 });

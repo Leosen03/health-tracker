@@ -109,9 +109,18 @@ test("mehrere ungewöhnliche Werte bekommen einen Hinweis mit dem üblichen Bere
   await expect(hint).not.toContainText("HRV");
 });
 
-test("ein einzelner ungewöhnlicher Wert bekommt keinen Hinweis", async ({ page, request }) => {
-  await open(page, request, days(20, { sleep: 340 }));
+test("ein einzelner Wert bekommt erst einen Hinweis, wenn er sehr weit weg liegt", async ({ page, request }) => {
+  const key = await open(page, request, days(20, { sleep: 370 }));
   await expect(page.getByText("ungewöhnlich")).toHaveCount(0);
+
+  await sendDays(request, key, days(20, { sleep: 340 }));
+  await page.reload();
+  const hint = page.getByRole("region", { name: "Gestern war ein Wert ungewöhnlich" });
+  await expect(hint.getByRole("listitem")).toHaveCount(1);
+  await expect(hint).toContainText("1 Std. 20 Min. weniger");
+  await expect(hint).toContainText("Das ist kein Alarm und keine Diagnose. Steht hier nichts, heißt das nicht, dass alles in Ordnung ist.");
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 
 test("doppeltes Senden ändert nichts", async ({ page, request }) => {

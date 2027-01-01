@@ -42,6 +42,9 @@ const smallest: Record<MetricName, number> = { sleep: 15, pulse: 1, hrv: 3, step
 const FAR = 1.6;
 /** Und mindestens so viele der kleinsten Unterschiede: 45 Minuten, 3 Schläge, 9 Millisekunden. */
 const FAR_SMALLEST = 3;
+/** Ein Wert allein muss weiter weg liegen: drei Standardabweichungen, mindestens 60 Minuten, 4 Schläge, 12 Millisekunden. */
+const ALONE = 2.4;
+const ALONE_SMALLEST = 4;
 /** Beim Ruhepuls ist weniger besser. */
 const direction: Record<MetricName, 1 | -1> = { sleep: 1, pulse: -1, hrv: 1, steps: 1 };
 
@@ -90,14 +93,15 @@ function recover(readings: Record<MetricName, Reading>, old: boolean): Recovery 
   return { state: "rated", level: sum > 0 ? "good" : sum < 0 ? "low" : "normal" };
 }
 
-/** Die Werte weit außerhalb des eigenen Bereichs, egal in welche Richtung. Leer, solange es nicht mindestens zwei sind. */
+/** Die Werte weit außerhalb des eigenen Bereichs, egal in welche Richtung. Ist es nur einer, muss er noch weiter weg liegen. */
 export function unusual(judged: Judged): MetricName[] {
-  if (judged.recovery.state !== "rated") return [];
-  const found = rated.filter((name) => {
+  if (judged.recovery.state === "old") return [];
+  const beyond = (limits: number, least: number) => rated.filter((name) => {
     const { value, usual } = judged[name];
-    return value !== null && usual !== null && Math.abs(value - usual.average) >= Math.max(FAR * usual.limit, FAR_SMALLEST * smallest[name]);
+    return value !== null && usual !== null && Math.abs(value - usual.average) >= Math.max(limits * usual.limit, least * smallest[name]);
   });
-  return found.length < 2 ? [] : found;
+  const found = beyond(FAR, FAR_SMALLEST);
+  return found.length < 2 ? beyond(ALONE, ALONE_SMALLEST) : found;
 }
 
 /** Wie weit die Form an der Stelle dieses Werts nach außen (1) oder innen (-1) reicht. */

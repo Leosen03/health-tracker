@@ -107,41 +107,59 @@ describe("ungewöhnliche Werte", () => {
 
   test.each([
     ["alles wie sonst", [420, 55, 60], []],
-    ["nur einer", [300, 55, 60], []],
-    ["einer weit weg, einer knapp daneben", [300, 57, 60], []],
+    ["nur einer, und nicht sehr weit weg", [370, 55, 60], []],
+    ["einer weit weg, einer knapp daneben", [370, 57, 60], []],
+    ["nur einer, aber sehr weit weg", [300, 55, 60], ["sleep"]],
+    ["einer sehr weit weg, einer knapp daneben", [300, 57, 60], ["sleep"]],
+    ["einer sehr weit weg, einer weit weg", [300, 58, 60], ["sleep", "pulse"]],
     ["zwei schlechter", [300, 60, 60], ["sleep", "pulse"]],
     ["zwei besser", [540, 55, 75], ["sleep", "hrv"]],
     ["in verschiedene Richtungen", [420, 48, 45], ["pulse", "hrv"]],
     ["alle drei", [300, 65, 40], ["sleep", "pulse", "hrv"]],
-    ["ein fehlender Wert zählt nicht", [300, null, 60], []],
+    ["ein fehlender Wert zählt nicht", [370, null, 60], []],
+    ["einer reicht, auch wenn die anderen fehlen", [null, 65, null], ["pulse"]],
     ["zwei reichen, auch wenn der dritte fehlt", [300, 65, null], ["sleep", "pulse"]],
   ] as const)("%s", (_, values, names) => {
     expect(of(usual(20, [...values]))).toEqual(names);
   });
 
   test("bei immer gleichen Werten gilt ein Mindestabstand", () => {
-    expect(of(usual(20, [376, 60, 60]))).toEqual([]);
+    expect(of(usual(20, [376, 58, 60]))).toEqual([]);
     expect(of(usual(20, [375, 58, 60]))).toEqual(["sleep", "pulse"]);
     expect(of(usual(20, [420, 57.9, 69]))).toEqual([]);
     expect(of(usual(20, [420, 58, 69]))).toEqual(["pulse", "hrv"]);
   });
 
-  test("wer stark schwankt, braucht zwei Standardabweichungen", () => {
-    // Schnitt 420, Standardabweichung gut 61: Die Grenze liegt bei etwa 123 Minuten.
+  test.each([
+    ["sleep", [361, 360, 480, 479]],
+    ["pulse", [51.1, 51, 59, 58.9]],
+    ["hrv", [48.1, 48, 72, 71.9]],
+  ] as const)("allein gilt ein größerer Mindestabstand, nach unten und oben: %s", (name, [nearLow, low, high, nearHigh]) => {
+    const at = (value: number) => of({ ...usual(20, [420, 55, 60]), [name]: before(20, { sleep: 420, pulse: 55, hrv: 60 }[name], value) });
+    expect([nearLow, low, high, nearHigh].map(at)).toEqual([[], [name], [name], []]);
+  });
+
+  test("wer stark schwankt, braucht zwei Standardabweichungen, allein drei", () => {
+    // Schnitt 420, Standardabweichung gut 61: Die Grenzen liegen bei etwa 123 und 185 Minuten.
     const swinging = Array.from({ length: 20 }, (_, index) => (index % 2 ? 360 : 480));
-    const at = (sleep: number) => of({ ...usual(20, [null, 65, 60]), sleep: run([...swinging, sleep]) });
-    expect(at(300)).toEqual([]);
-    expect(at(295)).toEqual(["sleep", "pulse"]);
+    const at = (sleep: number, pulse: number) => of({ ...usual(20, [null, pulse, 60]), sleep: run([...swinging, sleep]) });
+    expect(at(300, 58)).toEqual([]);
+    expect(at(295, 58)).toEqual(["sleep", "pulse"]);
+    expect(at(236, 55)).toEqual([]);
+    expect(at(235, 55)).toEqual(["sleep"]);
   });
 
   test("Schritte zählen nicht mit", () => {
-    expect(of({ ...usual(20, [300, 55, 60]), steps: before(20, 8000, 100) })).toEqual([]);
+    expect(of({ ...usual(20, [420, 55, 60]), steps: before(20, 8000, 100) })).toEqual([]);
   });
 
   test("ohne 14 Vergleichstage und bei alten Werten gibt es keinen Hinweis", () => {
     expect(of(usual(13, [300, 65, 40]))).toEqual([]);
     expect(of(usual(14, [300, 65, 40]))).toHaveLength(3);
     expect(of(usual(20, [300, 65, 40]), "2026-12-27")).toEqual([]);
+    expect(of(usual(13, [300, 55, 60]))).toEqual([]);
+    expect(of(usual(14, [300, 55, 60]))).toEqual(["sleep"]);
+    expect(of(usual(20, [300, 55, 60]), "2026-12-27")).toEqual([]);
   });
 });
 
