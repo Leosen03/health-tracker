@@ -8,7 +8,7 @@ const calm = { reducedMotion: "reduce" } as const;
 test.use({ contextOptions: calm });
 
 const DAY = 86_400_000;
-const all = ["training", "food", "week", "weight", "recovery", "hints", "habits", "values", "transfer", "report"];
+const all = ["orb", "training", "food", "week", "weight", "recovery", "hints", "habits", "values", "transfer", "report"];
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const toggle = (page: Page, name: string) => page.getByRole("switch", { name, exact: true });
 const food = (page: Page) => page.getByRole("region", { name: "Heute gegessen" });
@@ -46,7 +46,7 @@ test("Bausteine an- und ausschalten, sortieren und zurücksetzen, und jeder hat 
   await expect(toggle(page, "Gegessen")).not.toBeChecked();
 
   // Schnell hintereinander: Am Ende zählt der letzte Stand.
-  for (const name of ["Morgen und Abend", "Auffälligkeiten", "Gewohnheiten", "Werte der Uhr", "Übertragung"]) await toggle(page, name).uncheck();
+  for (const name of ["Kugel", "Morgen und Abend", "Auffälligkeiten", "Gewohnheiten", "Werte der Uhr", "Übertragung"]) await toggle(page, name).uncheck();
   await toggle(page, "Training heute").check();
   await toggle(page, "Gegessen").check();
   await button(page, "Reihenfolge ändern").click();
@@ -60,7 +60,7 @@ test("Bausteine an- und ausschalten, sortieren und zurücksetzen, und jeder hat 
   // Der Fokus wandert mit der Zeile mit.
   await expect(button(page, "Gegessen: früher")).toBeFocused();
   await expect(button(page, "Gegessen: früher")).toHaveAttribute("aria-disabled", "true");
-  await expect.poll(() => own.read("settings?select=home,watch")).toEqual([{ home: ["food", "recovery", "training"], watch: null }]);
+  await expect.poll(() => own.read("settings?select=home,watch")).toEqual([{ home: ["food", "recovery", "training", "ohne-kugel"], watch: null }]);
   await button(page, "Fertig sortiert").click();
 
   await page.getByRole("link", { name: "Zu „Heute“" }).click();
@@ -81,11 +81,11 @@ test("Bausteine an- und ausschalten, sortieren und zurücksetzen, und jeder hat 
   // Die Uhr teilt sich die Zeile mit der Auswahl.
   await page.goto("/konto");
   await page.getByRole("radio", { name: "Garmin" }).check();
-  await expect.poll(() => own.read("settings?select=home,watch")).toEqual([{ home: ["food", "recovery", "training"], watch: "garmin" }]);
+  await expect.poll(() => own.read("settings?select=home,watch")).toEqual([{ home: ["food", "recovery", "training", "ohne-kugel"], watch: "garmin" }]);
 
   await page.goto("/anpassen");
   for (const name of ["Erholung", "Training heute", "Gegessen"]) await toggle(page, name).uncheck();
-  await expect.poll(() => own.read("settings?select=home")).toEqual([{ home: [] }]);
+  await expect.poll(() => own.read("settings?select=home")).toEqual([{ home: ["ohne-kugel"] }]);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Hier ist noch nichts" })).toBeVisible();
   await page.getByRole("link", { name: "Startseite anpassen" }).click();
@@ -203,7 +203,7 @@ test("Training heute: Es steht an, es ist geschafft, oder es ist Pause", async (
 
 test("an freien Tagen steht das nächste Training da", async ({ page, request }) => {
   const own = await data(request, await signIn(page));
-  await own.post("settings", { home: ["training"] });
+  await own.post("settings", { home: ["training", "ohne-kugel"] });
   await plan(page, own.id, [((await weekday(page)) + 1) % 7]);
   await page.goto("/");
   await expect(page.getByRole("main")).toContainText("Heute ist Pause. Als Nächstes:");

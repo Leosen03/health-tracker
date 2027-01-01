@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { explain } from "../konto/fehler";
 import { getAuthClient, requirePerson } from "../konto/sitzung";
 import { answerInTime } from "../konto/supabase";
-import { parseHome } from "./startseite";
+import { parseHome, storedHome } from "./startseite";
 
 const DUPLICATE = "23505";
 
@@ -12,8 +12,9 @@ const DUPLICATE = "23505";
 export async function saveHome(draft: unknown): Promise<{ error: string } | { done: true }> {
   try {
     const { id } = await requirePerson();
-    const home = parseHome(draft);
-    if (home === undefined) return { error: "Lade die Seite neu und versuch es noch einmal." };
+    const parsed = parseHome(draft);
+    if (parsed === undefined) return { error: "Lade die Seite neu und versuch es noch einmal." };
+    const home = storedHome(parsed);
     const supabase = await getAuthClient();
     const change = () => answerInTime(Promise.resolve(supabase.from("settings").update({ home }).eq("person_id", id).select("home")));
     const changed = await change();
