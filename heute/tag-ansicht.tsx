@@ -55,7 +55,7 @@ export async function DayView({ wanted, today }: { wanted: string | string[] | u
           <Step day={chosen < end ? shiftDay(chosen, 1) : null} from={chosen} name="Nächster Tag" path="M9 5l7 7-7 7" />
         </div>
         <DayDial key={chosen} hours={dialOf(hours)} day={wholeOf(whole, averages.get(chosen) ?? null)} />
-        {!hours.length && <p className={styles.hint}>{whole.length ? "Puls und Bewegung je Stunde fehlen für diesen Tag. Was es für den ganzen Tag gibt, steht hier." : "An diesem Tag hat deine Uhr nichts geschickt."}</p>}
+        {!hours.length && <p className={styles.hint}>{whole.length ? "Puls und Bewegung je Stunde fehlen für diesen Tag. Was es für den ganzen Tag gibt, steht hier." : "Für diesen Tag gibt es hier keine Werte."}</p>}
       </section>
       {hours.length > 0 && <p className={styles.foot}>Außen dein Puls vom tiefsten bis zum höchsten Schlag, innen deine Bewegung. Zieh über den Ring, um jede Stunde zu sehen.</p>}
       {tiles.length > 0 && (

@@ -64,7 +64,7 @@ test("ein neues Konto sieht keine erfundenen Zahlen", async ({ page }) => {
   await expect(range(page)).toHaveCount(0);
   await expect(hrvRegions(page)).toHaveCount(1);
   for (const name of body) await expect(page.getByRole("region", { name })).toHaveCount(0);
-  await expect(page.getByRole("main")).toContainText("VO₂max, Blutsauerstoff und Temperatur stehen hier, sobald deine Uhr sie liefert.");
+  await expect(page.getByRole("main")).toContainText("VO₂max, Blutsauerstoff und Temperatur stehen hier, wenn deine Uhr sie liefert.");
 });
 
 test("ab 14 Tagen der Vergleich mit dem eigenen Schnitt, der Bereich und der Takt", async ({ page, request }) => {

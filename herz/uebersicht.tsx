@@ -166,13 +166,13 @@ const body: Record<keyof Body, { title: string; format: Format }> = {
 /** Nur wenn hiervon etwas fehlt, steht das da. Body Battery und Stress gibt es allein von Garmin. */
 const common: (keyof Body)[] = ["vo2max", "oxygen_saturation", "wrist_temperature"];
 
-/** Woche, Monat und Jahr mit den gemeinsamen Diagrammen. Apple und Garmin stehen nie in einer Linie. */
+/** Woche, Monat und Jahr mit den gemeinsamen Diagrammen. Die HRV von Apple und Garmin steht nie in einer Linie. */
 export async function HeartHistory({ period, today }: { period: Period; today: string }) {
   const [{ pulse, apple, garmin }, values] = await Promise.all([getHeartIn(period), getBodyIn(period)]);
   // Nicht jede Uhr misst alles. Ohne Werte im Zeitraum fehlt das Diagramm.
   const shown = bodyMetrics.filter((metric) => values[metric].length);
   const footnote = [
-    !common.every((metric) => shown.includes(metric)) && "VO₂max, Blutsauerstoff und Temperatur stehen hier, sobald deine Uhr sie liefert.",
+    !common.every((metric) => shown.includes(metric)) && "VO₂max, Blutsauerstoff und Temperatur stehen hier, wenn deine Uhr sie liefert.",
     shown.includes("wrist_temperature") && "Die Temperatur misst die Uhr nachts am Handgelenk. Sie zählt zum Tag, an dem du eingeschlafen bist.",
     shown.includes("body_battery_high") && "Body Battery ist der höchste Stand des Tages.",
     shown.includes("stress") && "Stress ist der Schnitt des Tages, so wie Garmin ihn berechnet.",

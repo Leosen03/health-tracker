@@ -41,8 +41,8 @@ async function run({ id, person, encryptedKey, timeZone, incomplete }: Connectio
     }
     const days = garminDays(new Date(), timeZone, incomplete ? FIRST_DAYS : 7);
     const { metrics, error } = await fetchGarmin(key, days, days.toReversed().slice(0, incomplete ? FIRST_DAYS : pulseDays));
-    await saveGarmin(id, metrics, error);
-    if (error === null) await runExtras(id, key, timeZone);
+    const saved = await saveGarmin(id, metrics, error);
+    if (saved && error === null) await runExtras(id, key, timeZone);
     return error === null;
   } catch (error) {
     logGarmin(error);

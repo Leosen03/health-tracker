@@ -70,8 +70,9 @@ test("Body Battery, Stress, Blutsauerstoff und VO₂max stehen im Verlauf, „De
   await page.goto("/");
   await expect(page.getByRole("main")).toContainText("53", { timeout: 15_000 });
   await page.setViewportSize({ width: 320, height: 568 });
+  const today = localDay(new Date(), "Europe/Berlin");
   // Der Monat von gestern: Am Monatsersten gibt es im neuen noch keinen abgeschlossenen Tag.
-  await page.goto(`/trends/herz?ansicht=monat&tag=${shiftDay(localDay(new Date(), "Europe/Berlin"), -1)}`);
+  await page.goto(`/trends/herz?ansicht=monat&tag=${shiftDay(today, -1)}`);
   const chart = (name: string) => page.getByRole("region", { name, exact: true });
   await expect(async () => {
     await page.reload();
@@ -89,6 +90,9 @@ test("Body Battery, Stress, Blutsauerstoff und VO₂max stehen im Verlauf, „De
   const tiles = page.getByRole("region", { name: "Alle Messwerte" }).getByRole("listitem");
   await expect(tiles).toHaveCount(2);
   await expect(tiles.first()).toContainText("96");
+  // An diesem Tag gibt es nur Body Battery und Stress. Die Uhr hat also etwas geschickt, nur nichts für diese Seite.
+  await page.goto(`/trends/tag?tag=${shiftDay(today, -26)}`);
+  await expect(page.getByRole("main")).toContainText("Für diesen Tag gibt es hier keine Werte.");
 });
 
 test("ein abgelaufener Schlüssel steht auf „Heute“ und unter „Konto“, mit dem Feld für den neuen", async ({ page, request }) => {

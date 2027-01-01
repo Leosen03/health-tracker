@@ -213,6 +213,7 @@ describe("Beim Öffnen der App", () => {
 describe("Weitere Werte (2.8)", () => {
   const extras = async () => (await state.db.query<{ line: string }>("select concat_ws(' ', person_id, day, metric, source, hour, average, unit) as line from health_values order by metric")).rows.map(({ line }) => line);
   const wanted = [`${A} 2026-01-15 body_battery_high garmin 24 85 points`, `${A} 2026-01-15 stress garmin 24 27 points`, `${A} 2026-01-15 vo2max garmin 24 47.3 ml/kg/min`];
+  const tokens = () => garmin.asked.filter((path) => path.endsWith("/token")).length;
   const open = async () => {
     await state.db.exec("update garmin_connections set last_try_at = null");
     return (await onOpen()).json();
@@ -259,6 +260,15 @@ describe("Weitere Werte (2.8)", () => {
     Object.assign(garmin, { limit: 3, asked: [] });
     await open();
     expect(garmin.asked.some((path) => /dailysummaries|maxmet/.test(path))).toBe(false);
+    expect(tokens()).toBe(1);
+  });
+
+  test("schon beim ersten Teil getrennt: Mit dem gelöschten Schlüssel fragt die App nicht weiter", async () => {
+    await connect();
+    garmin.meanwhile = () => disconnectGarmin();
+    garmin.asked = [];
+    await open();
+    expect(tokens()).toBe(1);
   });
 
   test("getrennt, während Garmin noch antwortet: nichts wird gespeichert", async () => {

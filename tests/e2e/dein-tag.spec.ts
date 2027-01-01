@@ -156,7 +156,7 @@ test("vom Export bis zum Ring: Der Import bringt den Tag mit, zweimal laden änd
   await expect(day(page, title(shift(DAY, -500)))).toContainText("je Stunde fehlen");
   await expect(day(page, title(shift(DAY, -500))).locator("dl div").filter({ hasText: "Höchster" })).toContainText("77");
   await page.goto(`/trends/tag?tag=${shift(DAY, -400)}`);
-  await expect(day(page, title(shift(DAY, -400)))).toContainText("nichts geschickt");
+  await expect(day(page, title(shift(DAY, -400)))).toContainText("Für diesen Tag gibt es hier keine Werte.");
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
