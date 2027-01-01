@@ -36,11 +36,8 @@ export function garminDays(now: Date, timeZone: string, count: number) {
  * Scheitert etwas, stehen die übrigen Werte trotzdem in `metrics`.
  */
 export async function fetchGarmin(key: string, days: string[], pulseDays: string[]): Promise<{ metrics: GarminMetric[]; error: GarminError | null }> {
-  const login = await call("/personalapitoken-service/personal-api/personal-api-key/token", `ApiKey ${key}`, "POST");
+  const login = await getToken(key);
   if ("error" in login) return { metrics: [], error: login.error };
-  // Garmin schickt das Token als bloßen Text. Eine Seite oder JSON ist keins, sonst sähe eine Störung gleich wie ein abgelehnter Schlüssel aus.
-  const token = login.text.trim().replace(/^"(.*)"$/, "$1");
-  if (!/^[^\s"<>{}]+$/.test(token)) return { metrics: [], error: "UNAVAILABLE" };
 
   const [from, today] = [days[0], days.at(-1)];
   const queries: Query[] = [
@@ -56,7 +53,7 @@ export async function fetchGarmin(key: string, days: string[], pulseDays: string
   let error: GarminError | null = null;
   // Nacheinander, um Garmins Grenze für Anfragen zu schonen.
   for (const { path, metric, field, rows, wanted = days } of queries) {
-    const answer = await call(path, `Bearer ${token}`);
+    const answer = await call(path, `Bearer ${login.token}`);
     const list = "error" in answer ? answer.error : readRows(answer.text, rows);
     if (typeof list === "string") {
       error = list;
@@ -78,6 +75,65 @@ export async function fetchGarmin(key: string, days: string[], pulseDays: string
   return { metrics, error };
 }
 
+/** Die weiteren Werte aus Aufgabe 2.8, erlaubte Werte und Einheit. Body Battery ist der höchste Stand des Tages, Stress und Blutsauerstoff sind der Schnitt. */
+const EXTRAS = {
+  body_battery_high: { min: 5, max: 100, unit: "points" },
+  stress: { min: 1, max: 100, unit: "points" },
+  oxygen_saturation: { min: 50, max: 100, unit: "%" },
+  vo2max: { min: 5, max: 100, unit: "ml/kg/min" },
+} as const;
+export type GarminExtra = { day: string; metric: keyof typeof EXTRAS; value: number; unit: string };
+
+/**
+ * Holt die weiteren Werte für `days`, heute zuletzt. Heute selbst fehlt: Schnitt und Höchststand stehen erst fest, wenn der Tag vorbei ist.
+ * Die Felder stammen aus Garmins Beschreibung. Den Ruhepuls nehmen wir hier nicht, fehlt er, setzt Garmin den niedrigsten Puls des Tages ein.
+ */
+export async function fetchGarminExtras(key: string, days: string[]): Promise<{ values: GarminExtra[]; error: GarminError | null }> {
+  const login = await getToken(key);
+  if ("error" in login) return { values: [], error: login.error };
+
+  const wanted = days.slice(0, -1);
+  const [from, to] = [wanted[0], wanted.at(-1)];
+  const values: GarminExtra[] = [];
+  const add = (day: unknown, metric: GarminExtra["metric"], value: unknown) => {
+    const { min, max, unit } = EXTRAS[metric];
+    if (typeof day === "string" && wanted.includes(day) && typeof value === "number" && value >= min && value <= max) values.push({ day, metric, value, unit });
+  };
+  const field = (group: unknown, name: string) => (isObject(group) ? group[name] : undefined);
+
+  const queries: { path: string; rows: Query["rows"]; read: (row: Record<string, unknown>) => void }[] = [
+    {
+      path: `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`,
+      rows: (body) => field(body, "data"),
+      read: ({ calendarDate: day, source, bodyBattery, stress, pulseOx }) => {
+        // Garmin reicht hier auch Tage von Fitbit durch.
+        if (typeof source === "string" && source.toLowerCase() !== "garmin") return;
+        add(day, "body_battery_high", field(bodyBattery, "maxValue"));
+        add(day, "stress", field(stress, "avgLevel"));
+        add(day, "oxygen_saturation", field(pulseOx, "avgValue"));
+      },
+    },
+    {
+      // „generic“ ist der Wert vom Gehen und Laufen. Der vom Radfahren ist anders gemessen und gehört nicht in dieselbe Linie.
+      path: `/metrics-service/metrics/maxmet/daily/${from}/${to}`,
+      rows: (body) => body,
+      read: ({ generic }) => add(field(generic, "calendarDate"), "vo2max", field(generic, "vo2MaxPreciseValue") ?? field(generic, "vo2MaxValue")),
+    },
+  ];
+  let error: GarminError | null = null;
+  for (const { path, rows, read } of queries) {
+    const answer = await call(path, `Bearer ${login.token}`);
+    const list = "error" in answer ? answer.error : readRows(answer.text, rows);
+    if (typeof list === "string") {
+      error = list;
+      if (list === "UNAVAILABLE") continue;
+      break;
+    }
+    for (const row of list) if (isObject(row)) read(row);
+  }
+  return { values, error };
+}
+
 type Query = { path: string; metric: GarminMetric["metric"]; field: string; /** Nur Werte dieser Tage zählen, sonst alle gefragten. */ wanted?: string[]; rows: (body: unknown) => unknown };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -91,6 +147,15 @@ function readRows(text: string, rows: Query["rows"]): unknown[] | "UNAVAILABLE" 
   } catch {
     return "UNAVAILABLE";
   }
+}
+
+/** Tauscht den Schlüssel gegen ein Token. Es gilt nur für diesen Abruf und wird nie gespeichert. */
+async function getToken(key: string): Promise<{ token: string } | { error: GarminError }> {
+  const login = await call("/personalapitoken-service/personal-api/personal-api-key/token", `ApiKey ${key}`, "POST");
+  if ("error" in login) return login;
+  // Garmin schickt das Token als bloßen Text. Eine Seite oder JSON ist keins, sonst sähe eine Störung gleich wie ein abgelehnter Schlüssel aus.
+  const token = login.text.trim().replace(/^"(.*)"$/, "$1");
+  return /^[^\s"<>{}]+$/.test(token) ? { token } : { error: "UNAVAILABLE" };
 }
 
 async function call(path: string, authorization: string, method = "GET"): Promise<{ text: string } | { error: GarminError }> {

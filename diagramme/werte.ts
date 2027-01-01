@@ -6,7 +6,7 @@ export type DayValue = { day: string; value: number };
 /** Beginn der Stunde als Zeitpunkt, dazu Schnitt, Minimum und Maximum. */
 export type HourValue = { start: string; value: number; min: number; max: number };
 /** „duration“ steht für Minuten, angezeigt als Stunden und Minuten. */
-export type Format = "duration" | { unit: string; digits?: number };
+export type Format = "duration" | { unit: string; digits?: number; /** Mehr gibt es nicht, etwa 100 bei Prozent. Dort endet die Achse. */ max?: 100 };
 export type Point = Slot & { value: number | null; low?: number; high?: number; text: string; detail?: string };
 export type Tick = { value: number; label: string };
 
@@ -90,8 +90,8 @@ export function axisOf(values: number[], fromZero: boolean, format: Format): Tic
   // Auch bei lauter Nullen braucht die Achse eine Höhe.
   const last = Math.max(Math.ceil(high / step), first + 1);
   for (let index = first; index <= last; index++) {
-    // Mehr als 100 Prozent gibt es nicht. Jeder Schritt teilt 100, die oberste Linie liegt also nie unter einem Wert.
-    if (format !== "duration" && format.unit === "%" && index * step > 100) break;
+    // Jeder Schritt teilt 100, die oberste Linie liegt also nie unter einem Wert.
+    if (format !== "duration" && format.max !== undefined && index * step > format.max) break;
     const label = formatNumber(index * step, step < 1 ? digits : 0);
     ticks.push({ value: index * step * scale, label: format === "duration" ? `${label} Std.` : label });
   }

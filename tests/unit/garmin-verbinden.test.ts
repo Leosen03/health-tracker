@@ -35,7 +35,7 @@ vi.mock("../../konto/sitzung", () => ({
 }));
 
 /** Nachgestelltes Garmin: welcher Schlüssel gilt, was dazwischen passiert und womit es sonst antwortet. */
-let garmin: { valid: string[]; status: number; /** Danach ist Schluss mit 429. */ limit: number; meanwhile?: () => Promise<unknown>; asked: string[] };
+let garmin: { valid: string[]; status: number; /** Danach ist Schluss mit 429. */ limit: number; meanwhile?: () => Promise<unknown>; extras: () => Response; asked: string[] };
 const printed: unknown[] = [];
 
 beforeAll(async () => {
@@ -43,9 +43,9 @@ beforeAll(async () => {
 });
 afterAll(() => state.db.close());
 beforeEach(async () => {
-  await state.db.exec("truncate garmin_connections, daily_metrics");
+  await state.db.exec("truncate garmin_connections, daily_metrics, health_values");
   state.person = A;
-  garmin = { valid: [KEY], status: 200, limit: Infinity, asked: [] };
+  garmin = { valid: [KEY], status: 200, limit: Infinity, asked: [], extras: () => Response.json({ data: [{ calendarDate: "2026-01-15", source: "garmin", bodyBattery: { maxValue: 85 }, stress: { avgLevel: 27 } }] }) };
   printed.length = 0;
   vi.spyOn(console, "error").mockImplementation((...args) => void printed.push(...args));
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(NOW) });
@@ -67,6 +67,8 @@ beforeEach(async () => {
     const [service, day] = [url.pathname.split("/")[1], "2026-01-15"];
     if (service === "sleep-service") return Response.json([{ calendarDate: day, sleepTimeSeconds: 27_000 }]);
     if (service === "hrv-service") return Response.json({ hrvSummaries: [{ calendarDate: day, lastNightAvg: 58 }] });
+    if (url.pathname.endsWith("/dailysummaries")) return garmin.extras();
+    if (service === "metrics-service") return Response.json([{ generic: { calendarDate: day, vo2MaxPreciseValue: 47.3 } }]);
     if (service === "usersummary-service") return Response.json([{ calendarDate: day, totalSteps: 8240 }]);
     const wanted = url.searchParams.get("date");
     return Response.json({ calendarDate: wanted, ...(wanted === day && { restingHeartRate: 53 }) });
@@ -205,6 +207,79 @@ describe("Beim Öffnen der App", () => {
     await state.db.query("update garmin_connections set error = 'KEY_UNREADABLE'");
     expect(await getGarmin()).toMatchObject({ problem: "unreadable" });
     expect(await saved()).toEqual(values(A));
+  });
+});
+
+describe("Weitere Werte (2.8)", () => {
+  const extras = async () => (await state.db.query<{ line: string }>("select concat_ws(' ', person_id, day, metric, source, hour, average, unit) as line from health_values order by metric")).rows.map(({ line }) => line);
+  const wanted = [`${A} 2026-01-15 body_battery_high garmin 24 85 points`, `${A} 2026-01-15 stress garmin 24 27 points`, `${A} 2026-01-15 vo2max garmin 24 47.3 ml/kg/min`];
+  const tokens = () => garmin.asked.filter((path) => path.endsWith("/token")).length;
+  const open = async () => {
+    await state.db.exec("update garmin_connections set last_try_at = null");
+    return (await onOpen()).json();
+  };
+
+  test("kommen beim nächsten Abruf dazu, mit 28 Tagen in einer Abfrage, und doppelt ändert nichts", async () => {
+    await connect();
+    expect(await extras()).toEqual([]);
+    garmin.asked = [];
+    await open();
+    expect(await extras()).toEqual(wanted);
+    expect(garmin.asked).toContain("/usersummary-service/v2/dailysummaries?startDate=2025-12-20&endDate=2026-01-15");
+    await open();
+    expect(await extras()).toEqual(wanted);
+    expect(printed).toEqual([]);
+  });
+
+  test("scheitern sie, bleibt der Abruf ein Erfolg, und im Protokoll steht nur die Art", async () => {
+    await connect();
+    garmin.extras = () => new Response(null, { status: 500 });
+    expect(await open()).toEqual({ tried: true });
+    expect(await extras()).toEqual(wanted.slice(2));
+    expect((await connections())[0]).toMatchObject({ error: null });
+    expect(printed).toEqual(["Garmin, weitere Werte:", "UNAVAILABLE"]);
+  });
+
+  test("solange die Funktion in der Datenbank fehlt, läuft alles andere weiter", async () => {
+    await connect();
+    await state.db.exec("truncate daily_metrics; alter function save_garmin_values(uuid, jsonb) rename to not_yet");
+    try {
+      expect(await (await run(`Bearer ${CRON}`)).json()).toEqual({ done: 0, failed: 0 });
+      await state.db.exec("update garmin_connections set last_try_at = null");
+      expect(await (await run(`Bearer ${CRON}`)).json()).toEqual({ done: 1, failed: 0 });
+      expect(await saved()).toEqual(values(A));
+      expect((await connections())[0]).toMatchObject({ error: null });
+      expect(await extras()).toEqual([]);
+    } finally {
+      await state.db.exec("alter function not_yet(uuid, jsonb) rename to save_garmin_values");
+    }
+  });
+
+  test("klappt schon der erste Teil nicht, fragt die App nicht weiter", async () => {
+    await connect();
+    Object.assign(garmin, { limit: 3, asked: [] });
+    await open();
+    expect(garmin.asked.some((path) => /dailysummaries|maxmet/.test(path))).toBe(false);
+    expect(tokens()).toBe(1);
+  });
+
+  test("schon beim ersten Teil getrennt: Mit dem gelöschten Schlüssel fragt die App nicht weiter", async () => {
+    await connect();
+    garmin.meanwhile = () => disconnectGarmin();
+    garmin.asked = [];
+    await open();
+    expect(tokens()).toBe(1);
+  });
+
+  test("getrennt, während Garmin noch antwortet: nichts wird gespeichert", async () => {
+    await connect();
+    garmin.extras = () => {
+      garmin.meanwhile = () => disconnectGarmin();
+      return Response.json({ data: [{ calendarDate: "2026-01-15", stress: { avgLevel: 27 } }] });
+    };
+    await open();
+    expect(await connections()).toEqual([]);
+    expect(await extras()).toEqual([]);
   });
 });
 

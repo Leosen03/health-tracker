@@ -385,6 +385,7 @@ test("jede Funktion ist nur für die gedacht, die sie brauchen", async () => {
     { name: "rename_group", ...person },
     { name: "request_friend", ...person },
     { name: "save_garmin", ...server },
+    { name: "save_garmin_values", ...server },
     { name: "save_health_values", ...server },
     { name: "save_ingest", ...server },
     { name: "save_recipe", ...person },

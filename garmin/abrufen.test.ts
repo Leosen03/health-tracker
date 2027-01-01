@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { splitMetrics, type Metric } from "../empfang/pruefen";
-import { fetchGarmin, garminDays } from "./abrufen";
+import { fetchGarmin, fetchGarminExtras, garminDays } from "./abrufen";
 
 const KEY = "erfundener-schluessel";
 const TOKEN = "erfundenes-token";
@@ -9,7 +9,7 @@ const TODAY = "2026-01-16";
 
 /** Nachgestelltes Garmin: Antworten je Dienst, in der Form der Probe vom 31.12.2026. Die Zahlen sind erfunden. */
 type Answer = { status?: number; body?: unknown };
-let garmin: { token: Answer; sleep: Answer; hrv: Answer; steps: Answer; pulse: (day: string) => Answer };
+let garmin: { token: Answer; sleep: Answer; hrv: Answer; steps: Answer; pulse: (day: string) => Answer; summaries: Answer; vo2max: Answer };
 let asked: string[];
 const printed: unknown[][] = [];
 
@@ -23,6 +23,13 @@ beforeEach(() => {
     hrv: { body: { userProfilePk: 1, hrvSummaries: [{ calendarDate: "2026-01-16", lastNightAvg: 58, weeklyAvg: 61 }] } },
     steps: { body: [{ calendarDate: "2026-01-15", totalSteps: 8240 }, { calendarDate: "2026-01-16", totalSteps: 310 }] },
     pulse: (day) => ({ body: { calendarDate: day, restingHeartRate: 54, minHeartRate: 47, lastSevenDaysAvgRestingHeartRate: 55 } }),
+    // In der Form der amtlichen Beschreibung, mit einer echten Uhr noch nicht geprüft.
+    summaries: { body: { data: [
+      { calendarDate: "2026-01-14", source: "garmin", bodyBattery: { minValue: 12, maxValue: 78 }, stress: { avgLevel: 33, maxLevel: 91 }, pulseOx: { avgValue: 96, minValue: 90 }, heartRate: { restingValue: 47 } },
+      { calendarDate: "2026-01-15", source: "garmin", bodyBattery: { minValue: 20, maxValue: 85 }, stress: { avgLevel: 27 } },
+      { calendarDate: "2026-01-16", source: "garmin", bodyBattery: { maxValue: 60 }, stress: { avgLevel: 40 }, pulseOx: { avgValue: 95 } },
+    ] } },
+    vo2max: { body: [{ generic: { calendarDate: "2026-01-14", vo2MaxPreciseValue: 47.3, vo2MaxValue: 47 }, cycling: { calendarDate: "2026-01-14", vo2MaxPreciseValue: 52.1 } }, { generic: { calendarDate: "2026-01-15", vo2MaxValue: 48 } }] },
   };
   vi.stubGlobal("fetch", async (input: string, init: RequestInit) => {
     const url = new URL(input);
@@ -34,7 +41,8 @@ beforeEach(() => {
     if (authorization !== `Bearer ${TOKEN}`) return answer({ status: 401 });
     if (service === "sleep-service") return answer(garmin.sleep);
     if (service === "hrv-service") return answer(garmin.hrv);
-    if (service === "usersummary-service") return answer(garmin.steps);
+    if (service === "usersummary-service") return answer(url.pathname.endsWith("dailysummaries") ? garmin.summaries : garmin.steps);
+    if (service === "metrics-service") return answer(garmin.vo2max);
     return answer(garmin.pulse(url.searchParams.get("date")!));
   });
 });
@@ -231,5 +239,55 @@ describe("Tage", () => {
     expect(list).toEqual(["2026-12-31", "2027-01-01"]);
     garmin.sleep.body = [{ calendarDate: "2027-01-01", sleepTimeSeconds: 27_000 }];
     expect((await fetchGarmin(KEY, list, [])).metrics).toContainEqual({ day: "2027-01-01", metric: "sleep_minutes", value: 450 });
+  });
+});
+
+describe("Weitere Werte", () => {
+  const extras = async () => (await fetchGarminExtras(KEY, DAYS)).values.map(({ day, metric, value }) => `${day.slice(8)} ${metric} ${value}`);
+
+  it("liefert Body Battery, Stress, Blutsauerstoff und VO₂max, nur für abgeschlossene Tage", async () => {
+    expect(await fetchGarminExtras(KEY, DAYS)).toMatchObject({ error: null });
+    expect(await extras()).toEqual([
+      "14 body_battery_high 78", "14 stress 33", "14 oxygen_saturation 96", "15 body_battery_high 85", "15 stress 27", "14 vo2max 47.3", "15 vo2max 48",
+    ]);
+  });
+
+  it("nennt zu jedem Wert die Einheit und fragt nur bis gestern", async () => {
+    const { values } = await fetchGarminExtras(KEY, DAYS);
+    expect(Object.fromEntries(values.map(({ metric, unit }) => [metric, unit]))).toEqual({ body_battery_high: "points", stress: "points", oxygen_saturation: "%", vo2max: "ml/kg/min" });
+    expect(asked).toEqual([
+      "/personalapitoken-service/personal-api/personal-api-key/token",
+      "/usersummary-service/v2/dailysummaries?startDate=2026-01-14&endDate=2026-01-15",
+      "/metrics-service/metrics/maxmet/daily/2026-01-14/2026-01-15",
+    ]);
+  });
+
+  it.each<[string, object]>([
+    ["nichts dazu", {}], ["leere Felder", { bodyBattery: null, stress: null, pulseOx: null }], ["0", { bodyBattery: { maxValue: 0 }, stress: { avgLevel: 0 }, pulseOx: { avgValue: 0 } }],
+    ["Garmins Zeichen für „nicht gemessen“", { bodyBattery: { maxValue: -1 }, stress: { avgLevel: -1 } }], ["mehr als möglich", { bodyBattery: { maxValue: 101 }, stress: { avgLevel: 101 }, pulseOx: { avgValue: 101 } }],
+    ["Text statt Zahl", { bodyBattery: { maxValue: "78" }, stress: "33" }], ["eine andere Quelle", { source: "fitbit", stress: { avgLevel: 33 } }], ["ein Tag außerhalb", { calendarDate: "2025-12-24", stress: { avgLevel: 33 } }],
+  ])("%s ergibt keinen Wert", async (_, row) => {
+    garmin.summaries = { body: { data: [null, { calendarDate: "2026-01-14", source: "garmin", ...row }] } };
+    garmin.vo2max = { body: [null, {}, { generic: null }, { generic: { calendarDate: "2026-01-14", vo2MaxPreciseValue: 0 } }, { cycling: { calendarDate: "2026-01-14", vo2MaxPreciseValue: 52 } }] };
+    expect(await fetchGarminExtras(KEY, DAYS)).toEqual({ values: [], error: null });
+  });
+
+  it("keine Daten (204) sind kein Fehler", async () => {
+    garmin.summaries = { status: 204 };
+    garmin.vo2max = { status: 204 };
+    expect(await fetchGarminExtras(KEY, DAYS)).toEqual({ values: [], error: null });
+  });
+
+  it.each<[string, Answer]>([["gestört", { status: 500 }], ["in unbekannter Form", { body: { summaries: [] } }], ["kein JSON", { body: "<html>" }]])("Übersicht %s: VO₂max kommt trotzdem an", async (_, broken) => {
+    garmin.summaries = broken;
+    expect(await extras()).toEqual(["14 vo2max 47.3", "15 vo2max 48"]);
+    expect((await fetchGarminExtras(KEY, DAYS)).error).toBe("UNAVAILABLE");
+  });
+
+  it("bei zu vielen Abfragen oder abgelehntem Schlüssel ist Schluss", async () => {
+    garmin.summaries = { status: 429 };
+    expect(await fetchGarminExtras(KEY, DAYS)).toEqual({ values: [], error: "RATE_LIMITED" });
+    expect(asked).toHaveLength(2);
+    expect(await fetchGarminExtras("anderer-schluessel", DAYS)).toEqual({ values: [], error: "KEY_REJECTED" });
   });
 });
