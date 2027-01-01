@@ -1,6 +1,6 @@
 # Plan 2.8: Garmin-Extras
 
-**Status:** Gebaut am 01.01.2027 mit nachgestelltem Garmin. Die SQL-Datei ist noch nirgends ausgeführt, und die Felder sind mit der echten Uhr noch nicht geprüft.
+**Status:** Gebaut am 01.01.2027 mit nachgestelltem Garmin. Die SQL-Datei ist seit dem 01.01.2027 in beiden Projekten ausgeführt. Die Probe mit der echten Uhr am selben Tag bestätigt die Felder für Body Battery und Stress. Für Blutsauerstoff kam kein Schnitt und für VO₂max kein Tag, diese beiden Felder sind also noch nicht bestätigt.
 
 **Ziel:** Body Battery, Stress, Blutsauerstoff und VO₂max von Leandros Uhr stehen unter „Herz und Körper“.
 
@@ -35,6 +35,6 @@
 
 ## Was Leandro noch tun muss
 
-1. Sichern, dann `supabase/migrations/20270129000000_garmin_extras.sql` ausführen (`docs/supabase-einrichten.md`, Abschnitt 42).
-2. `node garmin/probe.mjs` in PowerShell starten. Die Probe zeigt auch für diese Werte nur Feldnamen, nie eine Zahl. Steht bei einem Feld „fehlt“, obwohl Garmin Connect den Wert zeigt, stimmt der Feldname nicht.
+1. Erledigt am 01.01.2027: sichern, dann `supabase/migrations/20270129000000_garmin_extras.sql` ausführen (`docs/supabase-einrichten.md`, Abschnitt 42).
+2. Erledigt am 01.01.2027, noch einmal nötig, wenn Garmin Connect Blutsauerstoff oder VO₂max zeigt und die App nicht: `node garmin/probe.mjs` in PowerShell starten. Die Probe zeigt auch für diese Werte nur Feldnamen, nie eine Zahl. Steht bei einem Feld „fehlt“, obwohl Garmin Connect den Wert zeigt, stimmt der Feldname nicht.
 3. Drei Tage mit Garmin Connect vergleichen.
