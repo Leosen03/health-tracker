@@ -16,7 +16,6 @@ const meals = (page: Page) => day(page).getByRole("group", { name: "Mahlzeiten" 
 /** Die Wassereinträge, nachdem der Knopf „3 Einträge“ sie aufgeklappt hat. */
 const drunk = (page: Page) => day(page).getByRole("list", { name: "Getrunken" });
 const showDrunk = (page: Page) => day(page).getByRole("button", { name: /^\d+ (Eintrag|Einträge)$/ }).click();
-const results = (page: Page) => page.getByRole("region", { name: "Nährwerte" });
 
 async function open(page: Page) {
   await signIn(page);
@@ -84,10 +83,10 @@ test("Essen: eigenes Produkt aus der Liste und nach dem Scan, fehlende Angaben h
   await showBarcode(page, "Frühstück");
   await page.getByLabel("Nummer unter dem Barcode").fill(OWN_CODE);
   await page.getByLabel("Nummer unter dem Barcode").press("Enter");
-  await expect(results(page).getByRole("heading", { level: 3, name: "Haferflocken" })).toBeVisible();
-  await results(page).getByLabel("Menge in g").fill("50");
-  await results(page).getByRole("button", { name: "Eintragen" }).click();
-  await expect(results(page).getByRole("status").filter({ hasText: "50 g „Haferflocken“ eingetragen." })).toBeVisible();
+  const scanned = page.getByRole("dialog", { name: "Haferflocken", exact: true });
+  await scanned.getByLabel("Menge in g").fill("50");
+  await scanned.getByRole("button", { name: "Eintragen" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "50 g „Haferflocken“ eingetragen." })).toBeVisible();
   await closeSheets(page);
 
   await expect(total(page, "Heute gegessen")).toContainText("mindestens 185 kcal");
@@ -104,15 +103,13 @@ test("ein Fund von Open Food Facts lässt sich gleich eintragen", async ({ page 
   await showBarcode(page, "Abendessen");
   await page.getByLabel("Nummer unter dem Barcode").fill(OFF);
   await page.getByLabel("Nummer unter dem Barcode").press("Enter");
-  await expect(results(page).getByRole("heading", { level: 3, name: "Haferkekse" })).toBeVisible();
-  await results(page).getByRole("button", { name: "Eintragen" }).click();
   const sheet = page.getByRole("dialog", { name: "Haferkekse" });
   await expect(sheet.getByRole("group", { name: "Energie" })).toHaveText("452 kcal");
   await sheet.getByLabel("Menge in g").fill("50");
   await expect(sheet.getByRole("group", { name: "Energie" })).toHaveText("226 kcal");
   await sheet.getByRole("button", { name: "Eintragen" }).click();
   await expect(sheet).toBeHidden();
-  await expect(results(page).getByRole("status").filter({ hasText: "50 g „Haferkekse“ eingetragen." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "50 g „Haferkekse“ eingetragen." })).toBeVisible();
   await closeSheets(page);
   await expect(meals(page).getByRole("list", { name: "Abendessen" }).getByRole("button", { name: /Haferkekse/ })).toHaveText("Haferkekse50 g226 kcal");
 });

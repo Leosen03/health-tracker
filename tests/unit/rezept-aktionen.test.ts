@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { getLog, getRecent } from "../../ernaehrung/protokoll-daten";
+import { getLog, getRecent, getRecentRecipes } from "../../ernaehrung/protokoll-daten";
 import { getRecipes, getShopping } from "../../ernaehrung/rezept-daten";
 import {
   addShopping, clearDone, deleteRecipe, deleteRecipeLog, logRecipe, saveRecipe, setShoppingDone, shopRecipe,
@@ -75,6 +75,9 @@ test("viele Rezepte verdrängen einzeln Gegessenes nicht aus „Zuletzt gegessen
   await state.db.query("insert into public.food_log (id, person_id, occurred_at, time_zone, name, amount) values (gen_random_uuid(), $1, '2026-01-10T08:00:00Z', $2, 'Apfel', 150)", [PERSON_A, BERLIN]);
   await state.db.query("insert into public.food_log (id, person_id, occurred_at, time_zone, name, amount, recipe, recipe_log) select gen_random_uuid(), $1, '2026-01-14T08:00:00Z', $2, 'Zutat ' || n, 10, 'Eintopf', $3 from generate_series(1, 120) as n", [PERSON_A, BERLIN, OTHER]);
   expect((await getRecent()).map(({ name }) => name)).toEqual(["Apfel"]);
+  expect((await getRecentRecipes()).map(({ name }) => name)).toEqual(["Eintopf"]);
+  state.person = PERSON_B;
+  expect(await getRecentRecipes()).toEqual([]);
 });
 
 beforeAll(async () => {
