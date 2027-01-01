@@ -218,7 +218,8 @@ test("Schließen, Esc und „Nummer eintippen“ schalten die Kamera aus", async
   await expect.poll(async () => (await spy(page)).states).toEqual(["live"]);
   await shut(page).click();
   await expect(scanner(page)).toBeHidden();
-  expect((await spy(page)).states).toEqual(["ended"]);
+  // Der Browser meldet das Schließen erst einen Moment, nachdem der Scanner verschwunden ist.
+  await expect.poll(async () => (await spy(page)).states).toEqual(["ended"]);
   await expect(scan(page)).toBeFocused();
   await scan(page).click();
   await expect.poll(async () => (await spy(page)).states).toEqual(["ended", "live"]);
