@@ -19,11 +19,28 @@ test.each([
   ["xx.xxxxx.xx", 7],
   [".xx", 2], ["xx.", 2], ["xx..", 2], ["xx...", 0],
 ])("Serie %s zählt %i", (line, count) => {
-  expect(streakOf(from(line), TODAY)).toBe(count);
+  expect(streakOf(from(line), TODAY)).toMatchObject({ count, more: false });
 });
 
-test("die Serie endet am ältesten geladenen Tag", () => {
-  expect(streakOf(from("x".repeat(SPAN + 20)), TODAY)).toBe(SPAN);
+test("am ältesten geladenen Tag endet das Zählen, nicht die Serie", () => {
+  expect(streakOf(from("x".repeat(SPAN + 20)), TODAY)).toMatchObject({ count: SPAN, more: true });
+  expect(streakOf(from(`${"x".repeat(SPAN + 20)}.`), TODAY)).toMatchObject({ count: SPAN - 1, more: true });
+  expect(streakOf(from("xxxxxx.".repeat(30)), TODAY).more).toBe(true);
+});
+
+test("nach einem Pausentag ist der nächste erst eine Woche später frei", () => {
+  expect(streakOf(from("xxxxx"), TODAY).pauseFrom).toBeNull();
+  const days = from("xxxxx.xxx.");
+  const { pauseFrom } = streakOf(days, TODAY);
+  expect(pauseFrom).toBe(shiftDay(TODAY, 3));
+  // Genau ab diesem Tag hält die Serie eine Pause aus, am Tag davor nicht.
+  const after = (pause: string) => {
+    const all: Days = new Map(days);
+    for (let day = TODAY; day <= shiftDay(pause, 1); day = shiftDay(day, 1)) if (day !== pause) sparks.slice(0, 3).forEach((spark) => addSpark(all, day, spark));
+    return streakOf(all, shiftDay(pause, 1)).count;
+  };
+  expect(after(pauseFrom!)).toBe(12);
+  expect(after(shiftDay(pauseFrom!, -1))).toBeLessThan(8);
 });
 
 test("das nächste Ziel", () => {

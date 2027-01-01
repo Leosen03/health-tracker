@@ -50,7 +50,7 @@ void main() {
   float filled = 1.0 - smoothstep(top - 0.015, top + 0.015, p.y);
   float line = exp(-abs(p.y - top) * 34.0) * (1.0 - smoothstep(0.93, 1.0, level));
 
-  vec3 glass = vec3(0.085, 0.080, 0.165) + 0.10 * hue(0.1) * exp(-max(p.y - top, 0.0) * 2.6);
+  vec3 glass = vec3(0.085, 0.080, 0.165) + 0.10 * hue(0.1) * exp(-max(p.y - top, 0.0) * 2.6) + 1.5 * (1.0 - level) * first * first * hue(flow * 1.7 + time * 0.015);
   vec3 color = mix(glass, liquid, filled);
   color += line * (0.35 + 0.5 * hue(p.x * 0.3 + 0.2));
 
@@ -69,14 +69,15 @@ void main() {
 
   float inside = 1.0 - smoothstep(0.985, 1.0, d);
   float halo = exp(-max(d - 0.98, 0.0) * 6.5) * (0.08 + 0.55 * level * level);
-  float ring = exp(-pow((d - 1.0 - burst * 0.42) * 15.0, 2.0)) * (1.0 - burst) * step(0.001, burst);
+  float away = (d - 1.0 - burst * 0.42) * 15.0;
+  float ring = exp(-away * away) * (1.0 - burst) * step(0.001, burst);
   float around = min((halo + ring) * (1.0 - smoothstep(1.2, 1.42, d)), 1.0);
   vec3 outer = hue(atan(p.y, p.x) / 6.28318 + time * 0.03) * 1.1 + ring * 0.4;
   gl_FragColor = vec4(color * inside + outer * (1.0 - inside) * around, inside + (1.0 - inside) * around);
 }`;
 
-/** Ohne einen einzigen Funken glimmt am Boden nur etwas Graublau. */
-const EMPTY = ["#6d6a9c"];
+/** Ohne einen einzigen Funken schimmern alle sechs Farben gedämpft im Glas: So kann es aussehen. */
+const EMPTY = ["#b0588a", "#4a86b8", "#5a9a78", "#7d68b8", "#b07a58", "#a8935a"];
 
 /** Was dieses Gerät heute schon gezeigt hat: wie voll die Kugel war und ob die Entdeckung offen ist. Ohne Speicher zeigt es einfach alles neu. */
 type Seen = { day: string; count: number; open: boolean };
@@ -115,18 +116,25 @@ export function Orb({ person, day, colors, full }: { person: string; day: string
     const before = readSeen(person, day);
     const from = Math.min(before.count, list.length);
     const grows = list.length > from;
-    writeSeen(person, { ...before, count: list.length });
     const completes = list.length >= full && from < full;
 
+    let gl: WebGLRenderingContext | undefined;
     let paint: ((now: number) => void) | null = null;
     let frame = 0;
     let visible = true;
     let pushed = -Infinity;
-    const begin = performance.now();
+    const mounted = performance.now();
+    /** Seit wann die Kugel zu sehen ist. Vorher steigt nichts, sonst verpasst man es beim Abhaken weiter unten. */
+    let begin = Infinity;
+    let last = 0;
     const draw = (now: number) => {
       frame = 0;
       if (!paint) return;
-      paint(now);
+      // Fließt sie nur vor sich hin, reicht das halbe Tempo. Das schont den Akku.
+      if (now - last > 30 || now - begin < 4000 || now - pushed < 3000) {
+        paint(now);
+        last = now;
+      }
       canvas.dataset.drawn = "";
       if (visible && !calm.matches) frame = requestAnimationFrame(draw);
     };
@@ -137,10 +145,12 @@ export function Orb({ person, day, colors, full }: { person: string; day: string
     const start = () => {
       const ready = prepare(canvas, FRAGMENT);
       if (!ready) return;
-      const { gl, at } = ready;
+      const { at } = ready;
+      gl = ready.gl;
+      const { gl: context } = ready;
       const shown = list.length ? list : EMPTY;
-      gl.uniform3fv(at("c"), Array.from({ length: 6 }, (_, index) => toRgb(shown[Math.floor((index * shown.length) / 6)]!)).flat());
-      gl.uniform1f(at("size"), canvas.width);
+      context.uniform3fv(at("c"), Array.from({ length: 6 }, (_, index) => toRgb(shown[Math.floor((index * shown.length) / 6)]!)).flat());
+      context.uniform1f(at("size"), canvas.width);
       const [time, level, live, slosh, burst] = [at("time"), at("level"), at("live"), at("slosh"), at("burst")];
       paint = (now) => {
         const moving = !calm.matches;
@@ -149,12 +159,12 @@ export function Orb({ person, day, colors, full }: { person: string; day: string
         const rise = moving && grows ? Math.min(1, Math.max(0, (seconds - 0.5) / 1.6)) : 1;
         const eased = 1 - (1 - rise) ** 3;
         const since = Math.max(0, now - pushed) / 1000;
-        gl.uniform1f(time, moving ? seconds + 8 : 8);
-        gl.uniform1f(level, levelOf(from) + (levelOf(list.length) - levelOf(from)) * eased);
-        gl.uniform1f(live, moving ? 1 : 0);
-        gl.uniform1f(slosh, moving ? Math.exp(-2.4 * since) + (grows && rise > 0 ? 0.5 * Math.exp(-1.6 * (seconds - 0.5)) : 0) : 0);
-        gl.uniform1f(burst, moving && completes ? Math.min(1, Math.max(0, (seconds - 1.7) / 1.3)) : 0);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        context.uniform1f(time, moving ? (now - mounted) / 1000 + 8 : 8);
+        context.uniform1f(level, levelOf(from) + (levelOf(list.length) - levelOf(from)) * eased);
+        context.uniform1f(live, moving ? 1 : 0);
+        context.uniform1f(slosh, moving ? Math.exp(-2.4 * since) + (grows && rise > 0 ? 0.5 * Math.exp(-1.6 * (seconds - 0.5)) : 0) : 0);
+        context.uniform1f(burst, moving && completes ? Math.min(1, Math.max(0, (seconds - 1.7) / 1.3)) : 0);
+        context.drawArrays(context.TRIANGLES, 0, 3);
       };
       wake();
     };
@@ -165,9 +175,14 @@ export function Orb({ person, day, colors, full }: { person: string; day: string
       delete canvas.dataset.drawn;
     };
     const watcher = new IntersectionObserver((entries) => {
-      visible = entries.at(-1)!.isIntersecting;
+      const { isIntersecting, intersectionRatio } = entries.at(-1)!;
+      visible = isIntersecting;
+      if (intersectionRatio >= 0.5 && begin === Infinity) {
+        begin = performance.now();
+        writeSeen(person, { ...readSeen(person, day), count: list.length });
+      }
       if (visible) wake();
-    });
+    }, { threshold: [0, 0.5] });
     start();
     watcher.observe(canvas);
     canvas.addEventListener("webglcontextlost", lost);
@@ -181,6 +196,8 @@ export function Orb({ person, day, colors, full }: { person: string; day: string
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", start);
       calm.removeEventListener("change", wake);
+      // Browser erlauben nur wenige Zeichenflächen zugleich.
+      setTimeout(() => canvas.isConnected || gl?.getExtension("WEBGL_lose_context")?.loseContext());
     };
   }, [person, day, palette, full]);
 

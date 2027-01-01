@@ -2,6 +2,7 @@
 .stage {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
   overflow: hidden;
   padding: 8px 16px 18px;
   border-radius: 30px;
@@ -13,7 +14,7 @@
 
 .orb {
   display: block;
-  width: 216px;
+  width: 196px;
   max-width: 100%;
   aspect-ratio: 1;
   margin: -6px auto -14px;
@@ -44,23 +45,24 @@
 
 .sparks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(max(5.5rem, 28%), 1fr));
-  gap: 4px;
-  margin: 16px 0 0;
+  /* Die Spalten sind so breit wie ihre Wörter. Wie viele passen, hängt auch von der Schriftgröße ab. */
+  justify-content: space-between;
+  gap: 4px 6px;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .spark {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-height: 44px;
-  padding: 6px 2px;
-  border-radius: 16px;
+  padding: 4px;
+  border-radius: 999px;
   color: #c9c5e2;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+  text-align: left;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -68,17 +70,18 @@
 .spark span {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1.5px solid #5a5484;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #7f79b0;
   border-radius: 50%;
   color: #ffffff;
   transition: transform 0.3s var(--ease);
 }
 
 .spark svg {
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
 }
 
 .sparks [data-on] .spark {
@@ -88,7 +91,7 @@
 .sparks [data-on] .spark span {
   border-color: transparent;
   background: var(--spark);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--spark) 55%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--spark) 55%, transparent);
   color: #14102a;
 }
 
@@ -279,9 +282,21 @@
   white-space: nowrap;
 }
 
-@media (min-width: 620px) {
+@container (min-width: 14rem) {
   .sparks {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(2, auto);
+  }
+}
+
+@container (min-width: 18.5rem) {
+  .sparks {
+    grid-template-columns: repeat(3, auto);
+  }
+}
+
+@container (min-width: 37rem) {
+  .sparks {
+    grid-template-columns: repeat(6, auto);
   }
 }
 

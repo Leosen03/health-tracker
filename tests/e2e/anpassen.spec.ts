@@ -203,7 +203,7 @@ test("Training heute: Es steht an, es ist geschafft, oder es ist Pause", async (
 
 test("an freien Tagen steht das nächste Training da", async ({ page, request }) => {
   const own = await data(request, await signIn(page));
-  await own.post("settings", { home: ["training"] });
+  await own.post("settings", { home: ["training", "ohne-kugel"] });
   await plan(page, own.id, [((await weekday(page)) + 1) % 7]);
   await page.goto("/");
   await expect(page.getByRole("main")).toContainText("Heute ist Pause. Als Nächstes:");

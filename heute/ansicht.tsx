@@ -59,7 +59,7 @@ export async function Home() {
   const habits = home.includes("orb") || home.includes("report") || home.includes("habits") ? loadHabits() : undefined;
   const top = home.find((block) => block !== "report");
   const views: Record<Block, () => ReactNode> = {
-    orb: () => <Suspense fallback={waiting(640)}><Safe what="Deine Kugel lässt" view={() => OrbBlock({ habits: habits! })} /></Suspense>,
+    orb: () => <Suspense fallback={waiting(740)}><Safe what="Deine Kugel lässt" view={() => OrbBlock({ habits: habits! })} /></Suspense>,
     report: () => <ReportCard moment={currentMoment()} habits={habits!} />,
     training: () => <Suspense fallback={waiting(620)}><Training /></Suspense>,
     food: () => <Suspense fallback={waiting(560)}><Food /></Suspense>,

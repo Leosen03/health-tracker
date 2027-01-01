@@ -161,7 +161,7 @@ Alles erfassen, was die Watch nicht messen kann.
   - Später: Die Erinnerung aus 3.3 öffnet das Tagebuch. Sie könnte abends zum Rückblick führen, das ist Leandros Ordner.
 - [ ] **3.6 · Justin · Kugel.** Mehr Anreiz, täglich etwas einzutragen: Kugel, Serie und Entdeckung auf „Heute“. *Braucht: 3.2*
   - Stand 01.01.2027, Wunsch von Justin: gebaut. Sechs Bereiche (Tagebuch, Essen, Wasser, Gewohnheit, Training, Gewicht) füllen die Kugel, drei machen einen Tag voll. Ein voller Tag öffnet eine Entdeckung aus den eigenen Werten. Die Serie verträgt einen Pausentag pro Woche. Alles entsteht aus vorhandenen Einträgen, ohne neue Tabelle. Abschalten geht unter „Anpassen“. Offen: Test auf dem iPhone, Leandro prüft.
-  - Beachten: Abzeichen gehören zu 9.2 und sind hier nicht dabei. Die Serie reicht höchstens 120 Tage zurück.
+  - Beachten: Abzeichen gehören zu 9.2 und sind hier nicht dabei. Geladen werden 120 Tage, eine längere Serie heißt „mindestens“. Auf Reisen zählt für die Kugel der Tag in Berlin, wie überall auf „Heute“.
   - Prüfen: Jeder sieht nur die eigene Kugel. Zweimal dasselbe eintragen zählt einmal. Fällt etwas aus, bleibt der Rest von „Heute“ stehen.
 - [x] **3.5 · Leandro · Atemübung und Meditation.** Timer, dessen Ergebnis im Tagebuch landet. *Braucht: 3.1*
   - Erledigt am 23.12.2026, vorgezogen: Justin hat den zwei neuen Spalten in `entries` zugestimmt, sie sind in beiden Projekten angelegt und kontrolliert. Vorher in der Vorschau auf dem iPhone getestet.

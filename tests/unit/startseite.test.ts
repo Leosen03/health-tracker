@@ -69,7 +69,7 @@ test("Uhr und Startseite teilen sich eine Zeile und überschreiben sich nicht", 
   expect(await getWatch()).toBeUndefined();
   expect(await saveWatch("garmin")).toBeUndefined();
   await saveHome(["training"]);
-  expect(await rows("settings")).toEqual([{ person_id: PERSON_A, watch: "garmin", home: ["training"] }]);
+  expect(await rows("settings")).toEqual([{ person_id: PERSON_A, watch: "garmin", home: ["training", "ohne-kugel"] }]);
 });
 
 test("jede Person hat ihre eigene Startseite", async () => {

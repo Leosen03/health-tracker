@@ -3,6 +3,7 @@ import { shiftDay } from "./rechnen";
 
 export const sparks = ["diary", "food", "water", "habit", "move", "weight"] as const;
 export type Spark = (typeof sparks)[number];
+export const sparkNames: Record<Spark, string> = { diary: "Tagebuch", food: "Essen", water: "Wasser", habit: "Gewohnheit", move: "Training", weight: "Gewicht" };
 /** Welche Funken es an welchem Tag gab. */
 export type Days = Map<string, Set<Spark>>;
 
@@ -22,21 +23,34 @@ export function addSpark(days: Days, day: string, spark: Spark) {
 
 const isFull = (days: Days, day: string) => (days.get(day)?.size ?? 0) >= FULL;
 
+export type Streak = {
+  count: number;
+  /** Die Serie reicht über die geladenen Tage hinaus, `count` ist dann das Mindeste. */
+  more: boolean;
+  /** Ab diesem Tag ist wieder ein Pausentag frei. `null`, wenn er es schon ist. */
+  pauseFrom: string | null;
+};
 /** Volle Tage in Folge. Ein einzelner Pausentag pro Woche reißt die Serie nicht, zählt aber auch nicht mit. Heute darf noch offen sein. */
-export function streakOf(days: Days, today: string): number {
+export function streakOf(days: Days, today: string): Streak {
   let count = 0;
   let sincePause = WEEK;
-  for (let ago = isFull(days, today) ? 0 : 1; ago < SPAN; ago++) {
-    if (isFull(days, shiftDay(today, -ago))) {
+  let lastPause: string | null = null;
+  let ago = isFull(days, today) ? 0 : 1;
+  for (; ago < SPAN; ago++) {
+    const day = shiftDay(today, -ago);
+    if (isFull(days, day)) {
       count++;
       sincePause++;
-    } else if (sincePause >= WEEK && isFull(days, shiftDay(today, -ago - 1))) {
+    } else if (sincePause >= WEEK && isFull(days, shiftDay(day, -1))) {
       sincePause = 1;
+      lastPause ??= day;
     } else break;
   }
-  return count;
+  const free = lastPause && shiftDay(lastPause, WEEK);
+  return { count, more: ago === SPAN, pauseFrom: free && free > today ? free : null };
 }
 
+export const isGoal = (streak: number) => goals.includes(streak);
 /** Das nächste Ziel der Serie. Nach dem letzten gibt es keins mehr. */
 export function goalOf(streak: number): { at: number; missing: number } | null {
   const at = goals.find((goal) => goal > streak);
