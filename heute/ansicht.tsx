@@ -10,6 +10,7 @@ import { getBody, getPlans, getTrainingGoals, getWeights, getWorkouts } from "..
 import { TodayTraining, TrainingWeek, WeightNow } from "../training/heute-karte";
 import { ButtonLink, Empty, Loading, Notice, Section, Skeleton } from "../ui/bausteine";
 import { ReportCard, currentMoment } from "./berichte";
+import { OrbBlock } from "./kugel-karte";
 import { type Block, usualHome } from "./startseite";
 import { getHome } from "./startseite-daten";
 import { LastTransfer } from "./uebertragung";
@@ -55,9 +56,10 @@ export async function Home() {
   const stored = await getHome();
   const home = stored?.home ?? usualHome;
   // Beginnt sofort, nicht erst, wenn der Baustein an der Reihe ist.
-  const habits = home.includes("report") || home.includes("habits") ? loadHabits() : undefined;
+  const habits = home.includes("orb") || home.includes("report") || home.includes("habits") ? loadHabits() : undefined;
   const top = home.find((block) => block !== "report");
   const views: Record<Block, () => ReactNode> = {
+    orb: () => <Suspense fallback={waiting(740)}><Safe what="Deine Kugel lässt" view={() => OrbBlock({ habits: habits! })} /></Suspense>,
     report: () => <ReportCard moment={currentMoment()} habits={habits!} />,
     training: () => <Suspense fallback={waiting(620)}><Training /></Suspense>,
     food: () => <Suspense fallback={waiting(560)}><Food /></Suspense>,

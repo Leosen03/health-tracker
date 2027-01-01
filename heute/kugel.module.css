@@ -1,0 +1,311 @@
+/* Die Kugel auf der dunklen Bühne, in hell und dunkel gleich. */
+.stage {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  padding: 8px 16px 18px;
+  border-radius: 30px;
+  background: radial-gradient(90% 45% at 50% 20%, #2b2456 0%, transparent 100%), linear-gradient(#0f0d1f, #17132b);
+  background-color: #17132b;
+  color: #ffffff;
+  text-align: center;
+}
+
+.orb {
+  display: block;
+  width: 196px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: -6px auto -14px;
+  /* Ohne Grafikkarte bleibt eine ruhige Kugel stehen. */
+  background: radial-gradient(circle at 36% 30%, #b9b2ff 0%, #6c5fe0 22%, #2a2363 52%, transparent 53%) center / 100% no-repeat;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.orb[data-drawn] {
+  background: none;
+}
+
+.stage h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.text {
+  margin: 4px 0 0;
+  color: #c9c5e2;
+  font-size: 0.9375rem;
+  text-wrap: balance;
+}
+
+.sparks {
+  display: grid;
+  /* Die Spalten sind so breit wie ihre Wörter. Wie viele passen, hängt auch von der Schriftgröße ab. */
+  justify-content: space-between;
+  gap: 4px 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 999px;
+  color: #c9c5e2;
+  font-size: 0.75rem;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.spark span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #7f79b0;
+  border-radius: 50%;
+  color: #ffffff;
+  transition: transform 0.3s var(--ease);
+}
+
+.spark svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sparks [data-on] .spark {
+  color: #ffffff;
+}
+
+.sparks [data-on] .spark span {
+  border-color: transparent;
+  background: var(--spark);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--spark) 55%, transparent);
+  color: #14102a;
+}
+
+.spark:active span {
+  transform: scale(0.92);
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 22rem;
+  min-height: 50px;
+  margin: 14px auto 0;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1d1740;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action svg {
+  width: 20px;
+  height: 20px;
+}
+
+.action:active {
+  background: #dcd8f5;
+}
+
+.stage a:focus-visible,
+.stage button:focus-visible {
+  outline: 3px solid #b9b2ff;
+  outline-offset: 2px;
+}
+
+.found {
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: #292248;
+}
+
+.question {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.detail {
+  margin: 6px 0 0;
+  color: #d3cff0;
+  font-size: 0.875rem;
+  text-wrap: balance;
+}
+
+.detail:first-child {
+  margin: 0;
+}
+
+.detail svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+.answer {
+  margin: 8px 0 0;
+  outline: none;
+  color: #ffd98a;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.found[data-open="now"] .answer {
+  animation: appear 0.9s var(--ease) both;
+}
+
+.found[data-open="now"] .detail {
+  animation: appear 0.7s 0.25s var(--ease) both;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(14px) scale(0.86); filter: blur(10px); }
+}
+
+.chain {
+  margin-top: 18px;
+}
+
+.chain ol {
+  display: flex;
+  justify-content: space-between;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.chain li {
+  position: relative;
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: 6px;
+  color: #c9c5e2;
+  font-size: 0.75rem;
+}
+
+/* Der Faden zwischen den Perlen. */
+.chain li + li::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: #3b3462;
+}
+
+.chain i {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #3b3462;
+}
+
+/* Nicht volle Tage sind nur ein Ring, volle eine ganze Perle mit Glanz. */
+.chain i::after {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #17132b;
+}
+
+.chain [data-full] i {
+  box-shadow: 0 0 14px rgb(185 178 255 / 0.55);
+}
+
+.chain [data-full] i::after {
+  width: 26px;
+  height: 26px;
+  background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.95) 0 10%, rgb(255 255 255 / 0.25) 30%, transparent 55%);
+}
+
+.chain [data-today] {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.streak {
+  margin: 14px 0 0;
+  color: #c9c5e2;
+  font-size: 0.875rem;
+  text-wrap: balance;
+}
+
+.streak strong {
+  display: block;
+  color: #ffffff;
+  font-size: 1.0625rem;
+}
+
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container (min-width: 14rem) {
+  .sparks {
+    grid-template-columns: repeat(2, auto);
+  }
+}
+
+@container (min-width: 18.5rem) {
+  .sparks {
+    grid-template-columns: repeat(3, auto);
+  }
+}
+
+@container (min-width: 37rem) {
+  .sparks {
+    grid-template-columns: repeat(6, auto);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .found[data-open="now"] :is(.answer, .detail) {
+    animation: none;
+  }
+
+  .spark span {
+    transition: none;
+  }
+}
