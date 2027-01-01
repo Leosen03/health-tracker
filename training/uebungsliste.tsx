@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Actions, Button, Empty, List, Row } from "../ui/bausteine";
 import { AddOwn } from "./eigene-formular";
 import { isOwn } from "./eigene";
@@ -17,8 +17,17 @@ export function ExerciseList() {
   const [chosen, setChosen] = useState<Muscle[]>([]);
   const [bodyOnly, setBodyOnly] = useState(false);
   const chips = useRef<HTMLFieldSetElement>(null);
+  const filter = useRef<HTMLDivElement>(null);
   const load = useMemo<Load>(() => Object.fromEntries(chosen.map((muscle) => [muscle, 1])), [chosen]);
   const found = findExercises(useCatalog(), { text, muscles: chosen, bodyOnly });
+
+  // Was vor dem fertigen Laden getippt oder angekreuzt wurde, steht schon im Feld, React weiß davon aber noch nichts.
+  useEffect(() => {
+    const [search, only] = filter.current!.querySelectorAll("input");
+    setText(search!.value);
+    setBodyOnly(only!.checked);
+    setChosen(muscleKeys.filter((muscle) => chips.current!.querySelector<HTMLInputElement>(`[data-muscle="${muscle}"] input`)!.checked));
+  }, []);
 
   const toggle = (muscle: Muscle) => setChosen((now) => (now.includes(muscle) ? now.filter((one) => one !== muscle) : [...now, muscle]));
   const pick = (muscle: Muscle) => {
@@ -45,7 +54,7 @@ export function ExerciseList() {
           <label key={muscle} data-muscle={muscle}><input type="checkbox" checked={chosen.includes(muscle)} onChange={() => toggle(muscle)} />{muscles[muscle]}</label>
         ))}
       </fieldset>
-      <div className={styles.filter}>
+      <div className={styles.filter} ref={filter}>
         <input type="search" aria-label="Übung suchen" placeholder="Übung suchen" autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} />
         <label className={styles.only}><input type="checkbox" checked={bodyOnly} onChange={(event) => setBodyOnly(event.target.checked)} />Ohne Geräte</label>
       </div>

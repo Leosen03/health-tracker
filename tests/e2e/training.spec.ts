@@ -93,6 +93,28 @@ test("eine unsinnige Adresse zeigt den ersten Tag, eine unbekannte Übung gibt e
   await expect(page.getByRole("link", { name: "Zurück zu Workout" })).toHaveAttribute("href", `${WORKOUT}?plan=gym&tag=1`);
 });
 
+test("Übungen finden: Was vor dem fertigen Laden getippt und angekreuzt wird, zählt", async ({ page }) => {
+  await open(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/_next/static/**/*.js*", async (route) => { await held; await route.continue(); });
+  await page.goto(`${PATH}/uebungen`, { waitUntil: "commit" });
+  const status = page.getByRole("status").filter({ hasText: "Übung" });
+  const search = page.getByRole("searchbox", { name: "Übung suchen" });
+  await search.fill("kniebeuge");
+  await page.getByRole("checkbox", { name: "Gesäß" }).check();
+  await page.getByRole("checkbox", { name: "Ohne Geräte" }).check();
+  const before = await status.textContent();
+  release();
+  await expect(status).not.toHaveText(before!);
+  await expect(search).toHaveValue("kniebeuge");
+  await expect(page.getByRole("checkbox", { name: "Gesäß" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Ohne Geräte" })).toBeChecked();
+  const list = page.getByRole("list", { name: "Übungen" });
+  await expect(list.getByRole("link", { name: "Kniebeuge ohne Gewicht", exact: true })).toBeVisible();
+  await expect(list.getByRole("link", { name: "Kniebeuge", exact: true })).toHaveCount(0);
+});
+
 test("Übungen finden: Muskel am Körper, Knopf, Suche und ohne Geräte", async ({ page }) => {
   await open(page, `${PATH}/uebungen`);
   const list = page.getByRole("list", { name: "Übungen" });
