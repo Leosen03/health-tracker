@@ -46,7 +46,7 @@ jobs:
         run: |
           # Mit sudo vor timeout, sonst darf timeout den Paketmanager nicht beenden.
           systempakete() { sudo env "PATH=$PATH" timeout --kill-after=10 "$1" npx playwright install-deps chromium webkit; }
-          if ! systempakete 180; then
+          if ! systempakete $((8 + 4 * ${{ matrix.teil }})); then
             echo "::warning::Systempakete kamen zu langsam oder gar nicht, zweiter Versuch mit archive.ubuntu.com"
             # Kam der Abbruch beim Auspacken, hält der Paketmanager seine Sperre noch einen Moment.
             for _ in $(seq 30); do sudo dpkg --configure -a && break; sleep 2; done
