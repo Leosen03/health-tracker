@@ -40,7 +40,20 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # Meist ist das in 40 Sekunden fertig. Liefert der nächstgelegene Ubuntu-Server nur tröpfelnd, dauerte es auch 22 Minuten und länger.
+      # Deshalb nach drei Minuten abbrechen und mit dem Hauptserver weitermachen. Was schon geladen ist, bleibt liegen.
+      - name: Testbrowser installieren
+        run: |
+          # Mit sudo vor timeout, sonst darf timeout den Paketmanager nicht beenden.
+          systempakete() { sudo env "PATH=$PATH" timeout --kill-after=10 "$1" npx playwright install-deps chromium webkit; }
+          if ! systempakete 180; then
+            echo "::warning::Systempakete kamen zu langsam oder gar nicht, zweiter Versuch mit archive.ubuntu.com"
+            # Kam der Abbruch beim Auspacken, hält der Paketmanager seine Sperre noch einen Moment.
+            for _ in $(seq 30); do sudo dpkg --configure -a && break; sleep 2; done
+            sudo grep -rlE '[a-z0-9.-]+\.archive\.ubuntu\.com' /etc/apt | xargs -r sudo sed -i -E 's/[a-z0-9.-]+\.archive\.ubuntu\.com/archive.ubuntu.com/g'
+            systempakete 300
+          fi
+          npx playwright install chromium webkit
       - run: npm run build
       - run: npm run test:e2e -- --shard=${{ matrix.teil }}/4
 
