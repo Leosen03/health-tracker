@@ -40,7 +40,19 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # Meist ist das in 40 Sekunden fertig. Antwortet der Ubuntu-Server von Azure nur tröpfelnd, dauerte es auch 22 Minuten und länger.
+      # Deshalb nach drei Minuten abbrechen und mit dem Hauptserver weitermachen. Was schon geladen ist, bleibt liegen.
+      - name: Testbrowser installieren
+        run: |
+          # Mit sudo vor timeout, sonst darf timeout den Paketmanager nicht beenden.
+          systempakete() { sudo env "PATH=$PATH" timeout --kill-after=10 "$1" npx playwright install-deps chromium webkit; }
+          if ! systempakete 180; then
+            echo "::warning::Systempakete kamen zu langsam oder gar nicht, zweiter Versuch mit archive.ubuntu.com"
+            sudo dpkg --configure -a
+            sudo grep -rl azure.archive.ubuntu.com /etc/apt | xargs -r sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g'
+            systempakete 300
+          fi
+          npx playwright install chromium webkit
       - run: npm run build
       - run: npm run test:e2e -- --shard=${{ matrix.teil }}/4
 
