@@ -2,7 +2,7 @@
 
 Der Kurzbefehl kann seit Fassung 5 jeden der 166 Messwerte aus [health-werte.mjs](health-werte.mjs) schicken. Hier bekommen sie einen Platz. Für weitere Messwerte ist danach keine Migration nötig, nur eine Zeile in `empfang/messwerte.ts`.
 
-**Status:** Gebaut am 26.12.2026 (Justin), in `health-test` angelegt, in `health-echt` noch nicht. Tabellen in `supabase/migrations/20270105000000_alle_werte.sql`. Der erste Entwurf stand hier bis zum 26.12.2026.
+**Status:** Gebaut am 26.12.2026 (Justin), in beiden Projekten angelegt. Tabellen in `supabase/migrations/20270105000000_alle_werte.sql`. Der erste Entwurf stand hier bis zum 26.12.2026.
 
 ## Tabellen
 
