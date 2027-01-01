@@ -4,7 +4,7 @@ Zuerst die Datenbank, dann der Wert in Vercel. Ohne den Wert zeigt die App nicht
 
 ## 1. Datenbank (Leandro)
 
-[docs/supabase-einrichten.md](../docs/supabase-einrichten.md), Abschnitt 40: sichern, dann die SQL-Datei in `health-test`, danach in `health-echt`.
+[docs/supabase-einrichten.md](../docs/supabase-einrichten.md), Abschnitt 40: sichern, dann die SQL-Datei in `health-test`, danach in `health-echt`. Für Body Battery, Stress, Blutsauerstoff und VO₂max (2.8) ebenso Abschnitt 42.
 
 ## 2. Ein Wert für Vercel (Justin)
 

@@ -1,4 +1,4 @@
-// Probe für Aufgabe 1.11: Was liefert die Garmin-Uhr? Aufruf: node garmin/probe.mjs
+// Probe für die Aufgaben 1.11 und 2.8: Was liefert die Garmin-Uhr? Aufruf: node garmin/probe.mjs
 // Fragt den Schlüssel verdeckt ab und speichert nichts. Zeigt nur Feldnamen, ihre Form und an wie vielen Tagen sie da sind, nie einen Wert.
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
@@ -133,5 +133,16 @@ const pulse = [];
 for (let count = 6; count >= 0; count--) pulse.push(await call(`/wellness-service/wellness/dailyHeartRate?date=${daysAgo(count)}`, bearer));
 const statuses = [...new Set(pulse.map(({ status }) => status))].join(", ");
 report("Ruhepuls, letzte 7 Tage", { status: statuses, body: pulse.find(({ body }) => body)?.body }, pulse.flatMap(({ body }) => body ?? []), ["calendarDate", "restingHeartRate"]);
+
+// Aufgabe 2.8: weitere Werte, jeweils nur für abgeschlossene Tage.
+const yesterday = daysAgo(1);
+const summaries = await call(`/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${yesterday}`, bearer);
+const summaryRows = Array.isArray(summaries.body?.data) ? summaries.body.data : undefined;
+report("Tagesübersicht", summaries, summaryRows, ["calendarDate", "source", "bodyBattery", "stress", "pulseOx"]);
+for (const [title, group, names] of [["Body Battery", "bodyBattery", ["maxValue"]], ["Stress", "stress", ["avgLevel"]], ["Blutsauerstoff", "pulseOx", ["avgValue"]]]) {
+  report(title, summaries, summaryRows?.map((row) => row?.[group] ?? {}), names);
+}
+const vo2max = await call(`/metrics-service/metrics/maxmet/daily/${from}/${yesterday}`, bearer);
+report("VO₂max", vo2max, Array.isArray(vo2max.body) ? vo2max.body.map((row) => row?.generic ?? {}) : undefined, ["calendarDate", "vo2MaxPreciseValue", "vo2MaxValue"]);
 
 console.log("\nFertig. Gespeichert wurde nichts.");

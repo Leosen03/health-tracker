@@ -1,6 +1,6 @@
 import "server-only";
 import { StorageError, callDatabase } from "../empfang/speichern";
-import { type GarminError, type GarminMetric, fetchGarmin, garminDays } from "./abrufen";
+import { type GarminError, type GarminExtra, type GarminMetric, fetchGarmin, fetchGarminExtras, garminDays } from "./abrufen";
 import { unlockKey } from "./schloss";
 
 type Connection = { id: string; person: string; encryptedKey: string; timeZone: string; /** Seit dem Verbinden kam noch nie alles an. */ incomplete: boolean };
@@ -14,6 +14,8 @@ export const takeConnections = (person?: string) => callDatabase<Connection[]>("
 /** Falsch, wenn die Verbindung inzwischen getrennt ist. Dann wird nichts gespeichert. */
 export const saveGarmin = (connection: string, metrics: GarminMetric[], error: GarminError | "KEY_UNREADABLE" | null) =>
   callDatabase<boolean>("save_garmin", { p_connection: connection, p_metrics: metrics, p_error: error });
+
+const saveExtras = (connection: string, values: GarminExtra[]) => callDatabase<boolean>("save_garmin_values", { p_connection: connection, p_values: values });
 
 /**
  * Holt für eine Person oder für alle die letzten sieben Tage, so füllen sich Lücken und Korrekturen kommen an.
@@ -40,10 +42,25 @@ async function run({ id, person, encryptedKey, timeZone, incomplete }: Connectio
     const days = garminDays(new Date(), timeZone, incomplete ? FIRST_DAYS : 7);
     const { metrics, error } = await fetchGarmin(key, days, days.toReversed().slice(0, incomplete ? FIRST_DAYS : pulseDays));
     await saveGarmin(id, metrics, error);
+    if (error === null) await runExtras(id, key, timeZone);
     return error === null;
   } catch (error) {
     logGarmin(error);
     return false;
+  }
+}
+
+/**
+ * Body Battery, Stress, Blutsauerstoff und VO₂max, immer für 28 Tage, denn das kostet nicht mehr Abfragen als einer.
+ * Sie sind eine Zugabe: Scheitern sie, auch weil die Funktion in der Datenbank noch fehlt, bleibt der Abruf ein Erfolg.
+ */
+async function runExtras(connection: string, key: string, timeZone: string) {
+  try {
+    const { values, error } = await fetchGarminExtras(key, garminDays(new Date(), timeZone, FIRST_DAYS));
+    if (error) console.error("Garmin, weitere Werte:", error);
+    if (values.length) await saveExtras(connection, values);
+  } catch (error) {
+    logGarmin(error);
   }
 }
 

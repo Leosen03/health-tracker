@@ -158,9 +158,13 @@ function Hrv({ shown, kind, today }: { shown: Shown | null; kind: HrvKind; today
 
 const body: Record<keyof Body, { title: string; format: Format }> = {
   vo2max: { title: "VO₂max", format: { unit: "ml/kg/min", digits: 1 } },
-  oxygen_saturation: { title: "Blutsauerstoff", format: { unit: "%" } },
+  oxygen_saturation: { title: "Blutsauerstoff", format: { unit: "%", max: 100 } },
   wrist_temperature: { title: "Temperatur", format: { unit: "°C", digits: 1 } },
+  body_battery_high: { title: "Body Battery", format: { unit: "von 100", max: 100 } },
+  stress: { title: "Stress, Garmin", format: { unit: "von 100", max: 100 } },
 };
+/** Nur wenn hiervon etwas fehlt, steht das da. Body Battery und Stress gibt es allein von Garmin. */
+const common: (keyof Body)[] = ["vo2max", "oxygen_saturation", "wrist_temperature"];
 
 /** Woche, Monat und Jahr mit den gemeinsamen Diagrammen. Apple und Garmin stehen nie in einer Linie. */
 export async function HeartHistory({ period, today }: { period: Period; today: string }) {
@@ -168,8 +172,10 @@ export async function HeartHistory({ period, today }: { period: Period; today: s
   // Nicht jede Uhr misst alles. Ohne Werte im Zeitraum fehlt das Diagramm.
   const shown = bodyMetrics.filter((metric) => values[metric].length);
   const footnote = [
-    shown.length < bodyMetrics.length && "VO₂max, Blutsauerstoff und Temperatur stehen hier, sobald deine Uhr sie liefert.",
+    !common.every((metric) => shown.includes(metric)) && "VO₂max, Blutsauerstoff und Temperatur stehen hier, sobald deine Uhr sie liefert.",
     shown.includes("wrist_temperature") && "Die Temperatur misst die Uhr nachts am Handgelenk. Sie zählt zum Tag, an dem du eingeschlafen bist.",
+    shown.includes("body_battery_high") && "Body Battery ist der höchste Stand des Tages.",
+    shown.includes("stress") && "Stress ist der Schnitt des Tages, so wie Garmin ihn berechnet.",
   ].filter(Boolean).join(" ");
   return (
     <Section title="Verlauf" footnote={footnote || undefined}>

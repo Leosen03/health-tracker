@@ -26,7 +26,7 @@ async function read(period?: Period): Promise<Heart> {
   return { pulse: pulse!, apple: apple!, garmin: garmin! };
 }
 
-export const bodyMetrics = ["vo2max", "oxygen_saturation", "wrist_temperature"] as const;
+export const bodyMetrics = ["vo2max", "oxygen_saturation", "wrist_temperature", "body_battery_high", "stress"] as const;
 export type Body = Record<(typeof bodyMetrics)[number], DayValue[]>;
 
 /** Die übrigen Werte des Körpers. Sie stehen in `health_values`, Stunde 24 ist der ganze Tag. */

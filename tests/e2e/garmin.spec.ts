@@ -1,5 +1,7 @@
 import { createCipheriv, randomBytes, randomUUID } from "node:crypto";
 import { type Page, expect, test } from "@playwright/test";
+import { localDay } from "../../diagramme/zeitraum";
+import { shiftDay } from "../../heute/rechnen";
 import { device, expectReadable, problem, signIn } from "../support/konto";
 
 // Garmin ist nachgestellt (tests/support/anmeldung-server.mjs), Schlüssel und Werte sind erfunden.
@@ -59,6 +61,34 @@ test("beim Öffnen holt die App Neues und zeigt es ohne Neuladen", async ({ page
   await expect(page.getByRole("main")).toContainText("53", { timeout: 15_000 });
   await expect(page.getByRole("region", { name: "Übertragung" })).toContainText("Garmin ist verbunden");
   await expect(page.getByRole("main")).not.toContainText("noch nicht verbunden");
+});
+
+test("Body Battery, Stress, Blutsauerstoff und VO₂max stehen im Verlauf, „Dein Tag“ bleibt verständlich", async ({ page, request }) => {
+  const email = `garmin-${randomUUID()}@example.test`;
+  await signIn(page, email);
+  await connectDirectly(await device(request, email), "gueltig-erfunden");
+  await page.goto("/");
+  await expect(page.getByRole("main")).toContainText("53", { timeout: 15_000 });
+  await page.setViewportSize({ width: 320, height: 568 });
+  // Der Monat von gestern: Am Monatsersten gibt es im neuen noch keinen abgeschlossenen Tag.
+  await page.goto(`/trends/herz?ansicht=monat&tag=${shiftDay(localDay(new Date(), "Europe/Berlin"), -1)}`);
+  const chart = (name: string) => page.getByRole("region", { name, exact: true });
+  await expect(async () => {
+    await page.reload();
+    await expect(chart("Body Battery")).toContainText("85 von 100", { timeout: 2_000 });
+  }).toPass();
+  await expect(chart("Stress, Garmin")).toContainText("27 von 100");
+  await expect(chart("Blutsauerstoff")).toContainText("96 %");
+  await expect(chart("VO₂max")).toContainText("47,3 ml/kg/min");
+  await expect(page.getByRole("main")).toContainText("Stress ist der Schnitt des Tages, so wie Garmin ihn berechnet.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expectReadable(page, 5);
+
+  await page.goto("/trends/tag");
+  await expect(page.getByRole("main")).toContainText("Puls und Bewegung je Stunde fehlen für diesen Tag.");
+  const tiles = page.getByRole("region", { name: "Alle Messwerte" }).getByRole("listitem");
+  await expect(tiles).toHaveCount(2);
+  await expect(tiles.first()).toContainText("96");
 });
 
 test("ein abgelaufener Schlüssel steht auf „Heute“ und unter „Konto“, mit dem Feld für den neuen", async ({ page, request }) => {

@@ -38,7 +38,7 @@ const start = async (person: string, encrypted?: string) => {
 beforeAll(async () => void (db = await createDatabase()));
 afterAll(() => db.close());
 beforeEach(async () => {
-  await db.exec("truncate public.garmin_connections, public.daily_metrics, public.sync_runs");
+  await db.exec("truncate public.garmin_connections, public.daily_metrics, public.health_values, public.sync_runs");
   await addAccounts(db, [A, B, C]); // Manche Tests löschen eins.
 });
 
@@ -320,6 +320,81 @@ describe("speichern", () => {
     await save(id, []);
     expect(await connections()).toMatchObject([{ error: null, last_success_at: expect.any(Date) }]);
     expect(await metrics()).toEqual([]);
+  });
+});
+
+// Aufgabe 2.8: Body Battery, Stress, Blutsauerstoff und VO₂max in health_values.
+describe("weitere Werte speichern", () => {
+  const extra = (name: unknown, value: unknown, day: unknown = DAY, unit: unknown = "points") => ({ day, metric: name, value, unit });
+  const EXTRAS = [extra("body_battery_high", 82), extra("stress", 31), extra("oxygen_saturation", 96, DAY, "%"), extra("vo2max", 47.3, DAY, "ml/kg/min")];
+  const saveValues = async (connection: string, list: object[]) => (await asServer("select public.save_garmin_values($1, $2) as saved", [connection, JSON.stringify(list)]))[0]!.saved;
+  const stored = async () => (await db.query<Row>("select * from public.health_values order by person_id, day, metric, source, hour")).rows;
+  const short = async () => (await stored()).map(({ metric: name, source, hour, average }) => `${name} ${source} ${hour} ${average}`);
+
+  test("ein Wert für den ganzen Tag, Person und Zeitzone aus der Verbindung, und der Stand der Verbindung bleibt", async () => {
+    await connect(A, key("1"), "Europe/London");
+    const id = (await take(A))[0]!.id;
+    const before = await connections();
+    expect(await saveValues(id, EXTRAS)).toBe(true);
+    expect(await stored()).toEqual([["body_battery_high", 82, "points"], ["oxygen_saturation", 96, "%"], ["stress", 31, "points"], ["vo2max", 47.3, "ml/kg/min"]].map(([name, value, unit]) => ({
+      person_id: A, metric: name, source: "garmin", day: expect.anything(), hour: 24, samples: 1, total: value, minimum: value, average: value, maximum: value, unit, time_zone: "Europe/London", updated_at: expect.any(Date),
+    })));
+    expect(await connections()).toEqual(before);
+  });
+
+  test("doppelt ergibt dieselben Zeilen, ein neuer Wert ersetzt nur seinen Tag, und im selben Aufruf gilt der letzte", async () => {
+    const id = await start(A);
+    await saveValues(id, [...EXTRAS, extra("stress", 40, "2026-01-14")]);
+    const before = await short();
+    await saveValues(id, [...EXTRAS, extra("stress", 40, "2026-01-14")]);
+    expect(await short()).toEqual(before);
+    await saveValues(id, [extra("stress", 1), extra("stress", 35)]);
+    expect(await short()).toEqual(before.map((row) => row.replace("garmin 24 31", "garmin 24 35")));
+    await saveValues(id, []);
+    expect(await short()).toHaveLength(5);
+  });
+
+  test("die Werte der Apple Watch, einzelne Stunden und der andere bleiben unberührt", async () => {
+    for (const [person, source, hour] of [[A, "apple", 24], [A, "garmin", 7], [B, "garmin", 24]] as const) {
+      await db.query("insert into public.health_values (person_id, metric, source, day, hour, samples, total, minimum, average, maximum, unit, time_zone) values ($1, 'vo2max', $2, $3, $4, 1, 40, 40, 40, 40, 'ml/kg/min', $5)", [person, source, DAY, hour, ZONE]);
+    }
+    await saveValues(await start(A), EXTRAS);
+    expect((await short()).filter((row) => row.startsWith("vo2max"))).toEqual(["vo2max apple 24 40", "vo2max garmin 7 40", "vo2max garmin 24 47.3", "vo2max garmin 24 40"]);
+  });
+
+  test.each<[string, () => Promise<unknown>]>([
+    ["getrennt", () => disconnect(A)], ["neu verbunden", () => connect(A, key("2"))],
+    ["alle Daten gelöscht", () => as(A, "select public.delete_my_data()")], ["das Konto gelöscht", () => as(A, "select public.delete_my_account()")],
+  ])("während des Abrufs %s: nichts wird gespeichert", async (_, meanwhile) => {
+    const id = await start(A);
+    await meanwhile();
+    expect(await saveValues(id, EXTRAS)).toBe(false);
+    expect(await stored()).toEqual([]);
+  });
+
+  test.each<[string, object]>([
+    ["ein anderer Messwert", extra("heart_rate", 4711)], ["kein Messwert", extra(null, 4711)], ["kein Wert", extra("stress", null)], ["Text statt Wert", extra("stress", "abc4711")],
+    ["Text statt Tag", extra("stress", 4711, "gestern4711")], ["kein Tag", extra("stress", 4711, null)], ["keine Einheit", extra("stress", 4711, DAY, null)], ["zu lange Einheit", extra("stress", 4711, DAY, "x".repeat(21))],
+  ])("%s lässt alles scheitern, die alten Werte bleiben, und die Meldung nennt keine", async (_, wrong) => {
+    const id = await start(A);
+    await saveValues(id, EXTRAS);
+    const before = await stored();
+    const error = await saveValues(id, [extra("stress", 99), wrong]).then(() => null, (reason: Record<"message" | "detail" | "hint" | "where", string>) => reason);
+    expect(error).toMatchObject({ code: "23514", message: "Garmin-Werte abgelehnt" });
+    const told = JSON.stringify([error!.message, error!.detail, error!.hint, error!.where]);
+    for (const secret of ["4711", A]) expect(told).not.toContain(secret);
+    expect(await stored()).toEqual(before);
+  });
+
+  test("nur der Server speichert, Herunterladen und Löschen nehmen die Werte mit", async () => {
+    const id = await start(A);
+    for (const person of [A, null]) await expect(as(person, "select public.save_garmin_values($1, $2)", [id, JSON.stringify(EXTRAS)])).rejects.toThrow("permission denied for function save_garmin_values");
+    await saveValues(id, EXTRAS);
+    await saveValues(await start(B), EXTRAS);
+    const [{ data }] = (await as(A, "select public.export_my_data() as data")) as [{ data: Record<string, Row[]> }];
+    expect(data.health_values!.map(({ metric: name }) => name)).toEqual(["body_battery_high", "oxygen_saturation", "stress", "vo2max"]);
+    await as(A, "select public.delete_my_data()");
+    expect((await stored()).map(({ person_id }) => person_id)).toEqual(Array(4).fill(B));
   });
 });
 

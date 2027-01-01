@@ -103,8 +103,8 @@ describe("Senkrechte Achse", () => {
     expect(first).toBeLessThanOrEqual(80);
   });
 
-  test("Prozente enden bei 100", () => {
-    const percent = { unit: "%" };
+  test("Eine Skala bis 100 endet dort", () => {
+    const percent = { unit: "%", max: 100 } as const;
     expect(ticks([97, 100], false, percent)).toEqual([96, 98, 100]);
     expect(ticks([100], false, percent)).toEqual([96, 98, 100]);
     expect(ticks([94, 98], false, percent).at(-1)).toBeLessThanOrEqual(100);

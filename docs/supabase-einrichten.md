@@ -774,3 +774,16 @@ select (select relrowsecurity from pg_class where oid = 'public.workout_pulse'::
   has_table_privilege('anon', 'public.workout_pulse', 'select') or has_column_privilege('authenticated', 'public.workout_pulse', 'person_id', 'insert') or has_column_privilege('authenticated', 'public.workout_pulse', 'kcal', 'insert') or has_function_privilege('authenticated', 'public.save_workout_pulse(text, jsonb, jsonb)', 'execute') as zu_viel,
   has_function_privilege('service_role', 'public.save_workout_pulse(text, jsonb, jsonb)', 'execute') as server;
 ```
+
+## 42. Weitere Werte von Garmin (2.8)
+
+**Noch in keinem Projekt ausgeführt.** Die App läuft auch ohne: Dann fehlen nur Body Battery, Stress, Blutsauerstoff und VO₂max, und im Protokoll von Vercel steht bei jedem Abruf „Supabase antwortet auf rpc/save_garmin_values mit 404“. Braucht Abschnitt 40. Vorher sichern (`docs/sicherung.md`). Zuerst in `health-test`, danach in `health-echt`: den ganzen Inhalt von `supabase/migrations/20270129000000_garmin_extras.sql` im SQL Editor. Es kommt nur eine Funktion dazu, kein Wert ändert sich. Warnt Supabase vor einer „destructive operation“, ist der Löschbefehl in der neuen Funktion gemeint, beim Ausführen der Datei löscht er nichts. Ein zweites Ausführen bricht mit „already exists“ ab und ändert nichts. Die Werte kommen mit dem nächsten Abruf, frühestens 30 Minuten nach dem letzten.
+
+Kontrolle, erwartet wird genau eine Zeile mit `true`, `false`:
+
+```sql
+select has_function_privilege('service_role', 'public.save_garmin_values(uuid, jsonb)', 'execute') as server,
+  has_function_privilege('authenticated', 'public.save_garmin_values(uuid, jsonb)', 'execute') or has_function_privilege('anon', 'public.save_garmin_values(uuid, jsonb)', 'execute') as zu_viel;
+```
+
+Die Sicherung muss dafür nicht neu eingerichtet werden.

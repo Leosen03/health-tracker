@@ -102,6 +102,11 @@ const server = createServer(async (request, response) => {
     const [service, last] = [url.pathname.split("/")[1], url.pathname.split("/").slice(-2)];
     if (service === "sleep-service") return send(200, days(url.searchParams.get("startDate"), url.searchParams.get("endDate")).map((calendarDate) => ({ calendarDate, sleepTimeSeconds: 27_000 })));
     if (service === "hrv-service") return send(200, { hrvSummaries: days(...last).map((calendarDate) => ({ calendarDate, lastNightAvg: 58 })) });
+    if (url.pathname.endsWith("/dailysummaries")) {
+      const summary = { source: "garmin", bodyBattery: { minValue: 15, maxValue: 85 }, stress: { avgLevel: 27 }, pulseOx: { avgValue: 96 } };
+      return send(200, { data: days(url.searchParams.get("startDate"), url.searchParams.get("endDate")).map((calendarDate) => ({ calendarDate, ...summary })) });
+    }
+    if (service === "metrics-service") return send(200, days(...last).map((calendarDate) => ({ generic: { calendarDate, vo2MaxPreciseValue: 47.3, vo2MaxValue: 47 } })));
     if (service === "usersummary-service") return send(200, days(...last).map((calendarDate) => ({ calendarDate, totalSteps: 8240 })));
     if (service === "wellness-service") return send(200, { calendarDate: url.searchParams.get("date"), restingHeartRate: 53 });
   }
