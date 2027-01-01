@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { allBlocks, arrange, moveBlock, parseHome, readHome, toggleBlock, usualHome, withRest } from "./startseite";
+import { allBlocks, arrange, moveBlock, parseHome, readHome, storedHome, toggleBlock, usualHome, withRest } from "./startseite";
 
 test("ohne Auswahl gilt die übliche Seite, eine leere Auswahl bleibt leer", () => {
   for (const nothing of [null, undefined, "training", {}, 5]) expect(readHome(nothing)).toEqual(usualHome);
@@ -7,7 +7,16 @@ test("ohne Auswahl gilt die übliche Seite, eine leere Auswahl bleibt leer", () 
 });
 
 test("Unbekanntes und Doppeltes fällt beim Lesen weg, die Reihenfolge bleibt", () => {
-  expect(readHome(["food", "gibt-es-nicht", "training", "food", 5, null, "toString", "__proto__"])).toEqual(["food", "training"]);
+  expect(readHome(["food", "gibt-es-nicht", "training", "food", 5, null, "toString", "__proto__", "ohne-kugel"])).toEqual(["food", "training"]);
+});
+
+test("die Kugel steht auch bei älteren Auswahlen oben, bis jemand sie abschaltet", () => {
+  expect(readHome(["food", "week"])).toEqual(["orb", "food", "week"]);
+  expect(readHome(["food", "orb"])).toEqual(["food", "orb"]);
+  expect(readHome(storedHome(["food", "week"]))).toEqual(["food", "week"]);
+  expect(readHome(storedHome([]))).toEqual([]);
+  expect(storedHome(["food", "orb"])).toEqual(["food", "orb"]);
+  expect(storedHome(null)).toBeNull();
 });
 
 test("gespeichert wird nur, was es gibt", () => {
@@ -35,5 +44,5 @@ test("an, aus und verschieben", () => {
 
 test("alle Bausteine passen zusammen in die Tabelle", () => {
   expect(allBlocks.length).toBeLessThanOrEqual(20);
-  expect(JSON.stringify(allBlocks, null, 1).length).toBeLessThanOrEqual(500);
+  expect(JSON.stringify(storedHome(allBlocks.filter((one) => one !== "orb")), null, 1).length).toBeLessThanOrEqual(500);
 });
