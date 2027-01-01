@@ -30,7 +30,7 @@ function Outlier({ name, reading }: { name: MetricName; reading: Reading }) {
   );
 }
 
-/** Erscheint nur, wenn mehrere Werte am selben Tag weit außerhalb des eigenen Bereichs liegen. */
+/** Erscheint nur, wenn mehrere Werte am selben Tag weit außerhalb des eigenen Bereichs liegen oder einer sehr weit. */
 export function Hint({ judged, today }: { judged: Judged; today: string }) {
   const found = unusual(judged);
   if (found.length === 0) return null;
@@ -38,7 +38,7 @@ export function Hint({ judged, today }: { judged: Judged; today: string }) {
     <section className={styles.unusual} aria-labelledby="hinweis">
       <h2 id="hinweis">{unusualTitle(found.length, judged.day, today)}</h2>
       <ul role="list">{found.map((name) => <Outlier key={name} name={name} reading={judged[name]} />)}</ul>
-      <p className={styles.note}>Verglichen mit deinen 30 Tagen davor. Der farbige Streifen ist dein üblicher Bereich.</p>
+      <p className={styles.note}>Verglichen mit deinen 30 Tagen davor. Der farbige Streifen ist dein üblicher Bereich. Das ist kein Alarm und keine Diagnose. Steht hier nichts, heißt das nicht, dass alles in Ordnung ist.</p>
     </section>
   );
 }
