@@ -1,4 +1,5 @@
 import { Chart } from "../diagramme/diagramm";
+import type { Format } from "../diagramme/werte";
 import { type Period, localDay } from "../diagramme/zeitraum";
 import { PeriodPicker } from "../diagramme/zeitraum-auswahl";
 import { NEEDED, shiftDay } from "../heute/rechnen";
@@ -7,7 +8,7 @@ import { getWatch } from "../konto/uhr";
 import { ButtonLink, Loading, Section, Skeleton } from "../ui/bausteine";
 import styles from "./herz.module.css";
 import { type HrvKind, type Shown, beats, hrvCharts, latest, missingDays, newerHrv, usualRange } from "./rechnen";
-import { getHeartIn, getLatestHeart } from "./werte";
+import { type Body, bodyMetrics, getBodyIn, getHeartIn, getLatestHeart } from "./werte";
 
 export const TIME_ZONE = "Europe/Berlin";
 /** So lang ist die Zeitachse des Takts. herz.module.css rechnet mit derselben Zahl. */
@@ -155,17 +156,30 @@ function Hrv({ shown, kind, today }: { shown: Shown | null; kind: HrvKind; today
   );
 }
 
+const body: Record<keyof Body, { title: string; format: Format }> = {
+  vo2max: { title: "VO₂max", format: { unit: "ml/kg/min", digits: 1 } },
+  oxygen_saturation: { title: "Blutsauerstoff", format: { unit: "%" } },
+  wrist_temperature: { title: "Temperatur", format: { unit: "°C", digits: 1 } },
+};
+
 /** Woche, Monat und Jahr mit den gemeinsamen Diagrammen. Apple und Garmin stehen nie in einer Linie. */
 export async function HeartHistory({ period, today }: { period: Period; today: string }) {
-  const { pulse, apple, garmin } = await getHeartIn(period);
+  const [{ pulse, apple, garmin }, values] = await Promise.all([getHeartIn(period), getBodyIn(period)]);
+  // Nicht jede Uhr misst alles. Ohne Werte im Zeitraum fehlt das Diagramm.
+  const shown = bodyMetrics.filter((metric) => values[metric].length);
+  const footnote = [
+    shown.length < bodyMetrics.length && "VO₂max, Blutsauerstoff und Temperatur stehen hier, sobald deine Uhr sie liefert.",
+    shown.includes("wrist_temperature") && "Die Temperatur misst die Uhr nachts am Handgelenk. Sie zählt zum Tag, an dem du eingeschlafen bist.",
+  ].filter(Boolean).join(" ");
   return (
-    <Section title="Verlauf" footnote="VO₂max, Blutsauerstoff, Temperatur und Blutdruck kommen später dazu.">
+    <Section title="Verlauf" footnote={footnote || undefined}>
       <div className={styles.history}>
         <PeriodPicker period={period} today={today} />
         <Chart title="Ruhepuls" shape="line" format={{ unit: "pro Min." }} period={period} timeZone={TIME_ZONE} days={pulse} />
         {hrvCharts(apple, garmin).map(({ title, days: values }) => (
           <Chart key={title} title={title} shape="line" format={{ unit: "ms" }} period={period} timeZone={TIME_ZONE} days={values} />
         ))}
+        {shown.map((metric) => <Chart key={metric} {...body[metric]} shape="line" period={period} timeZone={TIME_ZONE} days={values[metric]} />)}
       </div>
     </Section>
   );

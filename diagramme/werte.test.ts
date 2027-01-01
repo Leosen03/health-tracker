@@ -103,6 +103,14 @@ describe("Senkrechte Achse", () => {
     expect(first).toBeLessThanOrEqual(80);
   });
 
+  test("Prozente enden bei 100", () => {
+    const percent = { unit: "%" };
+    expect(ticks([97, 100], false, percent)).toEqual([96, 98, 100]);
+    expect(ticks([100], false, percent)).toEqual([96, 98, 100]);
+    expect(ticks([94, 98], false, percent).at(-1)).toBeLessThanOrEqual(100);
+    expect(ticks([97, 100], false, pulse).at(-1)).toBeGreaterThan(100);
+  });
+
   test("echte Nullen und ein einzelner negativer Wert haben auch eine Achse", () => {
     for (const fromZero of [true, false]) expect(ticks([0, 0], fromZero, steps)).toEqual([0, 1]);
     const axis = ticks([-1], false, weight);

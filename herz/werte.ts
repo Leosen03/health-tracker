@@ -26,6 +26,23 @@ async function read(period?: Period): Promise<Heart> {
   return { pulse: pulse!, apple: apple!, garmin: garmin! };
 }
 
+export const bodyMetrics = ["vo2max", "oxygen_saturation", "wrist_temperature"] as const;
+export type Body = Record<(typeof bodyMetrics)[number], DayValue[]>;
+
+/** Die übrigen Werte des Körpers. Sie stehen in `health_values`, Stunde 24 ist der ganze Tag. */
+export async function getBodyIn(period: Period): Promise<Body> {
+  const supabase = await getAuthClient();
+  const { first, last } = bounds(period);
+  const lists = await Promise.all(bodyMetrics.map(async (metric) => {
+    const { data, error } = await answerInTime(Promise.resolve(
+      supabase.from("health_values").select("day, metric, source, average").eq("metric", metric).eq("hour", 24).gte("day", first).lte("day", last).order("day", { ascending: false }),
+    ));
+    if (error) throw new Error(`Körperwerte nicht lesbar: ${error.code}`);
+    return [metric, pick(data.map(({ average, ...row }) => ({ ...row, value: average })), metric)];
+  }));
+  return Object.fromEntries(lists);
+}
+
 /** Die neuesten Werte der angemeldeten Person. */
 export const getLatestHeart = () => read();
 export const getHeartIn = (period: Period) => read(period);

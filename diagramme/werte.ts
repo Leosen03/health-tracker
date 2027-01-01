@@ -90,6 +90,8 @@ export function axisOf(values: number[], fromZero: boolean, format: Format): Tic
   // Auch bei lauter Nullen braucht die Achse eine Höhe.
   const last = Math.max(Math.ceil(high / step), first + 1);
   for (let index = first; index <= last; index++) {
+    // Mehr als 100 Prozent gibt es nicht. Jeder Schritt teilt 100, die oberste Linie liegt also nie unter einem Wert.
+    if (format !== "duration" && format.unit === "%" && index * step > 100) break;
     const label = formatNumber(index * step, step < 1 ? digits : 0);
     ticks.push({ value: index * step * scale, label: format === "duration" ? `${label} Std.` : label });
   }
