@@ -62,6 +62,21 @@ test("die Werte von gestern mit Abstand zum Schnitt", async ({ page, request }) 
   await expect(card(page, "Schritte").getByRole("img", { name: "Letzte 7 Tage, 7 mit Wert: 5.100 bis 8.000" })).toBeVisible();
 });
 
+test("was heute noch fehlt, steht mit dem Wert von gestern da", async ({ page, request }) => {
+  const today = localDay(new Date(), "Europe/Berlin");
+  // So kommt es morgens von Garmin: der Ruhepuls von heute, alles andere erst bis gestern. Vorgestern fehlt die HRV.
+  const day = (at: string, values: Latest) => Object.entries(values).map(([name, value]) => ({ day: at, metric: names[name as keyof typeof names], value }));
+  await open(page, request, [...day(shiftDay(today, -2), { hrv: 64 }), ...day(shiftDay(today, -1), { sleep: 432, pulse: 58, steps: 9100 }), ...day(today, { pulse: 54 })]);
+  await expect(page.getByRole("region", { name: "Heute", exact: true })).toBeVisible();
+  await expect(card(page, "Ruhepuls")).toContainText("54");
+  await expect(card(page, "Ruhepuls")).not.toContainText("Gestern");
+  await expect(card(page, "Schlaf")).toContainText("7:12Std.Gestern");
+  await expect(card(page, "Schritte")).toContainText("9.100Gestern");
+  // Älter als gestern gilt nicht mehr als Ersatz.
+  await expect(card(page, "HRV")).toContainText("Kein Wert");
+  await expectReadable(page, 15);
+});
+
 test("ein fehlender Wert heißt „Kein Wert“ und zählt nicht mit", async ({ page, request }) => {
   await open(page, request, days(20, { sleep: 490, hrv: null }));
   await expect(recovery(page)).toContainText("Länger geschlafen. HRV fehlt und zählt nicht mit.");

@@ -40,15 +40,19 @@ function Fortnight({ name, reading: { value, history, usual } }: { name: MetricN
   );
 }
 
-function MetricCard({ name, judged, wide }: { name: MetricName; judged: Judged; wide?: boolean }) {
+function MetricCard({ name, judged, today, wide }: { name: MetricName; judged: Judged; today: string; wide?: boolean }) {
   const reading = judged[name];
+  // Der Tag läuft noch: Was heute fehlt, kommt meist erst. Garmin-Schritte zum Beispiel gibt es nur für abgeschlossene Tage.
+  const yesterday = reading.value === null && judged.day === today ? reading.history.at(-1)! : null;
+  const shown = reading.value ?? yesterday;
   const change = changeText(name, reading);
   return (
     <div className={styles.metric} role="group" aria-label={names[name]} data-metric={name} data-wide={wide || undefined}>
       <p className={styles.name}><Icon name={icons[name]} />{names[name]}</p>
-      {reading.value === null
+      {shown === null
         ? <p className={styles.missing}>Kein Wert</p>
-        : <p className={styles.number}>{valueText(name, reading.value)}{units[name] && <small>{units[name]}</small>}</p>}
+        : <p className={styles.number}>{valueText(name, shown)}{units[name] && <small>{units[name]}</small>}</p>}
+      {yesterday !== null && <p className={styles.change}>Gestern</p>}
       {change && <p className={styles.change}>{change}{reading.effect !== 0 && " als sonst"}</p>}
       {wide ? <Week name={name} day={judged.day} reading={reading} /> : <Fortnight name={name} reading={reading} />}
     </div>
@@ -63,10 +67,10 @@ export function Metrics({ judged, today }: { judged: Judged; today: string }) {
     <section className={styles.metrics} aria-labelledby="werte">
       <div className={styles.head}><h2 id="werte">{name}</h2>{name !== date && <p>{date}</p>}</div>
       <div className={styles.grid}>
-        <MetricCard name="sleep" judged={judged} wide />
-        <MetricCard name="pulse" judged={judged} />
-        <MetricCard name="hrv" judged={judged} />
-        <MetricCard name="steps" judged={judged} wide />
+        <MetricCard name="sleep" judged={judged} today={today} wide />
+        <MetricCard name="pulse" judged={judged} today={today} />
+        <MetricCard name="hrv" judged={judged} today={today} />
+        <MetricCard name="steps" judged={judged} today={today} wide />
       </div>
       {metrics.some((metric) => judged[metric].usual) && <p className={styles.legend}>„Sonst“ ist dein Schnitt der 30 Tage davor. Er ist gepunktet, der farbige Streifen ist dein üblicher Bereich.</p>}
     </section>
