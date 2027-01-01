@@ -19,6 +19,8 @@ export type LogEntry = {
   meal: Meal | null; recipe: string | null; recipeLog: string | null;
 };
 
+export type RecentRecipe = { name: string; occurredAt: string };
+
 const COLUMNS = "id, occurred_at, time_zone, name, amount, unit, water, meal, recipe, recipe_log, kcal, fat, saturated_fat, carbohydrates, sugars, fiber, protein, salt";
 const GOALS = "kcal, protein, fat, carbohydrates, water";
 
@@ -133,6 +135,17 @@ export async function getRecent(): Promise<LogEntry[]> {
     if (!latest.has(key)) latest.set(key, entry);
   }
   return [...latest.values()].slice(0, 8);
+}
+
+/** Zuletzt gegessene Rezepte, jedes nur einmal. Gespeichert ist nur der Name, und jede Zutat ist eine eigene Zeile: 200 Zeilen sind mindestens fünf Gerichte. */
+export async function getRecentRecipes(): Promise<RecentRecipe[]> {
+  const supabase = await getAuthClient();
+  const query = supabase.from("food_log").select("recipe, occurred_at").not("recipe_log", "is", null).order("occurred_at", { ascending: false }).order("created_at", { ascending: false }).limit(200);
+  const { data, error } = await answerInTime(Promise.resolve(query));
+  if (error) throw new Error(`Tagesprotokoll nicht lesbar: ${error.code}`);
+  const latest = new Map<string, RecentRecipe>();
+  for (const { recipe, occurred_at } of data) if (!latest.has(recipe)) latest.set(recipe, { name: recipe, occurredAt: occurred_at });
+  return [...latest.values()];
 }
 
 /** Ohne gespeicherte Zeile gibt es kein Ziel. */

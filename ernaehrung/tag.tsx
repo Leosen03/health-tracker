@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useId } from "react";
 import { type DayValue, shiftDay } from "../heute/rechnen";
 import { Icon } from "../ui/symbole";
-import type { FoodRow } from "./eigene";
-import { AddFood } from "./eintragen";
+import { AddFood, type Choices } from "./eintragen";
 import styles from "./ernaehrung.module.css";
 import { PAGE, dayHref, dayName, useAttempt, useDay } from "./gemeinsam";
 import type { Energy } from "./kalorientracker";
@@ -36,11 +35,11 @@ function Nutrient({ name, look, unit, total, goal }: { name: string; look: Look;
 
 type Props = {
   entries: LogEntry[]; /** Kalorien der ganzen Woche. */ eaten: Energy[]; goals: Goals; weights: DayValue[] | null; burned: Energy[] | null;
-  recent: LogEntry[]; foods: FoodRow[]; tag?: string; /** Diese Mahlzeit ist aufgeklappt, etwa nach dem Eintragen eines Rezepts. */ meal?: Meal; first: string;
+  /** Was das Plus einer Mahlzeit anbietet. */ choices: Choices; tag?: string; /** Diese Mahlzeit ist aufgeklappt, etwa nach dem Eintragen eines Rezepts. */ meal?: Meal; first: string;
 };
 
 /** Der Kalorientracker für einen Tag. `first` ist heute in Berlin, bis der Browser übernimmt. */
-export function DayView({ entries, eaten, goals, weights, burned, recent, foods, tag, meal: opened, first }: Props) {
+export function DayView({ entries, eaten, goals, weights, burned, choices, tag, meal: opened, first }: Props) {
   const id = useId();
   const { today, day } = useDay(tag, first);
   const attempt = useAttempt(entries);
@@ -81,7 +80,7 @@ export function DayView({ entries, eaten, goals, weights, burned, recent, foods,
       {/* key: Meldungen und Aufgeklapptes vom vorigen Tag bleiben nicht stehen. Um Mitternacht bleibt er gleich, sonst schlösse sich ein offenes Blatt beim Tippen. */}
       <div key={`m${tag}`} className={styles.meals} role="group" aria-label="Mahlzeiten">
         {mealKeys.map((meal) => (
-          <MealCard key={meal} meal={meal} entries={meals[meal]} goal={goals.kcal} opened={meal === opened}><AddFood meal={meal} recent={recent} foods={foods} tag={tag} first={first} attempt={attempt} /></MealCard>
+          <MealCard key={meal} meal={meal} entries={meals[meal]} goal={goals.kcal} opened={meal === opened}><AddFood meal={meal} choices={choices} tag={tag} first={first} attempt={attempt} /></MealCard>
         ))}
       </div>
       <div className={styles.meals} role="group" aria-label="Gewicht und Aktivität">

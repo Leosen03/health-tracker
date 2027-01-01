@@ -16,8 +16,8 @@ import { format } from "./summe";
 import { NumberLine } from "./zeile";
 
 type Shown = Pick<Nutrients, "kcal" | "protein" | "fat" | "carbohydrates">;
-/** Ein Treffer. `key` ist je nach Quelle der BLS-Code, der Barcode oder die Kennung des früheren Eintrags. Bei `rough` lädt das Blatt die genauen Werte nach. */
-export type Choice = { source: "base" | "brand" | "log"; key: string; name: string; detail: string; unit: "g" | "ml"; nutrients: Shown; amount: number; rough?: boolean };
+/** Ein Treffer. `key` ist je nach Quelle der BLS-Code, der Barcode oder die Kennung des früheren Eintrags oder eigenen Produkts. Bei `rough` lädt das Blatt die genauen Werte nach. */
+export type Choice = { source: "base" | "brand" | "log" | "own"; key: string; name: string; detail: string; unit: "g" | "ml"; nutrients: Shown; amount: number; rough?: boolean };
 
 /** Wie sich Eiweiß, Fett und Kohlenhydrate verteilen. Die Zahlen stehen darunter, deshalb wird der Streifen nicht vorgelesen. */
 const Split = ({ shares }: { shares: Shares | null }) => shares && (
@@ -74,7 +74,7 @@ export function Portion({ pick, meal, tag, first, attempt, onDone }: { pick: Cho
     if ("error" in checked) return;
     const entry = attempt.idFor(`${pick.source} ${pick.key} ${checked.amount} ${day} ${meal}`);
     start(async () => {
-      const problem = await send(() => logFound(entry, pick.source, pick.key, amount, zone(), day, meal));
+      const problem = await send(() => (pick.source === "own" ? logFood(entry, pick.key, amount, zone(), day, meal) : logFound(entry, pick.source, pick.key, amount, zone(), day, meal)));
       if (problem) return setFailed(problem);
       attempt.finish();
       onDone(`${format(checked.amount, 1)} ${unit} „${pick.name}“ eingetragen.`);

@@ -21,7 +21,7 @@ export type Use = { tag?: string; meal?: Meal; first: string; eat: Attempt; shop
 const amountText = (portions: number) => `${portions.toLocaleString("de-DE")} ${portions === 1 ? "Portion" : "Portionen"}`;
 
 /** Das Blatt eines Rezepts: ansehen, in eine Mahlzeit eintragen, auf die Einkaufsliste setzen, zum Ändern. */
-export function RecipeSheet({ recipe, tag, meal: wanted, first, eat, shop }: { recipe: Recipe } & Use) {
+export function RecipeSheet({ recipe, tag, meal: wanted, first, eat, shop, onDone }: { recipe: Recipe; /** Bleibt auf der Seite und meldet den Erfolg hier, statt zum Tag zu wechseln. */ onDone?: (text: string) => void } & Use) {
   const { today, day } = useDay(tag, first);
   const router = useRouter();
   const sheet = useRef<HTMLDivElement>(null);
@@ -59,6 +59,7 @@ export function RecipeSheet({ recipe, tag, meal: wanted, first, eat, shop }: { r
       }
       eat.finish();
       sheet.current?.closest("dialog")?.close();
+      if (onDone) return onDone(`${amountText(portions)} „${recipe.name}“ bei ${MEALS[action].name} eingetragen.`);
       // Dort ist die Mahlzeit aufgeklappt, der neue Eintrag also zu sehen.
       router.push(dayHref(day, today, { meal: action }));
     });

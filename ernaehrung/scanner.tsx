@@ -1,21 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Notice } from "../ui/bausteine";
-import { Button } from "../ui/knopf";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Icon } from "../ui/symbole";
 import { parseBarcode } from "./barcode";
 import styles from "./ernaehrung.module.css";
 
 const INTERVAL_MS = 250;
-const MAX_WIDTH = 1280;
+const MAX_SIDE = 1280;
 
-const problems = {
-  denied: "Die Kamera ist nicht erlaubt. Du kannst sie in den Einstellungen deines Geräts erlauben oder die Nummer unten eintippen.",
-  missing: "Keine Kamera gefunden. Tipp die Nummer unten ein.",
-  failed: "Scannen klappt gerade nicht. Versuch es noch einmal oder tipp die Nummer unten ein.",
-  paused: "Die Kamera ist aus, weil die App im Hintergrund war. Tippe auf „Barcode scannen“, um weiterzumachen.",
+/** Warum die Kamera aus ist. */
+export const problems = {
+  denied: "Die Kamera ist nicht erlaubt. Du kannst sie in den Einstellungen deines Geräts erlauben oder die Nummer eintippen.",
+  missing: "Keine Kamera gefunden. Tipp die Nummer ein.",
+  failed: "Scannen klappt gerade nicht. Versuch es noch einmal oder tipp die Nummer ein.",
+  paused: "Die Kamera ist aus, weil die App im Hintergrund war. Tippe auf „Kamera einschalten“, um weiterzumachen.",
 };
-type Problem = keyof typeof problems;
+export type Problem = keyof typeof problems;
 
 // Immer dasselbe Objekt, sonst lädt der Leser die WASM-Datei bei jedem Start neu. Sie kommt von der eigenen Adresse, nie von einem CDN.
 const overrides = { locateFile: (path: string, prefix: string) => (path.endsWith(".wasm") ? "/zxing/zxing_reader.wasm" : prefix + path) };
@@ -40,43 +40,21 @@ function explain(error: unknown): Problem {
   return "failed";
 }
 
-/**
- * Liest Barcodes mit der Kamera. Die Bilder bleiben im Browser, nach außen geht nur die Nummer über `onCode`.
- * Ein Code gilt erst, wenn er zweimal hintereinander gelesen wurde. Danach ist die Kamera sofort aus.
- */
-export function Scanner({ onCode }: { onCode: (code: string) => void }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const session = useRef<(() => void) | null>(null);
-  const [running, setRunning] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
+/** Die Lampe kennt TypeScript nicht, und nicht jede Kamera hat eine. */
+type Light = { torch?: boolean };
 
-  const stop = useCallback(() => {
-    session.current?.();
-    session.current = null;
-    setRunning(false);
-  }, []);
+/**
+ * Liest Barcodes mit der Kamera. Sie läuft genau so lange, wie es dieses Bauteil gibt. Nach `onCode` und `onProblem` ist sie aus.
+ * Die Bilder bleiben im Browser, nach außen geht nur die Nummer. Ein Code gilt erst, wenn er zweimal hintereinander gelesen wurde.
+ */
+export function Scanner({ onCode, onProblem }: { onCode: (code: string) => void; onProblem: (problem: Problem) => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [track, setTrack] = useState<MediaStreamTrack>();
+  const [light, setLight] = useState(false);
+  const found = useEffectEvent(onCode);
+  const failed = useEffectEvent(onProblem);
 
   useEffect(() => {
-    const hidden = () => {
-      if (document.visibilityState !== "hidden" || !session.current) return;
-      stop();
-      setProblem("paused");
-    };
-    document.addEventListener("visibilitychange", hidden);
-    window.addEventListener("pagehide", stop);
-    // Ein geschlossenes Blatt behält seinen Inhalt. Die Kamera liefe darin weiter.
-    const sheet = video.current!.closest("dialog");
-    sheet?.addEventListener("close", stop);
-    return () => {
-      document.removeEventListener("visibilitychange", hidden);
-      window.removeEventListener("pagehide", stop);
-      sheet?.removeEventListener("close", stop);
-      session.current?.();
-      session.current = null;
-    };
-  }, [stop]);
-
-  async function start() {
     const element = video.current!;
     let stream: MediaStream | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -84,74 +62,71 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
     const end = () => {
       stopped = true;
       clearTimeout(timer);
-      for (const track of stream?.getTracks() ?? []) track.stop();
-      // Eine spät erlaubte alte Kamera darf einer neuen nicht das Bild wegnehmen.
+      for (const part of stream?.getTracks() ?? []) part.stop();
       if (stream && element.srcObject === stream) element.srcObject = null;
     };
-    session.current?.();
-    session.current = end;
-    setProblem(null);
-    setRunning(true);
+    const fail = (problem: Problem) => {
+      if (stopped) return;
+      end();
+      failed(problem);
+    };
+    const hidden = () => document.visibilityState === "hidden" && fail("paused");
+    const left = () => fail("paused");
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", left);
 
-    try {
+    const run = async () => {
       if (!navigator.mediaDevices?.getUserMedia) throw new DOMException("Keine Kamera", "NotFoundError");
       const reader = loadReader();
       reader.catch(() => {}); // Fehler kommen beim Warten unten an.
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      // Ohne Wunschgröße liefert das iPhone 640 × 480, auf dem ganzen Bildschirm wäre das unscharf.
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
       if (stopped) return end();
       element.srcObject = stream;
       await element.play();
-      const read = await reader;
       if (stopped) return;
+      const [camera] = stream.getVideoTracks();
+      if ((camera?.getCapabilities?.() as Light | undefined)?.torch) setTrack(camera);
+      const read = await reader;
 
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d", { willReadFrequently: true })!;
       let last: string | null = null;
-      const look = async () => {
+      while (!stopped) {
+        await new Promise((resolve) => (timer = setTimeout(resolve, INTERVAL_MS)));
+        if (!element.videoWidth) continue;
+        const scale = Math.min(1, MAX_SIDE / Math.max(element.videoWidth, element.videoHeight));
+        canvas.width = Math.round(element.videoWidth * scale);
+        canvas.height = Math.round(element.videoHeight * scale);
+        context.drawImage(element, 0, 0, canvas.width, canvas.height);
+        const results = await read(context.getImageData(0, 0, canvas.width, canvas.height));
         if (stopped) return;
-        try {
-          if (element.videoWidth > 0) {
-            const scale = Math.min(1, MAX_WIDTH / element.videoWidth);
-            canvas.width = Math.round(element.videoWidth * scale);
-            canvas.height = Math.round(element.videoHeight * scale);
-            context.drawImage(element, 0, 0, canvas.width, canvas.height);
-            const results = await read(context.getImageData(0, 0, canvas.width, canvas.height));
-            if (stopped) return;
-            const code = results.map(({ text }) => parseBarcode(text)).find((parsed) => "code" in parsed)?.code ?? null;
-            if (code && code === last) {
-              stop();
-              onCode(code);
-              return;
-            }
-            if (code) last = code;
-          }
-          timer = setTimeout(look, INTERVAL_MS);
-        } catch (error) {
-          fail(error);
+        const code = results.map(({ text }) => parseBarcode(text)).find((parsed) => "code" in parsed)?.code;
+        if (code && code === last) {
+          end();
+          return found(code);
         }
-      };
-      timer = setTimeout(look, INTERVAL_MS);
-    } catch (error) {
-      fail(error);
-    }
+        last = code ?? last;
+      }
+    };
+    run().catch((error) => fail(explain(error)));
 
-    function fail(error: unknown) {
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", left);
       end();
-      if (session.current !== end) return;
-      session.current = null;
-      setRunning(false);
-      setProblem(explain(error));
-    }
-  }
+    };
+  }, []);
 
   return (
-    <div className={styles.stack}>
-      <video ref={video} className={styles.camera} hidden={!running} playsInline muted aria-label="Kamerabild" />
-      {running
-        ? <Button onClick={stop}>Abbrechen</Button>
-        : <Button look="primary" onClick={start}>Barcode scannen</Button>}
-      <p className={styles.hint}>{running ? "Halte den Barcode ins Bild. " : ""}Bilder der Kamera verlassen dein Gerät nie. Nur die Nummer geht an den Server der App. Ist es kein eigenes Produkt, fragt er damit bei Open Food Facts nach.</p>
-      {problem && <Notice tone={problem === "paused" ? "info" : problem === "failed" ? "bad" : "low"}>{problems[problem]}</Notice>}
-    </div>
+    <>
+      <video ref={video} className={styles.camera} playsInline muted aria-label="Kamerabild" />
+      {track && (
+        <button type="button" className={styles.torch} aria-label="Licht" aria-pressed={light}
+          onClick={() => track.applyConstraints({ advanced: [{ torch: !light } as MediaTrackConstraintSet] }).then(() => setLight(!light), () => setTrack(undefined))}>
+          <Icon name="sun" />
+        </button>
+      )}
+    </>
   );
 }

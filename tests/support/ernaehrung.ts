@@ -11,19 +11,20 @@ export async function addTo(page: Page, meal: Meal = "Snacks") {
   await expect(page.getByRole("dialog", { name: meal, exact: true })).toBeVisible();
 }
 
-export const own = (page: Page) => page.getByRole("dialog", { name: "Eigene Produkte" });
+export const own = (page: Page) => page.getByRole("group", { name: "Eigene Produkte", exact: true });
 /** Die eigenen Produkte liegen hinter dem Plus einer Mahlzeit. */
 export async function showOwn(page: Page, meal: Meal = "Snacks") {
   await addTo(page, meal);
   // Im eigenen Blatt suchen: Ein eben geschlossenes blendet noch aus und hat dieselben Knöpfe.
-  await page.getByRole("dialog", { name: meal, exact: true }).getByRole("button", { name: "Eigene Produkte" }).click();
+  await page.getByRole("dialog", { name: meal, exact: true }).getByRole("button", { name: "Eigene", exact: true }).click();
   await expect(own(page)).toBeVisible();
 }
 
+/** Öffnet den Scanner. Ohne nachgebildete Kamera steht dort gleich das Feld für die Nummer. */
 export async function showBarcode(page: Page, meal: Meal = "Snacks") {
   await addTo(page, meal);
-  await page.getByRole("dialog", { name: meal, exact: true }).getByRole("button", { name: "Barcode", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Barcode" })).toBeVisible();
+  await page.getByRole("dialog", { name: meal, exact: true }).getByRole("button", { name: "Barcode scannen" }).click();
+  await expect(page.getByRole("dialog", { name: "Barcode scannen" })).toBeVisible();
 }
 
 /** Schließt alle offenen Blätter, das oberste zuerst. */

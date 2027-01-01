@@ -98,6 +98,7 @@ export async function restAs(db: PGlite, claims: object, method: string, url: UR
     const range = value.match(/^([gl])te\.(.+)$/);
     if (range) return `${name(key)} ${range[1] === "g" ? ">=" : "<="} ${place(range[2])}`;
     if (value.startsWith("neq.")) return `${name(key)} <> ${place(value.slice(4))}`;
+    if (value === "not.is.null") return `${name(key)} is not null`;
     return value === "is.null" ? `${name(key)} is null` : `${name(key)} = ${place(value.replace(/^eq\./, ""))}`;
   });
   const where = conditions.length ? `where ${conditions.join(" and ")}` : "";

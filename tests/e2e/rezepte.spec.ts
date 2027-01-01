@@ -223,7 +223,7 @@ test("eintragen: eine Zeile je Rezept, aufgeklappt die Zutaten, ändern, lösche
   await expect(total(page, "Heute gegessen")).toContainText("0 kcal");
 });
 
-test("die Zutaten eines Rezepts stehen nicht einzeln unter „Zuletzt gegessen“", async ({ page }) => {
+test("unter „Zuletzt gegessen“ steht das Rezept, nicht seine Zutaten, und lässt sich von dort noch einmal eintragen", async ({ page }) => {
   await open(page);
   await porridge(page);
   await openRecipe(page);
@@ -232,9 +232,16 @@ test("die Zutaten eines Rezepts stehen nicht einzeln unter „Zuletzt gegessen�
   await page.goto(PATH);
   await expand(page, "Frühstück");
   await expect(entries(page)).toContainText("Porridge");
-  await showOwn(page);
-  await expect(page.getByRole("list", { name: "Zuletzt gegessen" })).toHaveCount(0);
+  await addTo(page, "Snacks");
+  const lately = page.getByRole("list", { name: "Zuletzt gegessen" });
+  await expect(lately.getByRole("listitem")).toHaveText([/^PorridgeRezept, .* je Portion/]);
+  await lately.getByRole("button", { name: /^Porridge/ }).click();
+  await sheet(page).getByRole("button", { name: "Snacks" }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "1 Portion „Porridge“ bei Snacks eingetragen." })).toBeVisible();
+  await expect(lately.getByRole("listitem")).toHaveCount(1);
   await closeSheets(page);
+  await expect(entries(page).getByRole("list", { name: "Snacks" })).toContainText("Porridge");
 });
 
 test("Einkaufsliste: hinzufügen, abhaken, Abgehaktes unten und entfernen, ein Rezept auf die Liste", async ({ page }) => {
@@ -333,13 +340,18 @@ test("über das Plus einer Mahlzeit an einem früheren Tag: Tag und Mahlzeit geh
   const yesterday = new Date(Date.now() - DAY).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
   await page.goto(`${PATH}?tag=${yesterday}`);
   await addTo(page, "Abendessen");
-  await page.getByRole("dialog", { name: "Abendessen" }).getByRole("link", { name: "Aus Rezept" }).click();
-  await expect(page).toHaveURL(`${RECIPES}?tag=${yesterday}&mahlzeit=dinner`);
-  await openRecipe(page);
+  await page.getByRole("dialog", { name: "Abendessen" }).getByRole("button", { name: "Rezepte", exact: true }).click();
+  const list = page.getByRole("dialog", { name: "Abendessen" }).getByRole("list", { name: "Rezepte" });
+  await page.getByRole("searchbox", { name: "Rezepte suchen" }).fill("pizza");
+  await expect(page.getByText("Kein Rezept passt dazu.")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Rezepte suchen" }).fill("porr");
+  await list.getByRole("button", { name: /^Porridge/ }).click();
   await expect(sheet(page)).toContainText("Für gestern.");
   await expect(sheet(page).getByRole("button", { name: "Abendessen" })).toHaveAttribute("data-look", "primary");
   await sheet(page).getByRole("button", { name: "Abendessen" }).click();
-  await expect(page).toHaveURL(`${PATH}?tag=${yesterday}&mahlzeit=dinner`);
+  await expect(sheet(page)).toBeHidden();
+  await expect(page).toHaveURL(`${PATH}?tag=${yesterday}`);
+  await closeSheets(page);
   const group = page.getByRole("region", { name: "Gestern", exact: true }).getByRole("group", { name: "Mahlzeiten" });
   await expect(group.getByRole("button", { name: /Porridge/ })).toBeVisible();
   await expect(group.getByRole("button", { name: /^Abendessen(?!:)/ })).toHaveAttribute("aria-expanded", "true");

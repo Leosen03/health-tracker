@@ -1,21 +1,218 @@
-.stack {
+/* Scanner: die Kamera auf dem ganzen Bildschirm. Er ist in beiden Farbschemata dunkel, nur die Karte für die Nummer folgt der App. */
+
+.scanner {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: #000000;
+  color: #ffffff;
+}
+
+.scannerBody {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space);
+  height: 100%;
+  overflow: hidden auto;
 }
 
 .camera {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-height: 60vh;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius);
-  background: #000000;
+  height: 100%;
   object-fit: cover;
 }
 
-.camera[hidden] {
+/* Der Schatten dunkelt alles außerhalb ab, der Inhalt bleibt klar. */
+.frame {
+  --frame: min(78%, 22rem, 52dvh);
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--frame);
+  aspect-ratio: 8 / 5;
+  border-radius: 26px;
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.62);
+  transform: translate(-50%, -50%);
+}
+
+/* Nur die Ecken des Rahmens sind zu sehen. */
+.frame::before {
+  position: absolute;
+  inset: -2px;
+  border: 4px solid #ffffff;
+  border-radius: 28px;
+  content: "";
+  mask: conic-gradient(#000 0 0) 0 0 / 44px 44px no-repeat, conic-gradient(#000 0 0) 100% 0 / 44px 44px no-repeat,
+    conic-gradient(#000 0 0) 0 100% / 44px 44px no-repeat, conic-gradient(#000 0 0) 100% 100% / 44px 44px no-repeat;
+}
+
+.frame::after {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  left: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: #8f8dff;
+  content: "";
+  animation: sweep 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes sweep {
+  from {
+    top: 14%;
+  }
+
+  to {
+    top: 86%;
+  }
+}
+
+.frame[data-found]::before {
+  border-color: #5fd37d;
+  mask: none;
+}
+
+.frame[data-found]::after {
   display: none;
+}
+
+.frame svg {
+  width: 56px;
+  height: 56px;
+  color: #5fd37d;
+}
+
+.aim {
+  position: absolute;
+  top: calc(42% + min(39vw, 11rem, 26dvh) * 0.625 + 24px);
+  right: var(--gutter);
+  left: var(--gutter);
+  font-weight: 600;
+  text-align: center;
+}
+
+.scannerHead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 12px) var(--gutter) 12px;
+}
+
+.scannerHead h2 {
+  font-size: min(1.375rem, 48px);
+  line-height: 1.25;
+}
+
+.scannerHead button,
+.torch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #3c3c40;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.scannerHead svg,
+.torch svg {
+  width: 24px;
+  height: 24px;
+}
+
+.torch {
+  position: absolute;
+  z-index: 1;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(var(--gutter) + 60px);
+}
+
+.torch[aria-pressed="true"] {
+  background: #ffffff;
+  color: #000000;
+}
+
+.numberCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  margin: 8px var(--gutter) 0;
+  padding: var(--space);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--label);
+}
+
+.scannerFoot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin-top: auto;
+  padding: 20px var(--gutter) calc(env(safe-area-inset-bottom) + 20px);
+}
+
+.scannerFoot button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 25px;
+  background: #ffffff;
+  color: #000000;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scannerFoot svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.scannerFoot p {
+  max-width: 34rem;
+  color: #d6d6dc;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.scannerFoot a {
+  color: inherit;
+}
+
+@media (min-width: 52rem) {
+  .scanner {
+    width: 30rem;
+    height: min(46rem, 100dvh - 48px);
+    margin: auto;
+    border-radius: 28px;
+  }
+
+  .aim {
+    top: calc(42% + min(11.7rem, 11rem, 26dvh) * 0.625 + 24px);
+  }
 }
 
 .hint {
@@ -34,19 +231,9 @@
   align-self: stretch;
 }
 
-.product {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+p.product.product,
+p.brand.brand {
   margin-bottom: 10px;
-}
-
-.product h3 {
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-
-.product p {
   color: var(--label-2);
   font-size: 0.9375rem;
 }
@@ -864,8 +1051,55 @@ li + li > .own {
 
 /* Suche nach Namen */
 
+/* Feste Höhe: Sonst springt das Suchfeld, sobald sich die Zahl der Treffer ändert. */
+.addFood {
+  min-height: min(74dvh, 42rem);
+}
+
 .addFood > * + * {
   margin-top: 14px;
+}
+
+.places {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+
+.places button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  font-size: min(1rem, 5.6vw);
+  cursor: pointer;
+}
+
+.places button[aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .places button[aria-pressed="true"] {
+    background: #5a5a5e;
+  }
+}
+
+@media (forced-colors: active) {
+  .places button[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
 }
 
 .find {
@@ -1091,6 +1325,10 @@ p.energy.energy {
 .nothing {
   color: var(--label-2);
   text-align: center;
+}
+
+.find ~ .nothing {
+  margin: 40px 12px;
 }
 
 .recipes h2 {

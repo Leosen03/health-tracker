@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { localDay } from "../../../../../diagramme/zeitraum";
 import { getFoods } from "../../../../../ernaehrung/daten";
 import { weekOf } from "../../../../../ernaehrung/kalorientracker";
-import { checkPlace, getBurned, getEaten, getGoals, getLatestWeights, getLog, getRecent } from "../../../../../ernaehrung/protokoll-daten";
+import { checkPlace, getBurned, getEaten, getGoals, getLatestWeights, getLog, getRecent, getRecentRecipes } from "../../../../../ernaehrung/protokoll-daten";
+import { getRecipes } from "../../../../../ernaehrung/rezept-daten";
 import { DayView } from "../../../../../ernaehrung/tag";
 import { shiftDay } from "../../../../../heute/rechnen";
 import { requirePerson } from "../../../../../konto/sitzung";
@@ -17,13 +18,13 @@ export default async function NutritionPage({ searchParams }: PageProps<"/eintra
   const query = await searchParams;
   const { tag, meal } = checkPlace(query.tag, query.mahlzeit);
   const day = tag ?? first;
-  const [entries, eaten, goals, weights, burned, foods, recent] = await Promise.all([
+  const [entries, eaten, goals, weights, burned, foods, recent, recipes, recentRecipes] = await Promise.all([
     // Im Browser kann es schon morgen oder noch gestern sein, und damit eine andere Woche.
-    getLog(day), getEaten(weekOf(shiftDay(day, -1))[0]!, weekOf(shiftDay(day, 1))[6]!), getGoals(), getLatestWeights(id, day), getBurned(day), getFoods(), getRecent(),
+    getLog(day), getEaten(weekOf(shiftDay(day, -1))[0]!, weekOf(shiftDay(day, 1))[6]!), getGoals(), getLatestWeights(id, day), getBurned(day), getFoods(), getRecent(), getRecipes(), getRecentRecipes(),
   ]);
   return (
     <Page tab="/eintragen/ernaehrung">
-      <DayView entries={entries} eaten={eaten} goals={goals} weights={weights} burned={burned} recent={recent} foods={foods} tag={tag} meal={meal} first={first} />
+      <DayView entries={entries} eaten={eaten} goals={goals} weights={weights} burned={burned} choices={{ recent, foods, recipes, recentRecipes }} tag={tag} meal={meal} first={first} />
     </Page>
   );
 }
