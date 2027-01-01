@@ -1,7 +1,8 @@
-import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
+import { type APIRequestContext, type Locator, type Page, expect, test } from "@playwright/test";
 import { localDay } from "../../diagramme/zeitraum";
 import { shiftDay } from "../../heute/rechnen";
 import { createKey, expectReadable, packet, signIn } from "../support/konto";
+import { API } from "../support/ports";
 
 const YESTERDAY = shiftDay(localDay(new Date(), "Europe/Berlin"), -1);
 /** Erfundene Werte an aufeinanderfolgenden Tagen, der letzte am Tag `last`. `null` heißt: Uhr nicht getragen. */
@@ -31,6 +32,7 @@ const range = (page: Page) => page.getByRole("region", { name: "Dein Bereich" })
 /** Ohne Werte heißt das Diagramm im Verlauf auch „HRV“. Der Abschnitt steht davor. */
 const hrvRegions = (page: Page) => page.getByRole("region", { name: "HRV", exact: true });
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const body = ["VO₂max", "Blutsauerstoff", "Temperatur"];
 const strokes = (page: Page) => head(page).getByRole("img").locator("i");
 
 test("ohne Anmeldung geht es zur Anmeldung", async ({ request }) => {
@@ -61,7 +63,8 @@ test("ein neues Konto sieht keine erfundenen Zahlen", async ({ page }) => {
   await expect(page.getByRole("main")).not.toContainText(/\d\s*(pro Min\.|ms)/);
   await expect(range(page)).toHaveCount(0);
   await expect(hrvRegions(page)).toHaveCount(1);
-  await expect(page.getByRole("main")).toContainText("VO₂max, Blutsauerstoff, Temperatur und Blutdruck kommen später dazu.");
+  for (const name of body) await expect(page.getByRole("region", { name })).toHaveCount(0);
+  await expect(page.getByRole("main")).toContainText("VO₂max, Blutsauerstoff und Temperatur stehen hier, sobald deine Uhr sie liefert.");
 });
 
 test("ab 14 Tagen der Vergleich mit dem eigenen Schnitt, der Bereich und der Takt", async ({ page, request }) => {
@@ -148,6 +151,42 @@ test("der Verlauf zeigt Ruhepuls und HRV im gewählten Zeitraum", async ({ page,
   await expect(page.getByRole("region", { name: "Ruhepuls", exact: true })).toContainText("55 pro Min.");
   await expect(page.getByRole("region", { name: "HRV, Apple" })).toContainText("45 ms");
   await expect(page.getByRole("region", { name: "HRV, Garmin" })).toHaveCount(0);
+});
+
+test("VO₂max, Blutsauerstoff und Temperatur stehen im Verlauf, aber nur mit Werten und nur im eigenen Konto", async ({ page, request, browser, baseURL }) => {
+  const email = await signIn(page);
+  const session = await (await request.post(`${API}/auth/v1/token?grant_type=password`, { headers: { apikey: "sb_publishable_test" }, data: { email, password: "richtiges-passwort" } })).json();
+  const whole = (metric: string, day: string, value: number) => ({ metric, day, hours: [[24, 1, value, value, value]] });
+  const health = [
+    whole("vo2max", "2026-01-13", 44.2), whole("vo2max", "2026-01-15", 44.6), whole("oxygen_saturation", "2026-01-14", 97), whole("oxygen_saturation", "2026-01-15", 100),
+    whole("wrist_temperature", "2026-01-14", 35.4), whole("vo2max", "2026-02-10", 50),
+  ];
+  const answer = await page.request.post("/api/import", { data: { person: session.user.id, health } });
+  expect(answer.status(), await answer.text()).toBe(200);
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/trends/herz?ansicht=woche&tag=2026-01-14");
+  const [fitness, oxygen, wrist] = body.map((name) => page.getByRole("region", { name })) as [Locator, Locator, Locator];
+  await expect(fitness).toContainText("44,4 ml/kg/min");
+  await expect(fitness).toContainText("Schnitt aus 2 Tagen");
+  await expect(oxygen).toContainText("99 %");
+  await expect(oxygen).not.toContainText("102");
+  await expect(wrist).toContainText("35,4 °C");
+  await expect(page.getByRole("main")).toContainText("Sie zählt zum Tag, an dem du eingeschlafen bist.");
+  await expectReadable(page, 5);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+  await page.goto("/trends/herz?ansicht=monat&tag=2026-02-14");
+  await expect(fitness).toContainText("50,0 ml/kg/min");
+  await expect(oxygen).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText("eingeschlafen");
+
+  const other = await (await browser.newContext({ baseURL })).newPage();
+  await signIn(other);
+  await other.goto("/trends/herz?ansicht=woche&tag=2026-01-14");
+  await expect(other.getByRole("region", { name: "Ruhepuls", exact: true })).toBeVisible();
+  for (const name of body) await expect(other.getByRole("region", { name })).toHaveCount(0);
+  await other.context().close();
 });
 
 test("die Striche leuchten beim Öffnen einmal auf, mit „Bewegung reduzieren“ stehen alle still da", async ({ page, request, browser, baseURL }) => {
