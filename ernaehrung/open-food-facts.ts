@@ -1,11 +1,12 @@
 import "server-only";
+import { toPack } from "./einheiten";
 import { type Lookup, toFood } from "./naehrwerte";
 import { type BrandHit, SCOPES, brandQuery, toBrandHits } from "./suchen";
 
 const ADDRESS = "https://world.openfoodfacts.org";
 const SEARCH_ADDRESS = "https://search.openfoodfacts.org";
-const FIELDS = "product_name,brands,nutrition";
-const SEARCH_FIELDS = "code,product_name,brands,nutriments";
+const FIELDS = "product_name,brands,nutrition,quantity,product_quantity,serving_quantity";
+const SEARCH_FIELDS = "code,product_name,brands,nutriments,quantity,product_quantity,serving_quantity";
 const USER_AGENT = "HealthTracker/1.0 (https://github.com/Leosen03/health-tracker)";
 const TIMEOUT_MS = 8_000;
 const MAX_BYTES = 256 * 1024;
@@ -85,7 +86,8 @@ export async function fetchFood(code: string): Promise<Lookup> {
   const { answer } = result;
   const product = typeof answer === "object" && answer !== null && !Array.isArray(answer) && Object.hasOwn(answer, "product") ? (answer as { product: unknown }).product : undefined;
   if (typeof product !== "object" || product === null || Array.isArray(product)) return broken("kein Produkt in der Antwort");
-  return { kind: "found", food: toFood(code, product) };
+  const pack = toPack(product);
+  return { kind: "found", food: { ...toFood(code, product), ...(pack && { pack }) } };
 }
 
 /** So viele genaue Treffer reichen. Darunter kommt Ähnliches dazu. */

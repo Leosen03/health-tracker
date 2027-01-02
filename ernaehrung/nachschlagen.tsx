@@ -67,7 +67,7 @@ function FoodFacts({ food, own }: { food: Food; own: boolean }) {
 const nameOf = (food: Food) => food.name ?? "Produkt ohne Namen";
 const toChoice = (answer: Found): Choice => {
   const { food } = answer;
-  const common = { name: nameOf(food), detail: "", nutrients: food.nutrients, amount: 100 };
+  const common = { name: nameOf(food), detail: "", nutrients: food.nutrients, amount: 100, pack: food.pack };
   return answer.source === "own"
     ? { ...common, source: "own", key: answer.id, unit: answer.unit }
     : { ...common, source: "brand", key: food.code, unit: food.basis.startsWith("je 100 ml") ? "ml" : "g" };

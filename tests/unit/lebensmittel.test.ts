@@ -233,7 +233,7 @@ test("fragt mit festen Feldern und stellt sich ohne Personendaten vor", async ()
   expect(requests).toHaveLength(1);
   const [request] = requests;
   expect(request!.method).toBe("GET");
-  expect(request!.url).toBe(`/api/v3.6/product/${CODE}?fields=product_name,brands,nutrition`);
+  expect(request!.url).toBe(`/api/v3.6/product/${CODE}?fields=product_name,brands,nutrition,quantity,product_quantity,serving_quantity`);
   expect(request!.headers["user-agent"]).toBe("HealthTracker/1.0 (https://github.com/Leosen03/health-tracker)");
   expect(request!.headers.cookie).toBeUndefined();
   expect(request!.headers.authorization).toBeUndefined();
@@ -307,7 +307,7 @@ test.each(["https://example.org", "http://localhost.example.org:80", "http://127
     return new Response("{}", { status: 404 });
   });
   await fetchFood(CODE);
-  expect(asked).toEqual([`https://world.openfoodfacts.org/api/v3.6/product/${CODE}?fields=product_name,brands,nutrition`]);
+  expect(asked).toEqual([`https://world.openfoodfacts.org/api/v3.6/product/${CODE}?fields=product_name,brands,nutrition,quantity,product_quantity,serving_quantity`]);
 });
 
 test.each(["../2001234567893", "2001234567893?x=1", "200123456789", "", "2001234567893/"])("ungeprüfter Code %j fragt gar nicht erst", async (code) => {

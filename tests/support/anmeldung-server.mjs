@@ -54,6 +54,10 @@ const foods = {
   }) } }],
   // Lücken und Unmögliches: Fett und Ballaststoffe fehlen, Zucker liegt über den Kohlenhydraten.
   "2009876543213": [200, { status: "success", product: { product_name: "Apfelschorle", nutrition: nutrition("100ml", { "energy-kj": { value: 100 }, carbohydrates: { value: 5 }, sugars: { value: 6 } }) } }],
+  // Mit Packungsangaben: eine Dose und Scheiben zu je 20 g.
+  "2002220001117": [200, { status: "success", product: { product_name: "Wildfang Energy Drink", brands: "Wildfang", quantity: "500 ml", product_quantity: 500, serving_quantity: 500, nutrition: nutrition("100ml", { "energy-kcal": { value: 46 }, carbohydrates: { value: 11 }, sugars: { value: 11 } }) } }],
+  "2002220002220": [200, { status: "success", product: { product_name: "Gouda in Scheiben", brands: "Musterhof", quantity: "500g, 25x20g", product_quantity: 500, nutrition: nutrition("100g", { "energy-kcal": { value: 360 }, fat: { value: 29 }, carbohydrates: { value: 0 }, proteins: { value: 24 } }) } }],
+  "2002220003333": [200, { status: "success", product: { product_name: "Chicken Nuggets", brands: "Musterhof", quantity: "500 g", product_quantity: 500, serving_quantity: 125, nutrition: nutrition("100g", { "energy-kcal": { value: 234 }, fat: { value: 12 }, carbohydrates: { value: 17 }, proteins: { value: 14 } }) } }],
   "2005550002229": [500, { status: "failure" }],
   "2005550003332": [429, {}],
   "2005550004445": [200, { status: "success", product: { product_name: "<img src=x onerror=alert(1)>Kekse", brands: "<b>Marke</b>", nutrition: nutrition("100g", {}) } }],
@@ -65,6 +69,9 @@ function searchFoods(query) {
   if (query.includes("Störung")) return [500, {}];
   if (query.includes("Weltkekse")) return [200, { hits: query.includes("germany") ? [] : [hit("2001234567893", "Weltkekse", ["xx:fernweh"], { "energy-kcal_100g": 452 })] }];
   if (query.includes("Haverkeks~2")) return [200, { hits: [hit("2001234567893", "Haferkekse", ["xx:musterbäckerei"], { "energy-kcal_100g": 450 })] }];
+  if (/wildfang/i.test(query)) return [200, { hits: [{ ...hit("2002220001117", "Wildfang Energy Drink", ["xx:wildfang"], { "energy-kcal_100g": 46, proteins_100g: 0, fat_100g: 0, carbohydrates_100g: 11 }), quantity: "500 ml", product_quantity: 500, serving_quantity: 500 }] }];
+  if (/gouda/i.test(query)) return [200, { hits: [{ ...hit("2002220002220", "Gouda in Scheiben", ["xx:musterhof"], { "energy-kcal_100g": 360, proteins_100g: 24, fat_100g: 29, carbohydrates_100g: 0 }), quantity: "500g, 25x20g", product_quantity: 500 }] }];
+  if (/nuggets/i.test(query)) return [200, { hits: [{ ...hit("2002220003333", "Chicken Nuggets", ["xx:musterhof"], { "energy-kcal_100g": 234, proteins_100g: 14, fat_100g: 12, carbohydrates_100g: 17 }), quantity: "500 g", product_quantity: 500, serving_quantity: 125 }] }];
   if (!/kekse/i.test(query)) return [200, { hits: [] }];
   return [200, { hits: [
     hit("2005550004445", "<img src=x onerror=alert(1)>Kekse", ["<b>Marke</b>"]),

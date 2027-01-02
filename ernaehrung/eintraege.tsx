@@ -2,18 +2,18 @@
 
 import { useRef, useState, useTransition } from "react";
 import { send } from "../gewohnheiten/haken";
-import { Field, Notice } from "../ui/bausteine";
+import { Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { Icon } from "../ui/symbole";
 import styles from "./ernaehrung.module.css";
-import { parseAmount, portion } from "./protokoll";
+import { AmountFields, useAmount } from "./menge-wahl";
+import { portion } from "./protokoll";
 import { changeAmount, deleteLog } from "./protokoll-aktionen";
 import type { LogEntry } from "./protokoll-daten";
 import { deleteRecipeLog } from "./rezept-aktionen";
 import { type RecipeGroup, byRecipe, countText, kcalText, totalsOf } from "./rezept";
 import { format } from "./summe";
 
-const typed = (value: number) => String(value).replace(".", ",");
 const sure = (name: string) => window.confirm(`„${name}“ löschen? Das lässt sich nicht rückgängig machen.`);
 
 /** Einträge zum Aufklappen, Ändern und Löschen. Ein eingetragenes Rezept ist eine Zeile. */
@@ -31,16 +31,15 @@ export function Entries({ label, entries, onDeleted }: { label: string; entries:
 function EntryRow({ entry, open, onToggle, onDeleted }: { entry: LogEntry; open: boolean; onToggle: (open: boolean) => void; onDeleted: () => void }) {
   const { id, name, amount, unit, water, nutrients } = entry;
   const kcal = portion(nutrients, amount).kcal;
-  const [draft, setDraft] = useState("");
+  const state = useAmount({ name, unit, kcal: nutrients.kcal }, { amount, start: "again" });
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const toggle = useRef<HTMLButtonElement>(null);
 
   const save = () => {
-    const checked = parseAmount(draft);
-    if ("error" in checked) return setError(checked.error);
+    if (state.problem) return setError(state.problem);
     start(async () => {
-      const problem = await send(() => changeAmount(id, draft));
+      const problem = await send(() => changeAmount(id, state.grams));
       setError(problem);
       if (problem) return;
       onToggle(false);
@@ -59,7 +58,7 @@ function EntryRow({ entry, open, onToggle, onDeleted }: { entry: LogEntry; open:
   return (
     <li>
       <button ref={toggle} type="button" className={styles.entry} aria-expanded={open} onClick={() => {
-        setDraft(typed(amount));
+        state.reset();
         setError(undefined);
         onToggle(!open);
       }}>
@@ -72,7 +71,7 @@ function EntryRow({ entry, open, onToggle, onDeleted }: { entry: LogEntry; open:
           event.preventDefault();
           if (!pending) save();
         }}>
-          <Field label={`Menge in ${unit}`} value={draft} error={error} inputMode="decimal" autoComplete="off" onChange={(event) => setDraft(event.target.value)} />
+          <AmountFields state={state} error={error} />
           <div className={styles.buttons}>
             <Button type="submit" pending={pending}>Speichern</Button>
             <Button look="danger" onClick={() => !pending && remove()}>Löschen</Button>

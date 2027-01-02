@@ -9,6 +9,8 @@ import { Icon } from "../ui/symbole";
 import type { FoodRow } from "./eigene";
 import styles from "./ernaehrung.module.css";
 import { MEALS, type Place, mealKeys } from "./mahlzeit";
+import { AmountFields, useAmount } from "./menge-wahl";
+import { parseAmount } from "./protokoll";
 import { type Ingredient, type ItemDraft, MAX_ITEMS, type Recipe, type RecipeErrors, parseRecipe } from "./rezept";
 import { deleteRecipe, saveRecipe } from "./rezept-aktionen";
 
@@ -22,6 +24,13 @@ const KEEP = "keep";
 type Line = { key: string; id: string; choice: string; amount: string; kept?: Ingredient };
 
 const typed = (value: number) => String(value).replace(".", ",");
+
+/** Menge einer Zutat. Das Rezept merkt sich immer g oder ml. */
+function LineAmount({ name, unit, amount, error, readOnly, onGrams }: { name: string; unit: "g" | "ml"; amount: string; error?: string; readOnly: boolean; onGrams: (grams: string) => void }) {
+  const given = parseAmount(amount);
+  const state = useAmount({ name, unit }, { amount: "error" in given ? undefined : given.amount, start: "grams", onGrams });
+  return <AmountFields state={state} error={error && (state.problem ?? error)} readOnly={readOnly} />;
+}
 
 /** Natives Auswahlfeld: Auf dem iPhone öffnet es das Rad des Systems. */
 function SelectField({ label, error, children, ...select }: ComponentProps<"select"> & { label: string; error?: string; children: ReactNode }) {
@@ -80,6 +89,7 @@ export function RecipeForm({ foods, recipe, place }: { foods: FoodRow[]; /** Kam
   const unitOf = ({ choice, kept }: Line) => choice === KEEP
     ? kept?.unit
     : foods.find((food) => food.id === choice)?.unit;
+  const nameOf = ({ choice, kept }: Line) => (choice === KEEP ? kept?.name : foods.find((food) => food.id === choice)?.name) ?? "";
   const change = (key: string, values: Partial<Line>) => {
     if (!pending) setLines((current) => current.map((line) => (line.key === key ? { ...line, ...values } : line)));
   };
@@ -163,8 +173,9 @@ export function RecipeForm({ foods, recipe, place }: { foods: FoodRow[]; /** Kam
                       {line.kept && <option value={KEEP}>{line.kept.name} (wie gespeichert)</option>}
                       {foods.map((food) => <option key={food.id} value={food.id}>{food.brand ? `${food.name} (${food.brand})` : food.name}</option>)}
                     </SelectField>
-                    <Field label={unit ? `Menge in ${unit}` : "Menge"} inputMode="decimal" value={line.amount} error={errors[`amount${index}`]} readOnly={pending}
-                      autoComplete="off" onChange={(event) => change(line.key, { amount: event.target.value })} />
+                    {unit
+                      ? <LineAmount key={line.choice} name={nameOf(line)} unit={unit} amount={line.amount} error={errors[`amount${index}`]} readOnly={pending} onGrams={(amount) => change(line.key, { amount })} />
+                      : <Field label="Menge" inputMode="decimal" value={line.amount} error={errors[`amount${index}`]} readOnly={pending} autoComplete="off" onChange={(event) => change(line.key, { amount: event.target.value })} />}
                     <Button look="plain" icon="minus" aria-label={`Zutat ${index + 1} entfernen`} onClick={() => removeLine(index)}>Entfernen</Button>
                   </fieldset>
                 </li>

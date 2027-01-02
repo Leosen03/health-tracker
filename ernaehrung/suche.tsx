@@ -51,8 +51,8 @@ const format = (value: number) => value.toLocaleString("de-DE", { maximumFractio
 const per = (kcal: number | null, unit = "g") => (kcal === null ? "kcal: keine Angabe" : `${format(kcal)} kcal je 100 ${unit}`);
 
 const fromBase = ({ code, name, nutrients }: BaseFood): Choice => ({ source: "base", key: code, name, detail: per(nutrients.kcal), unit: "g", nutrients, amount: 100 });
-const fromBrand = ({ code, name, brand, ...values }: BrandHit): Choice =>
-  ({ source: "brand", key: code, name, detail: [brand, per(values.kcal)].filter(Boolean).join(", "), unit: "g", nutrients: values, amount: 100, rough: true });
+const fromBrand = ({ code, name, brand, pack, ...values }: BrandHit): Choice =>
+  ({ source: "brand", key: code, name, detail: [brand, per(values.kcal)].filter(Boolean).join(", "), unit: "g", nutrients: values, amount: 100, pack, rough: true });
 const fromLog = ({ id, name, unit, amount, nutrients }: LogEntry): Choice => ({ source: "log", key: id, name, detail: per(nutrients.kcal, unit), unit, nutrients, amount });
 
 type Day = { onDone: (text: string) => void } & Target;

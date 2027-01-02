@@ -105,7 +105,7 @@ test("Nummer eintippen zeigt Name, Marke und Nährwerte je 100 g", async ({ page
   await search(page, "200 1234 567893");
   await expect(scanner(page)).toBeHidden();
   await expect(product(page, "Haferkekse").getByText("Musterbäckerei")).toBeVisible();
-  await expect(product(page, "Haferkekse").getByLabel("Menge in g")).toHaveValue("100");
+  await expect(product(page, "Haferkekse").getByLabel("Anzahl Kekse")).toHaveValue("1");
   await expect(facts(page).getByText(`Nummer ${FULL}, Angaben je 100 g`)).toBeVisible();
   for (const [name, text] of [["Energie", "452 kcal"], ["Fett", "18,5 g"], ["davon gesättigte Fettsäuren", "7,2 g"], ["Kohlenhydrate", "62 g"], ["davon Zucker", "21,4 g"], ["Ballaststoffe", "5,1 g"], ["Eiweiß", "7,9 g"], ["Salz", "0,62 g"]]) {
     await expect(value(page, name!), name).toContainText(text!);
@@ -151,7 +151,7 @@ test("fehlende und unmögliche Werte stehen als „keine Angabe“ da, nie als 0
   await openBarcode(page);
   await search(page, GAPS);
   await expect(product(page, "Apfelschorle").getByText("Marke: keine Angabe")).toBeVisible();
-  await expect(product(page, "Apfelschorle").getByLabel("Menge in ml")).toBeVisible();
+  await expect(product(page, "Apfelschorle").getByRole("radio", { name: "Milliliter" })).toBeVisible();
   await expect(facts(page).getByText(`Nummer ${GAPS}, Angaben je 100 ml`)).toBeVisible();
   await expect(value(page, "Energie")).toContainText("24 kcal");
   for (const name of ["Fett", "davon gesättigte Fettsäuren", "Kohlenhydrate", "davon Zucker", "Ballaststoffe", "Eiweiß", "Salz"]) {
@@ -201,7 +201,7 @@ test("ein Tipp öffnet die Kamera, der Fund führt direkt zur Menge, und nichts 
   expect(constraints).toEqual({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   await product(page, "Haferkekse").getByRole("button", { name: "Eintragen" }).click();
   await expect(product(page, "Haferkekse")).toBeHidden();
-  await expect(page.getByRole("status").filter({ hasText: "100 g „Haferkekse“ eingetragen." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "1 Keks „Haferkekse“ (10 g) eingetragen." })).toBeVisible();
   await expect(scan(page)).toBeFocused();
   await expect(page.getByRole("list", { name: "Zuletzt gegessen" }).getByRole("button", { name: /^Haferkekse/ })).toBeVisible();
   expect(requested.some((url) => url === `${baseURL}/zxing/zxing_reader.wasm`)).toBe(true);
@@ -363,7 +363,7 @@ test("unbekannte Nummer selbst anlegen, danach findet der Scan das eigene Produk
   await expect(facts(page)).toContainText("Von dir angelegt.");
   await expect(facts(page).getByRole("link", { name: "Open Food Facts" })).toHaveCount(0);
   await product(page, "Dinkelbrot").getByRole("button", { name: "Eintragen" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "100 g „Dinkelbrot“ eingetragen." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "1 Scheibe „Dinkelbrot“ (45 g) eingetragen." })).toBeVisible();
   expect(addresses.filter((url) => url.includes(UNKNOWN))).toEqual([]);
 });
 

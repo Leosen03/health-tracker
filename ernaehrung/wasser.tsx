@@ -10,12 +10,12 @@ import { Entries } from "./eintraege";
 import styles from "./ernaehrung.module.css";
 import { useAttempt, zone } from "./gemeinsam";
 import { GLASS, glassesOf, lessWater } from "./kalorientracker";
+import { AmountFields, useAmount } from "./menge-wahl";
 import { compare, parseAmount } from "./protokoll";
 import { changeAmount, deleteLog, logWater } from "./protokoll-aktionen";
 import type { LogEntry } from "./protokoll-daten";
 import { Ring } from "./ring";
 import { format } from "./summe";
-import { NumberLine } from "./zeile";
 
 /** Liter mit zwei Stellen, bei krummen Mengen so genau, wie sie eingetippt wurden. */
 const liters = (ml: number) => (ml / 1000).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
@@ -34,7 +34,7 @@ function Glass({ share }: { share: number }) {
 export function Water({ day, entries, goal }: { day: string; entries: LogEntry[]; goal: number | null }) {
   const attempt = useAttempt(entries);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [amount, setAmount] = useState("");
+  const own = useAmount({ name: "Wasser", unit: "ml" }, { start: "grams" });
   const [open, setOpen] = useState<"own" | "list">();
   const [which, setWhich] = useState<string>();
   const [error, setError] = useState<string>();
@@ -67,12 +67,12 @@ export function Water({ day, entries, goal }: { day: string; entries: LogEntry[]
     if ("error" in checked) {
       setDone(undefined);
       setFailed(undefined);
-      return setError(checked.error);
+      return setError(key === "own" ? own.problem : checked.error);
     }
     const id = attempt.idFor(`${checked.amount} ${day}`);
     run(key, `${format(checked.amount, 1)} ml Wasser eingetragen.`, () => logWater(id, ml, zone(), day), () => {
       attempt.finish();
-      if (key === "own") setAmount("");
+      if (key === "own") own.reset();
     });
   };
   const remove = () => {
@@ -110,13 +110,12 @@ export function Water({ day, entries, goal }: { day: string; entries: LogEntry[]
             {entries.length > 0 && <Button aria-expanded={open === "list"} onClick={() => toggle("list")}>{entries.length} {entries.length === 1 ? "Eintrag" : "Einträge"}</Button>}
           </div>
           {open === "own" && (
-            <form noValidate onSubmit={(event) => {
+            <form className={styles.ownWater} noValidate onSubmit={(event) => {
               event.preventDefault();
-              add("own", amount);
+              add("own", own.grams);
             }}>
-              <NumberLine label="Eigene Menge in ml" value={amount} error={error} inputMode="decimal" onChange={(event) => setAmount(event.target.value)}>
-                <Button type="submit" pending={pending && which === "own"} aria-disabled={pending}>Eintragen</Button>
-              </NumberLine>
+              <AmountFields state={own} error={error} />
+              <Button type="submit" pending={pending && which === "own"} aria-disabled={pending}>Eintragen</Button>
             </form>
           )}
         </WhenReady>

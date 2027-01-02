@@ -1,3 +1,5 @@
+import type { Pack } from "./einheiten";
+
 /** Nährwerte je 100 g oder 100 ml. Gramm, außer `kcal`. Fehlt ein Wert, ist er null, nie 0. */
 export type Nutrients = {
   kcal: number | null;
@@ -10,7 +12,7 @@ export type Nutrients = {
   salt: number | null;
 };
 
-export type Food = { code: string; name: string | null; brand: string | null; basis: string; nutrients: Nutrients };
+export type Food = { code: string; name: string | null; brand: string | null; basis: string; nutrients: Nutrients; /** Größen laut Packung, soweit bekannt. */ pack?: Pack };
 
 export type Lookup = { kind: "found"; food: Food } | { kind: "unknown" } | { kind: "busy" } | { kind: "broken" };
 
