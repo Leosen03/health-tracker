@@ -1,15 +1,17 @@
 import { parseBarcode } from "./barcode";
+import { type Pack, toPack } from "./einheiten";
 import { heard, sound } from "./klang";
 import { type Nutrients, cleanText } from "./naehrwerte";
+import { fold } from "./schreibweise";
 
 /** Zeile aus grundlebensmittel.json: Code, Name, kcal, Fett, gesättigte Fettsäuren, Kohlenhydrate, Zucker, Ballaststoffe, Eiweiß, Salz, je 100 g. */
 export type BaseRow = [string, string, number | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null];
+export { fold };
 export type BaseFood = { code: string; name: string; nutrients: Nutrients };
 
 export const toBaseFood = ([code, name, kcal, fat, saturatedFat, carbohydrates, sugars, fiber, protein, salt]: BaseRow): BaseFood =>
   ({ code, name, nutrients: { kcal, fat, saturatedFat, carbohydrates, sugars, fiber, protein, salt } });
 
-export const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");
 export const words = (text: string) => fold(text).match(/[\p{L}\p{N}]+/gu) ?? [];
 
 export type Index = { row: BaseRow; words: string[]; joined: string }[];
@@ -129,7 +131,7 @@ export function brandQuery(input: string, scope: (typeof SCOPES)[number] = "germ
   return `${scope === "some" ? `(${parts.join(" OR ")})` : scope === "similar" ? parts.map(close).join(" ") : text} AND countries:"en:germany"`;
 }
 
-export type BrandHit = { code: string; name: string; brand: string | null } & Pick<Nutrients, "kcal" | "protein" | "fat" | "carbohydrates">;
+export type BrandHit = { code: string; name: string; brand: string | null; pack?: Pack } & Pick<Nutrients, "kcal" | "protein" | "fat" | "carbohydrates">;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const within = (value: unknown, max: number) => (typeof value === "number" && value >= 0 && value <= max ? value : null);
@@ -151,11 +153,12 @@ export function toBrandHits(answer: unknown): BrandHit[] | null {
     if ("error" in parsed || !name) return [];
     const brand = brandName(hit.brands);
     const values = isRecord(hit.nutriments) ? hit.nutriments : {};
+    const pack = toPack(hit);
     const kcal = within(values["energy-kcal_100g"], 900);
     const key = fold(`${name}|${brand}|${kcal}`);
     if (seen.has(key)) return [];
     seen.add(key);
-    return [{ code: parsed.code, name, brand, kcal, protein: within(values.proteins_100g, 100), fat: within(values.fat_100g, 100), carbohydrates: within(values.carbohydrates_100g, 100) }];
+    return [{ code: parsed.code, name, brand, kcal, protein: within(values.proteins_100g, 100), fat: within(values.fat_100g, 100), carbohydrates: within(values.carbohydrates_100g, 100), ...(pack && { pack }) }];
   });
   return [...hits.filter(({ kcal }) => kcal !== null), ...hits.filter(({ kcal }) => kcal === null)];
 }

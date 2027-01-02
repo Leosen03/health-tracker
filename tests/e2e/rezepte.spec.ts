@@ -195,6 +195,7 @@ test("eintragen: eine Zeile je Rezept, aufgeklappt die Zutaten, ändern, lösche
 
   const oats = parts.getByRole("button", { name: /Haferflocken/ });
   await oats.click();
+  await parts.getByRole("radio", { name: "Gramm" }).check();
   await parts.getByLabel("Menge in g").fill("100");
   await parts.getByRole("button", { name: "Speichern" }).click();
   await expect(oats).toHaveText("Haferflocken100 g370 kcal");

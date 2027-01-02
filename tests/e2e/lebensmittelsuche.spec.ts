@@ -26,6 +26,8 @@ test("Grundlebensmittel suchen, Menge wählen und eintragen", async ({ page }) =
   await field(page).fill("hähnchenbrustfilet");
   await hits(page, "Grundlebensmittel").getByRole("button", { name: /^Hähnchen Brustfilet, roh/ }).click();
   const name = "Hähnchen Brustfilet, roh";
+  await sheet(page, name).getByRole("radio", { name: "Gramm" }).check();
+  await sheet(page, name).getByLabel("Menge in g").fill("100");
   const per100 = Number((await energy(page, name).innerText()).match(/\d+/)![0]);
   expect(per100).toBeGreaterThan(80);
   await sheet(page, name).getByLabel("Menge in g").fill("200");
@@ -52,11 +54,11 @@ test("Marken kommen dazu, mit Kalorien zuerst, und zählen mit den genauen Werte
   await expect(rows.last()).toContainText("<img src=x onerror=alert(1)>Kekse");
   await expect(page.getByRole("main").locator("img, b")).toHaveCount(0);
   await rows.first().getByRole("button").click();
-  await expect(energy(page, "Haferkekse")).toHaveText("452 kcal");
+  await expect(energy(page, "Haferkekse")).toHaveText("45 kcal");
   await sheet(page, "Haferkekse").getByRole("button", { name: "Eintragen" }).click();
   await expect(sheet(page, "Haferkekse")).toBeHidden();
   await closeSheets(page);
-  await expect(entries(page).getByRole("button", { name: /Haferkekse/ })).toHaveText("Haferkekse100 g452 kcal");
+  await expect(entries(page).getByRole("button", { name: /Haferkekse/ })).toHaveText("Haferkekse10 g45 kcal");
   // Was jemand sucht, steht in keiner Adresse.
   expect(addresses.filter((url) => /haferkekse|2001234567893/i.test(decodeURIComponent(url)))).toEqual([]);
 });
@@ -111,6 +113,7 @@ test("zuletzt Gegessenes steht ohne Suche bereit, mit der letzten Menge, und nur
   await expect(hits(page, "Zuletzt gegessen")).toHaveCount(0);
   await field(page).fill("haferflocken");
   await hits(page, "Grundlebensmittel").getByRole("button", { name: /^Hafer Flocken/ }).first().click();
+  await sheet(page, "Hafer Flocken").getByRole("radio", { name: "Gramm" }).check();
   await sheet(page, "Hafer Flocken").getByLabel("Menge in g").fill("65");
   await sheet(page, "Hafer Flocken").getByRole("button", { name: "Eintragen" }).click();
   await expect(sheet(page, "Hafer Flocken")).toBeHidden();
@@ -155,6 +158,7 @@ test("eine unmögliche Menge wird nicht gesendet", async ({ page }) => {
   await field(page).fill("banane");
   await hits(page, "Grundlebensmittel").getByRole("button").first().click();
   const dialog = page.locator("dialog[open]").last();
+  await dialog.getByRole("radio", { name: "Gramm" }).check();
   await dialog.getByLabel(/^Menge in g/).fill("0");
   await dialog.getByRole("button", { name: "Eintragen" }).click();
   await expect(dialog.getByLabel(/^Menge in g/)).toHaveAttribute("aria-invalid", "true");
@@ -176,7 +180,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     }
     await row.click();
-    await expect(energy(page, "Haferkekse")).toHaveText("452 kcal");
+    await expect(energy(page, "Haferkekse")).toHaveText("45 kcal");
     await expectReadable(page, 12);
     await page.addStyleTag({ content: LARGEST });
     const over = () => page.evaluate(() => [document.documentElement, ...document.querySelectorAll("dialog[open]")].map((part) => part.scrollWidth - part.clientWidth));

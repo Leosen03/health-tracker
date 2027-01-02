@@ -3,21 +3,22 @@
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { send } from "../gewohnheiten/haken";
-import { Field, Notice } from "../ui/bausteine";
+import { Notice } from "../ui/bausteine";
 import { Button } from "../ui/knopf";
 import { lookUp } from "./aktionen";
 import type { Target } from "./eintragen";
 import styles from "./ernaehrung.module.css";
+import type { Pack } from "./einheiten";
 import { dayName, useDay, zone } from "./gemeinsam";
+import { AmountFields, useAmount } from "./menge-wahl";
 import type { Nutrients } from "./naehrwerte";
-import { type DayTotal, type Shares, macroShares, parseAmount } from "./protokoll";
+import { type DayTotal, type Shares, macroShares } from "./protokoll";
 import { logFood, logFound } from "./protokoll-aktionen";
 import { format } from "./summe";
-import { NumberLine } from "./zeile";
 
 type Shown = Pick<Nutrients, "kcal" | "protein" | "fat" | "carbohydrates">;
 /** Ein Treffer. `key` ist je nach Quelle der BLS-Code, der Barcode oder die Kennung des früheren Eintrags oder eigenen Produkts. Bei `rough` lädt das Blatt die genauen Werte nach. */
-export type Choice = { source: "base" | "brand" | "log" | "own"; key: string; name: string; detail: string; unit: "g" | "ml"; nutrients: Shown; amount: number; rough?: boolean };
+export type Choice = { source: "base" | "brand" | "log" | "own"; key: string; name: string; detail: string; unit: "g" | "ml"; nutrients: Shown; amount: number; pack?: Pack; rough?: boolean };
 
 /** Wie sich Eiweiß, Fett und Kohlenhydrate verteilen. Die Zahlen stehen darunter, deshalb wird der Streifen nicht vorgelesen. */
 const Split = ({ shares }: { shares: Shares | null }) => shares && (
@@ -45,8 +46,7 @@ export const Macros = ({ shares, amounts }: { shares: Shares | null; amounts: Re
 export function Portion({ pick, meal, tag, first, attempt, onDone }: { pick: Choice; onDone: (text: string) => void } & Target) {
   const { day } = useDay(tag, first);
   const form = useRef<HTMLFormElement>(null);
-  const [exact, setExact] = useState<{ nutrients: Shown; unit: "g" | "ml" }>();
-  const [amount, setAmount] = useState(String(pick.amount).replace(".", ","));
+  const [exact, setExact] = useState<{ nutrients: Shown; unit: "g" | "ml"; pack?: Pack }>();
   const [error, setError] = useState<string>();
   const [failed, setFailed] = useState<string>();
   const [pending, start] = useTransition();
@@ -56,28 +56,28 @@ export function Portion({ pick, meal, tag, first, attempt, onDone }: { pick: Cho
     if (!pick.rough) return;
     let gone = false;
     lookUp(pick.key).then((answer) => {
-      if (!gone && answer.kind === "found") setExact({ nutrients: answer.food.nutrients, unit: answer.source === "own" ? answer.unit : answer.food.basis.startsWith("je 100 ml") ? "ml" : "g" });
+      if (!gone && answer.kind === "found") setExact({ pack: answer.food.pack, nutrients: answer.food.nutrients, unit: answer.source === "own" ? answer.unit : answer.food.basis.startsWith("je 100 ml") ? "ml" : "g" });
     }, unstable_rethrow);
     return () => void (gone = true);
   }, [pick.rough, pick.key]);
 
   const { nutrients, unit } = exact ?? pick;
-  const checked = parseAmount(amount);
-  const grams = "error" in checked ? 0 : checked.amount;
-  const share = (value: number | null) => (value === null ? null : (value * grams) / 100);
+  const state = useAmount({ name: pick.name, unit, code: pick.source === "base" ? pick.key : undefined, pack: exact?.pack ?? pick.pack, kcal: nutrients.kcal }, { amount: pick.amount, start: pick.source === "log" ? "again" : "new" });
+  const { checked, weight, grams } = state;
+  const share = (value: number | null) => (value === null ? null : (value * weight) / 100);
   const known = (value: number | null) => ({ value: share(value), missing: 0 });
   const kcal = share(nutrients.kcal);
 
   const submit = () => {
     setFailed(undefined);
-    setError("error" in checked ? checked.error : undefined);
+    setError(state.problem);
     if ("error" in checked) return;
     const entry = attempt.idFor(`${pick.source} ${pick.key} ${checked.amount} ${day} ${meal}`);
     start(async () => {
-      const problem = await send(() => (pick.source === "own" ? logFood(entry, pick.key, amount, zone(), day, meal) : logFound(entry, pick.source, pick.key, amount, zone(), day, meal)));
+      const problem = await send(() => (pick.source === "own" ? logFood(entry, pick.key, grams, zone(), day, meal) : logFound(entry, pick.source, pick.key, grams, zone(), day, meal)));
       if (problem) return setFailed(problem);
       attempt.finish();
-      onDone(`${format(checked.amount, 1)} ${unit} „${pick.name}“ eingetragen.`);
+      onDone(`${state.words(pick.name)} eingetragen.`);
       form.current?.closest("dialog")?.close();
     });
   };
@@ -92,9 +92,7 @@ export function Portion({ pick, meal, tag, first, attempt, onDone }: { pick: Cho
         <Macros shares={macroShares(nutrients)} amounts={{ protein: known(nutrients.protein), fat: known(nutrients.fat), carbohydrates: known(nutrients.carbohydrates) }} />
       </div>
       <div className={styles.card}>
-        <NumberLine label={`Menge in ${unit}`} value={amount} error={error} inputMode="decimal" onChange={(event) => setAmount(event.target.value)} />
-        <input className={styles.slider} type="range" aria-label="Menge mit dem Regler" aria-valuetext={`${format(grams, 1)} ${unit}`} min={0} max={Math.max(500, pick.amount)} step={5} value={grams}
-          onChange={(event) => setAmount(event.target.value === "0" ? "5" : event.target.value)} />
+        <AmountFields state={state} error={error && state.problem} most={Math.max(500, pick.amount)} />
       </div>
       {failed && <Notice tone="bad">{failed}</Notice>}
       <div className={styles.confirm}><Button look="primary" type="submit" pending={pending}>Eintragen</Button></div>
@@ -105,7 +103,7 @@ export function Portion({ pick, meal, tag, first, attempt, onDone }: { pick: Cho
 /** Menge zu einem eigenen Produkt. */
 export function LogFood({ food, name, unit, meal, tag, first, attempt }: { food: string; name: string; unit: "g" | "ml" } & Target) {
   const { today, day } = useDay(tag, first);
-  const [amount, setAmount] = useState("");
+  const state = useAmount({ name, unit }, { start: "new" });
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
   const [pending, start] = useTransition();
@@ -113,16 +111,16 @@ export function LogFood({ food, name, unit, meal, tag, first, attempt }: { food:
 
   const submit = () => {
     setDone(undefined);
-    const checked = parseAmount(amount);
-    setError("error" in checked ? checked.error : undefined);
+    const { checked, grams } = state;
+    setError(state.problem);
     if ("error" in checked) return;
     const entry = attempt.idFor(`own ${food} ${checked.amount} ${day} ${meal}`);
     start(async () => {
-      const problem = await send(() => logFood(entry, food, amount, zone(), day, meal));
+      const problem = await send(() => logFood(entry, food, grams, zone(), day, meal));
       if (problem) return setError(problem);
-      setDone(`${format(checked.amount, 1)} ${unit} „${name}“ eingetragen.`);
+      setDone(`${state.words(name)} eingetragen.`);
       attempt.finish();
-      setAmount("");
+      state.reset();
     });
   };
   return (
@@ -131,8 +129,8 @@ export function LogFood({ food, name, unit, meal, tag, first, attempt }: { food:
         event.preventDefault();
         if (!pending) submit();
       }}>
-        <Field label={`Menge in ${unit}`} hint={day === today ? undefined : `Für ${label === "Gestern" ? "gestern" : label}.`} value={amount} error={error}
-          inputMode="decimal" autoComplete="off" onChange={(event) => setAmount(event.target.value)} />
+        <AmountFields state={state} error={error} />
+        {day !== today && <p className={styles.hint}>{`Für ${label === "Gestern" ? "gestern" : label}.`}</p>}
         <Button type="submit" pending={pending}>Eintragen</Button>
       </form>
       {done && <Notice tone="good">{done}</Notice>}

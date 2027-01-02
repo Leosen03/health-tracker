@@ -47,7 +47,8 @@ test("Wasser: feste und eigene Mengen, ohne Ziel nur der Wert", async ({ page })
   await water(page, "250");
   await water(page, "500");
   await day(page).getByRole("button", { name: "Andere Menge" }).click();
-  const field = day(page).getByLabel("Eigene Menge in ml");
+  await expect(day(page).getByRole("radio", { name: "Milliliter" })).toBeChecked();
+  const field = day(page).getByLabel("Menge in ml");
   await field.fill("abc");
   await day(page).getByRole("button", { name: "Eintragen", exact: true }).click();
   await expect(field).toHaveAttribute("aria-invalid", "true");
@@ -73,6 +74,7 @@ test("Essen: eigenes Produkt aus der Liste und nach dem Scan, fehlende Angaben h
   await showOwn(page, "Snacks");
   await own(page).getByRole("button", { name: "Apfel eintragen" }).click();
   await expect(own(page).getByRole("button", { name: "Apfel eintragen" })).toHaveAttribute("aria-expanded", "true");
+  await own(page).getByRole("radio", { name: "Gramm" }).check();
   await own(page).getByLabel("Menge in g").fill("150");
   await own(page).getByRole("button", { name: "Eintragen", exact: true }).click();
   await expect(own(page).getByRole("status")).toHaveText("150 g „Apfel“ eingetragen.");
@@ -84,6 +86,7 @@ test("Essen: eigenes Produkt aus der Liste und nach dem Scan, fehlende Angaben h
   await page.getByLabel("Nummer unter dem Barcode").fill(OWN_CODE);
   await page.getByLabel("Nummer unter dem Barcode").press("Enter");
   const scanned = page.getByRole("dialog", { name: "Haferflocken", exact: true });
+  await scanned.getByRole("radio", { name: "Gramm" }).check();
   await scanned.getByLabel("Menge in g").fill("50");
   await scanned.getByRole("button", { name: "Eintragen" }).click();
   await expect(page.getByRole("status").filter({ hasText: "50 g „Haferflocken“ eingetragen." })).toBeVisible();
@@ -104,7 +107,8 @@ test("ein Fund von Open Food Facts lässt sich gleich eintragen", async ({ page 
   await page.getByLabel("Nummer unter dem Barcode").fill(OFF);
   await page.getByLabel("Nummer unter dem Barcode").press("Enter");
   const sheet = page.getByRole("dialog", { name: "Haferkekse" });
-  await expect(sheet.getByRole("group", { name: "Energie" })).toHaveText("452 kcal");
+  await expect(sheet.getByRole("group", { name: "Energie" })).toHaveText("45 kcal");
+  await sheet.getByRole("radio", { name: "Gramm" }).check();
   await sheet.getByLabel("Menge in g").fill("50");
   await expect(sheet.getByRole("group", { name: "Energie" })).toHaveText("226 kcal");
   await sheet.getByRole("button", { name: "Eintragen" }).click();
@@ -161,6 +165,8 @@ test("Menge ändern und löschen, mit Rückfrage und sinnvollem Fokus", async ({
   const row = drunk(page).getByRole("button", { name: /Wasser/ });
   await row.click();
   await expect(row).toHaveAttribute("aria-expanded", "true");
+  await expect(drunk(page).getByLabel("Anzahl Gläser")).toHaveValue("1");
+  await drunk(page).getByRole("radio", { name: "Milliliter" }).check();
   const amount = drunk(page).getByLabel("Menge in ml");
   await expect(amount).toHaveValue("250");
   await amount.fill("300");
@@ -221,6 +227,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await createFood(page, { Name: "Vollkornbrot mit sehr langem Namen", "Energie in kcal": "240" });
     await showOwn(page, "Frühstück");
     await own(page).getByRole("button", { name: /eintragen$/ }).click();
+    await own(page).getByRole("radio", { name: "Gramm" }).check();
     await own(page).getByLabel("Menge in g").fill("80");
     await own(page).getByRole("button", { name: "Eintragen", exact: true }).click();
     // Jeder neue Eintrag verschiebt die Seite. Käme er mitten in einem Klick, träfe das Loslassen etwas anderes.
@@ -270,6 +277,7 @@ test("um Mitternacht bleibt ein offenes Blatt mit der angefangenen Menge stehen"
   await page.goto(PATH);
   await showOwn(page);
   await own(page).getByRole("button", { name: "Quark eintragen" }).click();
+  await own(page).getByRole("radio", { name: "Gramm" }).check();
   await own(page).getByLabel("Menge in g").fill("175");
   // Woran man den neuen Tag sieht: Der alte steht jetzt mit Datum in der Adresse seines Tages.
   const old = page.locator(`a[href="${PATH}?tag=${today}"]`);
@@ -316,6 +324,7 @@ for (const [from, log] of [
   ["den eigenen Produkten", async (page: Page) => {
     await showOwn(page);
     await own(page).getByRole("button", { name: "Quark eintragen" }).click();
+    await own(page).getByRole("radio", { name: "Gramm" }).check();
     await own(page).getByLabel("Menge in g").fill("200");
     await own(page).getByRole("button", { name: "Eintragen", exact: true }).click();
   }],
@@ -358,7 +367,7 @@ test("geht die Antwort verloren: dieselbe Menge bleibt ein Eintrag, eine andere 
   await glass.click();
   await expect(failed).toBeVisible();
   // Gescheitert ist der Knopf, nicht das Feld daneben.
-  await expect(day(page).getByLabel("Eigene Menge in ml")).not.toHaveAttribute("aria-invalid", "true");
+  await expect(day(page).getByLabel("Menge in ml")).not.toHaveAttribute("aria-invalid", "true");
   await water(page, "250");
   await expect(failed).toHaveCount(0);
   await expect(total(page, "Wasser")).toContainText("0,25 L");
